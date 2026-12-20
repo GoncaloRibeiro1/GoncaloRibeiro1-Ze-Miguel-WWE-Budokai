@@ -1,0 +1,21 @@
+# dependencies & build output
+node_modules/
+dist/
+
+# Claude Code (private project notes and local settings)
+CLAUDE.md
+.claude/
+
+# logs
+*.log
+
+# local env files (Vite convention: .env.local, .env.production.local, ...)
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editor (keep shared extension recommendations)
+.vscode/*
+!.vscode/extensions.json

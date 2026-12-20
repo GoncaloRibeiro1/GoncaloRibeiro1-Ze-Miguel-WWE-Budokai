@@ -1,0 +1,58 @@
+// ============================================================
+//  Tiny synthesised sound effects (no files needed).
+//  Replace with real samples later for more punch.
+// ============================================================
+
+let ctx: AudioContext | null = null;
+let master: GainNode;
+let noiseBuf: AudioBuffer;
+
+export function initAudio() {
+  if (ctx) { ctx.resume(); return; }
+  ctx = new AudioContext();
+  master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+
+function noise(dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = 'lowpass') {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t); src.stop(t + dur);
+}
+function tone(f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine') {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(master);
+  o.start(t); o.stop(t + dur);
+}
+
+export const sfx = {
+  whoosh: () => noise(0.12, 1800, 0.8, 0.18, 'bandpass'),
+  hitLight: () => { noise(0.09, 2400, 1, 0.7); tone(180, 60, 0.08, 0.5); },
+  hitHeavy: () => { noise(0.22, 1200, 1, 1); tone(120, 35, 0.25, 0.9, 'triangle'); },
+  block: () => { noise(0.06, 4200, 4, 0.5, 'bandpass'); tone(900, 600, 0.05, 0.15, 'square'); },
+  land: () => { noise(0.25, 300, 1, 0.9); tone(70, 30, 0.3, 0.7); },
+  rope: () => { tone(90, 50, 0.35, 0.5, 'sawtooth'); noise(0.2, 500, 2, 0.4); },
+  jump: () => tone(260, 520, 0.1, 0.12, 'triangle'),
+  dash: () => noise(0.18, 900, 0.6, 0.3, 'bandpass'),
+  blast: () => { tone(900, 200, 0.35, 0.25, 'sawtooth'); noise(0.3, 3000, 1, 0.3, 'highpass'); },
+  explode: () => { noise(0.5, 800, 0.7, 1); tone(80, 25, 0.5, 0.8); },
+  ko: () => { noise(0.8, 600, 0.7, 1); tone(60, 20, 1, 1, 'triangle'); },
+  chargeTick: () => tone(220 + Math.random() * 60, 440, 0.08, 0.05, 'sawtooth'),
+};

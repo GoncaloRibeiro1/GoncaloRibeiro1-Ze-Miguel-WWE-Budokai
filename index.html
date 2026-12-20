@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ring Fighters – feel test</title>
+  <meta name="claude:search" content="A playable 2.5D wrestling-ring fighting game prototype in the browser. Two cel-shaded cartoon fighters brawl inside a 3D wrestling ring with ropes, crowd and spotlights while the camera orbits and zooms around them. Punch combos, kicks, ki blasts, charging and rope rebounds against a CPU opponent, inspired by PS2 arena fighters." />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="game"></div>
+
+  <!-- HUD (Budokai-style bars) -->
+  <div id="hud">
+    <div class="bar-group left" id="p1">
+      <div class="portrait"><canvas width="96" height="96"></canvas></div>
+      <div class="bars">
+        <div class="name"></div>
+        <div class="hp"><div class="hp-lag"></div><div class="hp-fill"></div></div>
+        <div class="ki"><div class="ki-fill"></div><div class="ki-ticks"></div></div>
+      </div>
+    </div>
+    <div class="timer">∞</div>
+    <div class="bar-group right" id="p2">
+      <div class="portrait"><canvas width="96" height="96"></canvas></div>
+      <div class="bars">
+        <div class="name"></div>
+        <div class="hp"><div class="hp-lag"></div><div class="hp-fill"></div></div>
+        <div class="ki"><div class="ki-fill"></div><div class="ki-ticks"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="banner"></div>
+
+  <div id="controls">
+    <b>Move</b> WASD / ←↑↓→ &nbsp; <b>Punch</b> J (tap 3× = combo) &nbsp; <b>Kick</b> K &nbsp; <b>Ki blast</b> L
+    &nbsp; <b>Jump</b> Space &nbsp; <b>Dash</b> Shift &nbsp; <b>Block</b> I (hold) &nbsp; <b>Charge ki</b> O (hold)
+    <br/><span class="dim">Controller: □ punch · △ kick · ○ ki blast · ✕ jump · R1 dash · L1 block · R2 charge · Start rematch · H hides this</span>
+  </div>
+
+  <div id="start">
+    <div class="title">RING FIGHTERS</div>
+    <div class="sub">feel test · 2.5D</div>
+    <div class="press">Click or press any key</div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

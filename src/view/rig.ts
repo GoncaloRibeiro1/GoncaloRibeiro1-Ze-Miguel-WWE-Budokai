@@ -1,0 +1,306 @@
+// ============================================================
+//  2D "paper-doll" rig.
+//  Each fighter is drawn every frame onto its own canvas from a
+//  skeleton pose. Poses are blended smoothly, so motion never
+//  snaps between frames (the Simpsons-arcade clunkiness).
+//  Later you can swap this for sprite sheets, or paste photo
+//  faces onto the head (see drawHead).
+// ============================================================
+
+import type { Look } from '../data/characters';
+
+/** [upper segment angle, joint bend] in degrees. 0 = pointing straight down, + = forward. */
+export type Limb = [number, number];
+
+export interface Pose {
+  lean: number;   // torso lean, + = forward
+  head: number;   // extra head tilt, + = forward (looking down)
+  armF: Limb;     // front arm (closer to camera) — angles relative to the torso
+  armB: Limb;     // back arm
+  legF: Limb;     // front leg — angles relative to the world
+  legB: Limb;
+  rot: number;    // whole-body rotation around the hip, − = falling backwards
+}
+
+const pose = (lean: number, head: number, armF: Limb, armB: Limb, legF: Limb, legB: Limb, rot = 0): Pose =>
+  ({ lean, head, armF, armB, legF, legB, rot });
+
+export const POSES = {
+  idle:     pose(6, -4, [48, 108], [28, 118], [22, -40], [-14, -22]),
+  idle2:    pose(9, -2, [52, 102], [32, 112], [24, -46], [-12, -28]),
+  walkA:    pose(10, -4, [50, 104], [26, 116], [32, -22], [-26, -34]),
+  walkB:    pose(10, -4, [46, 108], [30, 112], [-20, -36], [28, -16]),
+  dash:     pose(34, -12, [-35, 30], [-50, 20], [48, -70], [-42, -30]),
+  jump:     pose(4, -6, [70, 100], [-25, 70], [62, -115], [22, -100]),
+  jabW:     pose(2, -4, [38, 124], [28, 116], [20, -40], [-16, -22]),
+  jabS:     pose(16, -6, [90, 4], [24, 118], [32, -34], [-22, -14]),
+  crossW:   pose(-2, -4, [52, 110], [14, 126], [20, -40], [-16, -22]),
+  crossS:   pose(24, -8, [38, 112], [92, 2], [38, -30], [-30, -10]),
+  upperW:   pose(-4, 6, [8, 145], [30, 110], [42, -85], [-12, -70]),
+  upperS:   pose(-14, -18, [168, 8], [18, 95], [14, -14], [-22, -4]),
+  kickW:    pose(-8, -4, [60, 100], [-20, 70], [75, -125], [-8, -10]),
+  kickS:    pose(-26, -6, [42, 92], [-62, 40], [100, -4], [-14, -8]),
+  hit:      pose(-24, -26, [-22, 44], [-44, 34], [16, -26], [-26, -14]),
+  hit2:     pose(-16, -10, [-10, 60], [-30, 50], [20, -30], [-20, -18]),
+  launched: pose(-12, -20, [150, 20], [170, 10], [30, -34], [8, -55], -55),
+  down:     pose(0, 4, [10, 14], [-12, 10], [6, -6], [-6, -8], -88),
+  getup:    pose(32, -6, [52, 62], [22, 64], [72, -135], [0, -105]),
+  block:    pose(-6, 10, [72, 142], [62, 140], [24, -42], [-18, -24]),
+  charge:   pose(-8, -14, [-18, -18], [-28, -16], [32, -28], [-32, -26]),
+  charge2:  pose(-10, -18, [-22, -22], [-32, -20], [34, -30], [-34, -28]),
+  blastW:   pose(-12, -4, [-52, 44], [-62, 44], [36, -34], [-28, -18]),
+  blastS:   pose(20, -6, [90, 0], [86, 0], [42, -32], [-32, -10]),
+  victory:  pose(-2, -10, [176, 2], [22, 104], [12, -10], [-12, -8]),
+} satisfies Record<string, Pose>;
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const lerpLimb = (a: Limb, b: Limb, t: number): Limb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+export function lerpPose(a: Pose, b: Pose, t: number): Pose {
+  return {
+    lean: lerp(a.lean, b.lean, t), head: lerp(a.head, b.head, t),
+    armF: lerpLimb(a.armF, b.armF, t), armB: lerpLimb(a.armB, b.armB, t),
+    legF: lerpLimb(a.legF, b.legF, t), legB: lerpLimb(a.legB, b.legB, t),
+    rot: lerp(a.rot, b.rot, t),
+  };
+}
+export const clonePose = (p: Pose): Pose => lerpPose(p, p, 0);
+
+// Look (colours / style) is pure data and lives in data/characters.ts.
+
+// skeleton sizes (pixels on a 256×256 canvas)
+const S = { torso: 58, upperArm: 31, foreArm: 29, thigh: 42, shin: 42, headR: 17, ground: 246 };
+
+type V = { x: number; y: number };
+const v = (x: number, y: number): V => ({ x, y });
+const add = (a: V, b: V): V => v(a.x + b.x, a.y + b.y);
+const mul = (a: V, s: number): V => v(a.x * s, a.y * s);
+const rad = (d: number) => (d * Math.PI) / 180;
+/** unit vector for an angle measured from "straight down", + = forward (+x) */
+const dirDown = (deg: number): V => v(Math.sin(rad(deg)), Math.cos(rad(deg)));
+/** unit vector for an angle measured from "straight up", + = forward */
+const dirUp = (deg: number): V => v(Math.sin(rad(deg)), -Math.cos(rad(deg)));
+
+interface Joints {
+  hip: V; chest: V; shoulder: V; head: V; headAngle: number;
+  elbowF: V; handF: V; elbowB: V; handB: V;
+  kneeF: V; footF: V; kneeB: V; footB: V;
+}
+
+function solve(p: Pose, bulk: number): Joints {
+  const hip = v(0, 0);
+  const up = dirUp(p.lean);
+  const shoulder = add(hip, mul(up, S.torso * (0.94 + bulk * 0.06)));
+  const chest = add(hip, mul(up, S.torso * 0.55));
+  const headAngle = p.lean + p.head;
+  const head = add(shoulder, mul(dirUp(headAngle), S.headR + 6));
+
+  const arm = (l: Limb, sh: V) => {
+    const elbow = add(sh, mul(dirDown(p.lean + l[0]), S.upperArm));
+    const hand = add(elbow, mul(dirDown(p.lean + l[0] + l[1]), S.foreArm));
+    return [elbow, hand];
+  };
+  const leg = (l: Limb) => {
+    const knee = add(hip, mul(dirDown(l[0]), S.thigh));
+    const foot = add(knee, mul(dirDown(l[0] + l[1]), S.shin));
+    return [knee, foot];
+  };
+  const [elbowF, handF] = arm(p.armF, add(shoulder, v(3, 0)));
+  const [elbowB, handB] = arm(p.armB, add(shoulder, v(-4, 0)));
+  const [kneeF, footF] = leg(p.legF);
+  const [kneeB, footB] = leg(p.legB);
+  const j: Joints = { hip, chest, shoulder, head, headAngle, elbowF, handF, elbowB, handB, kneeF, footF, kneeB, footB };
+
+  // whole-body rotation around the hip (for falls / lying down)
+  if (p.rot) {
+    const c = Math.cos(rad(p.rot)), s = Math.sin(rad(p.rot));
+    for (const k of Object.keys(j) as (keyof Joints)[]) {
+      const val = j[k];
+      if (typeof val === 'object') j[k] = v(val.x * c - val.y * s, val.x * s + val.y * c) as never;
+    }
+    j.headAngle += p.rot;
+  }
+
+  // ground the body: lowest point touches the floor line
+  const pts = [j.footF, j.footB, j.kneeF, j.kneeB, j.handF, j.handB, j.shoulder, j.hip];
+  let maxY = Math.max(...pts.map((q) => q.y + 8));
+  maxY = Math.max(maxY, j.head.y + S.headR);
+  const off = v(128, S.ground - maxY);
+  for (const k of Object.keys(j) as (keyof Joints)[]) {
+    const val = j[k];
+    if (typeof val === 'object') j[k] = add(val, off) as never;
+  }
+  return j;
+}
+
+function shade(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return `rgb(${r},${g},${b})`;
+}
+
+const OUTLINE = '#0b0b12';
+const OUTLINE_W = 5;
+
+function seg(ctx: CanvasRenderingContext2D, a: V, b: V, w: number, color: string) {
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = w + OUTLINE_W; ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
+}
+function dot(ctx: CanvasRenderingContext2D, c: V, r: number, color: string) {
+  ctx.beginPath(); ctx.arc(c.x, c.y, r + OUTLINE_W / 2, 0, Math.PI * 2); ctx.fillStyle = OUTLINE; ctx.fill();
+  ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+}
+const lerpV = (a: V, b: V, t: number) => v(lerp(a.x, b.x, t), lerp(a.y, b.y, t));
+
+function drawArm(ctx: CanvasRenderingContext2D, sh: V, el: V, ha: V, L: Look, f: number) {
+  const b = L.bulk;
+  const sleeve = L.shirtless ? L.skin : L.top;
+  seg(ctx, sh, el, 14 * b, shade(sleeve, f));
+  seg(ctx, el, ha, 12 * b, shade(L.skin, f));
+  seg(ctx, lerpV(el, ha, 0.62), lerpV(el, ha, 0.9), 13.5 * b, shade(L.wrist, f));
+  dot(ctx, ha, 7.5 * b, shade(L.skin, f));
+}
+
+function drawLeg(ctx: CanvasRenderingContext2D, hip: V, kn: V, ft: V, L: Look, f: number, facing: number) {
+  const b = L.bulk;
+  if (L.legs === 'pants') {
+    seg(ctx, hip, kn, 18 * b, shade(L.pants, f));
+    seg(ctx, kn, ft, 16 * b, shade(L.pants, f));
+  } else {
+    seg(ctx, hip, kn, 17 * b, shade(L.skin, f));
+    seg(ctx, kn, ft, 14 * b, shade(L.skin, f));
+    seg(ctx, hip, lerpV(hip, kn, 0.3), 19 * b, shade(L.pants, f));
+    dot(ctx, kn, 8 * b, shade(L.boots, f)); // knee pad
+  }
+  // boot
+  const toe = add(ft, v(9 * facing, 2));
+  seg(ctx, lerpV(kn, ft, 0.62), ft, 16.5 * b, shade(L.boots, f));
+  seg(ctx, ft, toe, 11 * b, shade(L.boots, f));
+}
+
+function drawHead(ctx: CanvasRenderingContext2D, j: Joints, L: Look) {
+  const r = S.headR;
+  const c = j.head;
+  // neck
+  seg(ctx, j.shoulder, lerpV(j.shoulder, c, 0.6), 12 * L.bulk, L.skin);
+  dot(ctx, c, r, L.mask ?? L.skin);
+
+  const a = rad(j.headAngle);
+  const fwd = v(Math.cos(a), Math.sin(a)); // facing right in local space
+  const upv = v(Math.sin(a), -Math.cos(a));
+
+  // hair
+  if (L.hair !== 'bald' && !L.mask) {
+    ctx.beginPath();
+    if (L.hair === 'spiky') {
+      const N = 13;
+      for (let i = 0; i <= N; i++) {
+        const ang = lerp(-160, 48, i / N);
+        const len = i % 2 === 0 ? r * 1.02 : r * (1.55 + ((i * 37) % 7) * 0.05);
+        const d = dirUp(j.headAngle + ang);
+        ctx.lineTo(c.x + d.x * len, c.y + d.y * len);
+      }
+    } else if (L.hair === 'mohawk') {
+      for (let i = 0; i <= 8; i++) {
+        const ang = lerp(-120, 30, i / 8);
+        const len = i % 2 === 0 ? r * 1.0 : r * 1.45;
+        const d = dirUp(j.headAngle + ang);
+        ctx.lineTo(c.x + d.x * len, c.y + d.y * len);
+      }
+    } else if (L.hair === 'long') {
+      for (let i = 0; i <= 12; i++) {
+        const ang = lerp(-200, 40, i / 12);
+        const len = r * (i < 3 ? 1.9 - i * 0.25 : 1.12);
+        const d = dirUp(j.headAngle + ang);
+        ctx.lineTo(c.x + d.x * len, c.y + d.y * len);
+      }
+    } else {
+      for (let i = 0; i <= 10; i++) {
+        const ang = lerp(-130, 50, i / 10);
+        const d = dirUp(j.headAngle + ang);
+        ctx.lineTo(c.x + d.x * r * 1.12, c.y + d.y * r * 1.12);
+      }
+    }
+    ctx.closePath();
+    ctx.fillStyle = L.hairColor; ctx.fill();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = OUTLINE; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  if (L.mask && L.maskTrim) {
+    // luchador trim around the eye
+    ctx.beginPath();
+    const e = add(add(c, mul(fwd, 8)), mul(upv, 2));
+    ctx.ellipse(e.x, e.y, 7, 5, a, 0, Math.PI * 2);
+    ctx.fillStyle = L.maskTrim; ctx.fill();
+  }
+  // eye (anime style: a dark slanted stroke + white glint)
+  const eye = add(add(c, mul(fwd, 9)), mul(upv, 2));
+  ctx.save(); ctx.translate(eye.x, eye.y); ctx.rotate(a);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-3, -3.5, 7, 6);
+  ctx.fillStyle = OUTLINE; ctx.fillRect(1, -3, 3, 5.5);
+  ctx.fillRect(-4, -5.5, 9, 2); // brow
+  ctx.restore();
+  // mouth
+  const m = add(add(c, mul(fwd, 10)), mul(upv, -8));
+  ctx.beginPath(); ctx.moveTo(m.x - 3, m.y); ctx.lineTo(m.x + 3, m.y);
+  ctx.lineWidth = 2; ctx.strokeStyle = OUTLINE; ctx.stroke();
+}
+
+/** Draws a fighter. `facing` 1 = facing right, -1 = facing left. */
+export function drawFighter(ctx: CanvasRenderingContext2D, p: Pose, L: Look, facing: number, tint = 0) {
+  const W = ctx.canvas.width;
+  ctx.clearRect(0, 0, W, W);
+  const j = solve(p, L.bulk);
+  ctx.save();
+  if (facing < 0) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.lineJoin = 'round';
+
+  const back = 0.72;
+  drawArm(ctx, j.shoulder, j.elbowB, j.handB, L, back);
+  drawLeg(ctx, j.hip, j.kneeB, j.footB, L, back, 1);
+
+  // torso
+  const b = L.bulk;
+  seg(ctx, j.hip, j.chest, 28 * b, L.top);
+  seg(ctx, j.chest, j.shoulder, 36 * b, L.top);
+  if (L.shirtless) {
+    // simple pec / ab lines for wrestlers
+    ctx.strokeStyle = shade(L.skin, 0.7); ctx.lineWidth = 2;
+    const mid = lerpV(j.chest, j.shoulder, 0.35);
+    ctx.beginPath(); ctx.moveTo(mid.x + 4, mid.y); ctx.lineTo(mid.x + 14 * b, mid.y + 2); ctx.stroke();
+  } else {
+    // gi collar
+    const col = lerpV(j.chest, j.shoulder, 0.8);
+    seg(ctx, col, j.shoulder, 8, shade(L.top, 0.8));
+  }
+  // belt
+  seg(ctx, lerpV(j.hip, j.chest, -0.05), lerpV(j.hip, j.chest, 0.18), 30 * b, L.belt);
+
+  drawLeg(ctx, j.hip, j.kneeF, j.footF, L, 1, 1);
+  drawHead(ctx, j, L);
+  drawArm(ctx, add(j.shoulder, v(3, 0)), j.elbowF, j.handF, L, 1);
+
+  if (tint > 0) {
+    // white hit flash
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = `rgba(255,255,255,${tint})`;
+    ctx.fillRect(0, 0, W, W);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+}
+
+/** Small head-and-shoulders portrait for the HUD. */
+export function drawPortrait(canvas: HTMLCanvasElement, L: Look, facing: number) {
+  const tmp = document.createElement('canvas');
+  tmp.width = tmp.height = 256;
+  drawFighter(tmp.getContext('2d')!, POSES.idle, L, facing);
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const j = solve(POSES.idle, L.bulk);
+  const cx = facing > 0 ? j.head.x : 256 - j.head.x;
+  ctx.drawImage(tmp, cx - 42, j.head.y - 40, 84, 84, 0, 0, canvas.width, canvas.height);
+}

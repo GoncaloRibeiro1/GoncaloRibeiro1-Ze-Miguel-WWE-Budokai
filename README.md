@@ -1,0 +1,45 @@
+# ze-miguel-wwe-budokai (game title: Ring Fighters)
+
+2.5D fighting game: a real 3D wrestling ring (Three.js) with 2D cartoon fighters
+that always face the camera. The camera stays side-on to the fighters like
+Dragon Ball Z Budokai 3, so side-stepping swings it around the ring.
+
+## Run
+```
+npm install
+npm run dev          # http://localhost:5173
+npm run build        # static site in dist/ (itch.io, GitHub Pages, Netlify)
+npm run build:single # one self-contained dist/index.html
+```
+
+## Where things are
+The code is split into **model** (the simulation: rules only, no drawing/sound/camera),
+**view** (draws and plays the model) and **data** (pure tuning tables).
+
+| File | What it does |
+|---|---|
+| `src/data/config.ts` | **All the feel tuning**: speeds, camera, hit-stop, shake, ki |
+| `src/data/attacks.ts` | Attack timings, damage, reach (`ATTACKS`) |
+| `src/data/characters.ts` | Roster: colours, hair, size, aura. Add family here |
+| `src/model/Match.ts` | One fight: both fighters, ki blasts, push-apart, KO |
+| `src/model/FighterModel.ts` | Fighter state machine, physics, hits, rope rebounds |
+| `src/model/events.ts` | Events the model emits (hit, rope, land, blast…) |
+| `src/view/FighterView.ts` | Draws a fighter: pose blending, billboard, shadow, aura |
+| `src/view/rig.ts` | 2D skeleton drawing + all poses (`POSES`) |
+| `src/view/attackPoses.ts` | Which poses each attack uses |
+| `src/view/FightCamera.ts` | Budokai camera (perpendicular to the fighters, zoom, shake, punch-in) |
+| `src/view/ArenaView.ts` | Ring, ropes, crowd, stage, lights |
+| `src/view/EffectsView.ts` | Sparks, dust, shared textures |
+| `src/view/KiBlastView.ts` | Ki blast sprites + trail |
+| `src/view/HudView.ts` | HP/ki bars, portraits, KO banner, screen flash |
+| `src/view/audio.ts` | Synthesised sound effects |
+| `src/ai.ts` | CPU opponent |
+| `src/input.ts` | Keyboard + PlayStation/Xbox controller → `Intent` |
+| `src/main.ts` | Game loop; turns model events into hit-stop, effects, sound |
+
+Tip: in the browser console, `game.match.p2.hp = 5` to test the KO.
+
+## Controls
+Move WASD/arrows · Punch J (×3 combo) · Kick K · Ki blast L · Jump Space ·
+Dash Shift · Block I (hold) · Charge O (hold) · Rematch Enter · H hides help.
+Controller: □ punch, △ kick, ○ ki, ✕ jump, R1 dash, L1 block, R2 charge.

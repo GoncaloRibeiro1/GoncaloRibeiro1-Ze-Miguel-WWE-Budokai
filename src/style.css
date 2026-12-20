@@ -1,0 +1,92 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #07080d;
+  overflow: hidden;
+  font-family: 'Arial Black', Impact, 'Helvetica Neue', sans-serif;
+  color: #fff;
+  user-select: none;
+}
+#game { position: fixed; inset: 0; }
+#game canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed; top: 14px; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 0 18px; pointer-events: none;
+}
+.bar-group { display: flex; align-items: center; gap: 10px; width: min(40vw, 520px); }
+.bar-group.right { flex-direction: row-reverse; }
+.portrait {
+  width: 64px; height: 64px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 40% 35%, #3a5bd9, #101a52);
+  border: 3px solid #e9eefc; box-shadow: 0 0 0 3px #10152e, 0 4px 14px #0008;
+  overflow: hidden;
+}
+.portrait canvas { width: 100%; height: 100%; }
+.bars { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.right .bars { align-items: flex-end; }
+.name {
+  font-size: 15px; letter-spacing: 1px; font-style: italic;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+}
+.hp {
+  position: relative; width: 100%; height: 18px;
+  background: #1b1f33; border: 2px solid #e9eefc; border-radius: 3px 12px 3px 12px;
+  box-shadow: 0 0 0 2px #0c0f1e; overflow: hidden; transform: skewX(-18deg);
+}
+.right .hp { transform: skewX(18deg); }
+.hp-fill, .hp-lag { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; }
+.right .hp-fill, .right .hp-lag { left: auto; right: 0; }
+.hp-lag { background: #e23b3b; }
+.hp-fill { background: linear-gradient(#9ff06a, #39b83a 55%, #23842a); transition: width .05s; }
+.ki {
+  position: relative; width: 78%; height: 10px; background: #1b1f33;
+  border: 2px solid #e9eefc; box-shadow: 0 0 0 2px #0c0f1e; overflow: hidden; transform: skewX(-18deg);
+}
+.right .ki { transform: skewX(18deg); }
+.ki-fill { position: absolute; top: 0; bottom: 0; left: 0; background: linear-gradient(#fff6a8, #ffcc1a 60%, #e08a00); }
+.right .ki-fill { left: auto; right: 0; }
+.ki-ticks {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 2px), #0c0f1e calc(20% - 2px) 20%);
+}
+.timer {
+  width: 62px; height: 62px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-size: 34px; line-height: 1;
+  background: radial-gradient(circle at 40% 35%, #4b6cf0, #18226a);
+  border: 3px solid #e9eefc; box-shadow: 0 0 0 3px #10152e;
+}
+
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#banner {
+  position: fixed; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
+  font-size: clamp(48px, 11vw, 140px); font-style: italic; letter-spacing: 4px;
+  color: #ffe14a; text-shadow: 5px 5px 0 #c2410c, 0 0 30px #ff9d00aa, -3px -3px 0 #000, 3px -3px 0 #000;
+  opacity: 0; transform: scale(1.6); transition: opacity .25s, transform .25s;
+}
+#banner.show { opacity: 1; transform: scale(1); }
+#banner small { display: block; font-size: 18px; letter-spacing: 1px; color: #fff; text-shadow: 2px 2px 0 #000; margin-top: 10px; }
+
+#controls {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  background: #0009; padding: 8px 14px; border-radius: 8px;
+  font-family: system-ui, sans-serif; font-size: 13px; text-align: center; line-height: 1.6;
+  pointer-events: none; white-space: nowrap;
+}
+#controls .dim { opacity: .7; font-size: 12px; }
+#controls.hidden { display: none; }
+
+#start {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, #1a2260cc, #05060bf2 70%); cursor: pointer;
+}
+#start .title {
+  font-size: clamp(48px, 10vw, 120px); font-style: italic; color: #ffe14a; letter-spacing: 3px;
+  text-shadow: 6px 6px 0 #c2410c, -3px -3px 0 #000, 3px -3px 0 #000;
+}
+#start .sub { font-family: system-ui, sans-serif; opacity: .8; margin-top: 4px; letter-spacing: 3px; }
+#start .press { margin-top: 40px; font-size: 20px; animation: blink 1s steps(2) infinite; }
+#start.gone { display: none; }
+@keyframes blink { 50% { opacity: 0; } }
