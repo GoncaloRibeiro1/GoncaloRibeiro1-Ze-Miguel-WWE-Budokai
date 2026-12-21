@@ -1,0 +1,33 @@
+import { clampStick, emptyIntent, type IController, type Intent } from './IController';
+
+// PlayStation / Xbox controller → Intent (browser "standard" mapping).
+// Uses the first connected pad; 2-player will pick a pad per player.
+const DEAD_ZONE = 0.2;
+
+export class GamepadController implements IController {
+  private prev: boolean[] = [];
+  onAnyButton?: () => void;
+
+  read(_dt: number): Intent {
+    const it = emptyIntent();
+    const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+    if (!pad) return it;
+
+    const b = pad.buttons.map((x) => x.pressed);
+    const edge = (i: number) => b[i] && !this.prev[i];
+    const ax = pad.axes[0] ?? 0, ay = pad.axes[1] ?? 0;
+    if (Math.hypot(ax, ay) > DEAD_ZONE) { it.x = ax; it.y = -ay; }
+    if (b[15]) it.x = 1; if (b[14]) it.x = -1; if (b[12]) it.y = 1; if (b[13]) it.y = -1; // d-pad
+    if (edge(2)) it.punch = true;   // □ / X
+    if (edge(3)) it.kick = true;    // △ / Y
+    if (edge(1)) it.ki = true;      // ○ / B
+    if (edge(0)) it.jump = true;    // ✕ / A
+    if (edge(5)) it.dash = true;    // R1
+    if (b[4]) it.block = true;      // L1
+    if (b[7] || b[6]) it.charge = true; // R2 / L2
+    if (edge(9)) it.start = true;   // Start
+    if (b.some((x) => x)) this.onAnyButton?.();
+    this.prev = b;
+    return clampStick(it);
+  }
+}

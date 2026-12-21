@@ -33,8 +33,11 @@ The code is split into **model** (the simulation: rules only, no drawing/sound/c
 | `src/view/KiBlastView.ts` | Ki blast sprites + trail |
 | `src/view/HudView.ts` | HP/ki bars, portraits, KO banner, screen flash |
 | `src/view/audio.ts` | Synthesised sound effects |
-| `src/ai.ts` | CPU opponent |
-| `src/input.ts` | Keyboard + PlayStation/Xbox controller → `Intent` |
+| `src/controller/IController.ts` | `Intent` (what a fighter wants) + the controller interface |
+| `src/controller/KeyboardController.ts` | Keyboard → `Intent` |
+| `src/controller/GamepadController.ts` | PlayStation/Xbox controller → `Intent` |
+| `src/controller/CombinedController.ts` | Lets one player use keyboard or pad |
+| `src/controller/CpuController.ts` | CPU opponent |
 | `src/main.ts` | Game loop; turns model events into hit-stop, effects, sound |
 
 Tip: in the browser console, `game.match.p2.hp = 5` to test the KO.

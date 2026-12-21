@@ -1,16 +1,21 @@
 import * as THREE from 'three';
-import { KI } from './data/config';
-import type { FighterModel } from './model/FighterModel';
-import { emptyIntent, type Intent } from './input';
+import { KI } from '../data/config';
+import type { FighterModel } from '../model/FighterModel';
+import { emptyIntent, type IController, type Intent } from './IController';
 
 // ============================================================
 //  CPU opponent. Produces an Intent just like a player would.
 //  `level` 0..1 controls aggression and reactions.
+//  (Math.random is fine here: controllers aren't part of the
+//  deterministic model; only their Intents are.)
 // ============================================================
+
+/** The camera's ground axes, used to turn world directions into camera-relative input. */
+export interface ViewBasis { readonly right: THREE.Vector3; readonly fwd: THREE.Vector3 }
 
 type Mode = 'approach' | 'circle' | 'retreat' | 'charge' | 'pressure' | 'wait';
 
-export class CpuBrain {
+export class CpuController implements IController {
   mode: Mode = 'approach';
   timer = 0.6;
   circleDir = 1;
@@ -19,9 +24,16 @@ export class CpuBrain {
   comboDelay = 0;
   sawAttack = false;
 
-  constructor(public level = 0.55) {}
+  constructor(
+    private me: FighterModel,
+    private opp: FighterModel,
+    private view: ViewBasis,
+    public level = 0.55,
+  ) {}
 
-  think(dt: number, me: FighterModel, opp: FighterModel, right: THREE.Vector3, fwd: THREE.Vector3): Intent {
+  read(dt: number): Intent {
+    const { me, opp } = this;
+    const { right, fwd } = this.view;
     const it = emptyIntent();
     if (opp.state === 'ko' || me.state === 'ko' || me.state === 'victory') return it;
 

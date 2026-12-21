@@ -13,8 +13,11 @@ import { KiBlastView } from './view/KiBlastView';
 import { EffectsView } from './view/EffectsView';
 import { HudView } from './view/HudView';
 import { initAudio, sfx } from './view/audio';
-import { PlayerInput, emptyIntent, type Intent } from './input';
-import { CpuBrain } from './ai';
+import { emptyIntent, type IController, type Intent } from './controller/IController';
+import { KeyboardController } from './controller/KeyboardController';
+import { GamepadController } from './controller/GamepadController';
+import { CombinedController } from './controller/CombinedController';
+import { CpuController } from './controller/CpuController';
 
 // ============================================================
 //  Game: runs the loop, feeds inputs to the Match (model) and
@@ -34,8 +37,11 @@ class Game {
   match: Match;
   views: FighterView[];
   blastViews = new Map<KiBlastModel, KiBlastView>();
-  input = new PlayerInput();
-  cpu = new CpuBrain(0.55);
+  keyboard = new KeyboardController();
+  gamepad = new GamepadController();
+  // P1 answers to keyboard OR pad until a select screen assigns one device per player
+  p1: IController = new CombinedController(this.keyboard, this.gamepad);
+  p2: IController;
 
   // TODO(online): hit-stop and slow-mo run on real time here; for online play they
   // must be counted in simulation frames so both machines step identically.
@@ -64,6 +70,7 @@ class Game {
     this.match = new Match(ROSTER[0], ROSTER[1], (e) => this.onEvent(e));
     this.views = this.match.fighters.map((f) => new FighterView(f, this.scene));
     this.hud = new HudView(this.match.fighters);
+    this.p2 = new CpuController(this.match.p2, this.match.p1, this.camera, 0.55);
     this.reset();
 
     addEventListener('resize', () => {
@@ -74,7 +81,8 @@ class Game {
       initAudio();
       if (!this.started) { this.started = true; document.getElementById('start')!.classList.add('gone'); }
     };
-    this.input.onAnyKey = start;
+    this.keyboard.onAnyKey = start;
+    this.gamepad.onAnyButton = start;
     addEventListener('pointerdown', start);
     addEventListener('keydown', (e) => { if (e.code === 'KeyH') document.getElementById('controls')!.classList.toggle('hidden'); });
 
@@ -202,9 +210,10 @@ class Game {
     this.last = now;
     const match = this.match;
 
-    const pIn = this.started ? this.input.read() : emptyIntent();
-    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || this.input.wasPressed('KeyR'))) this.reset();
-    const cIn = this.started && !match.over ? this.cpu.think(dt, match.p2, match.p1, this.camera.right, this.camera.fwd) : emptyIntent();
+    const rematchKey = this.keyboard.wasPressed('KeyR'); // before read() clears presses
+    const pIn = this.started ? this.p1.read(dt) : emptyIntent();
+    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) this.reset();
+    const cIn = this.started && !match.over ? this.p2.read(dt) : emptyIntent();
     const p1In = this.toWorld(match.over ? emptyIntent() : pIn);
     const p2In = this.toWorld(cIn);
 
