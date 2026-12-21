@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RING } from '../data/config';
 import type { FighterModel } from '../model/FighterModel';
-import type { HitEvent } from '../model/events';
+import type { EventBus } from '../core/EventBus';
+import type { HitEvent, MatchEvent } from '../model/events';
 import { POSES, type Pose, clonePose, drawFighter, lerpPose } from './rig';
 import { ATTACK_POSES } from './attackPoses';
 import { TEX } from './EffectsView';
@@ -37,7 +38,9 @@ export class FighterView {
   private walkPhase = 0;
   private hitVariant = false;
 
-  constructor(readonly model: FighterModel, scene: THREE.Scene) {
+  constructor(readonly model: FighterModel, scene: THREE.Scene, events: EventBus<MatchEvent>) {
+    events.on('hit', (e) => { if (e.victim === model) this.onHit(e.kind); });
+
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = CANVAS;
     this.ctx = canvas.getContext('2d')!;
@@ -65,8 +68,8 @@ export class FighterView {
 
   reset() { this.pose = clonePose(POSES.idle); }
 
-  /** This fighter was hit (call right when the model emits the hit). */
-  onHit(kind: HitEvent) {
+  /** This fighter was hit: white flash + alternate hit pose. */
+  private onHit(kind: HitEvent) {
     if (kind === 'block') return;
     this.flash = 1;
     // alternate between the two hit poses on consecutive grounded light hits

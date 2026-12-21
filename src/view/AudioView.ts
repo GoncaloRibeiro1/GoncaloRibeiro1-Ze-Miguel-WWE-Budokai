@@ -1,12 +1,18 @@
+import type { EventBus } from '../core/EventBus';
+import type { MatchEvent } from '../model/events';
+import type { FighterModel } from '../model/FighterModel';
+
 // ============================================================
-//  Tiny synthesised sound effects (no files needed).
-//  Replace with real samples later for more punch.
+//  All game sound. AudioView subscribes to model events and
+//  plays the matching effect. The effects are tiny synthesised
+//  sounds (no files needed); replace with real samples later.
 // ============================================================
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let noiseBuf: AudioBuffer;
 
+/** Browsers only allow audio after a user gesture: call on the first key/click. */
 export function initAudio() {
   if (ctx) { ctx.resume(); return; }
   ctx = new AudioContext();
@@ -42,7 +48,7 @@ function tone(f0: number, f1: number, dur: number, gain: number, type: Oscillato
   o.start(t); o.stop(t + dur);
 }
 
-export const sfx = {
+const sfx = {
   whoosh: () => noise(0.12, 1800, 0.8, 0.18, 'bandpass'),
   hitLight: () => { noise(0.09, 2400, 1, 0.7); tone(180, 60, 0.08, 0.5); },
   hitHeavy: () => { noise(0.22, 1200, 1, 1); tone(120, 35, 0.25, 0.9, 'triangle'); },
@@ -56,3 +62,36 @@ export const sfx = {
   ko: () => { noise(0.8, 600, 0.7, 1); tone(60, 20, 1, 1, 'triangle'); },
   chargeTick: () => tone(220 + Math.random() * 60, 440, 0.08, 0.05, 'sawtooth'),
 };
+
+export class AudioView {
+  private chargeTick: number[];
+
+  constructor(events: EventBus<MatchEvent>, private fighters: FighterModel[]) {
+    this.chargeTick = fighters.map(() => 0);
+    events.on('hit', (e) => {
+      switch (e.kind) {
+        case 'block': sfx.block(); break;
+        case 'light': sfx.hitLight(); break;
+        case 'heavy': case 'launch': sfx.hitHeavy(); break;
+        case 'ko': sfx.ko(); break;
+      }
+    });
+    events.on('rope', () => sfx.rope());
+    events.on('land', (e) => { if (e.hard) sfx.land(); });
+    events.on('jump', () => sfx.jump());
+    events.on('jumpLand', () => sfx.jump());
+    events.on('dash', () => sfx.dash());
+    events.on('swing', () => sfx.whoosh());
+    events.on('blastSpawn', () => sfx.blast());
+    events.on('blastHit', () => sfx.explode());
+  }
+
+  /** Crackle while a fighter charges ki. simDt = simulation time (pauses in hit-stop). */
+  update(simDt: number) {
+    this.fighters.forEach((f, i) => {
+      if (f.state !== 'charge') return;
+      this.chargeTick[i] -= simDt;
+      if (this.chargeTick[i] <= 0) { sfx.chargeTick(); this.chargeTick[i] = 0.11; }
+    });
+  }
+}

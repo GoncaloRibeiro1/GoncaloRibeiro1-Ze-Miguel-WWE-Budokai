@@ -32,7 +32,9 @@ The code is split into **model** (the simulation: rules only, no drawing/sound/c
 | `src/view/EffectsView.ts` | Sparks, dust, shared textures |
 | `src/view/KiBlastView.ts` | Ki blast sprites + trail |
 | `src/view/HudView.ts` | HP/ki bars, portraits, KO banner, screen flash |
-| `src/view/audio.ts` | Synthesised sound effects |
+| `src/view/ImpactView.ts` | How each moment feels: freeze-frame, slow-mo, shake, sparks, flash |
+| `src/view/AudioView.ts` | All sounds (synthesised) |
+| `src/core/EventBus.ts` | Typed events: the model publishes, views subscribe |
 | `src/controller/IController.ts` | `Intent` (what a fighter wants) + the controller interface |
 | `src/controller/KeyboardController.ts` | Keyboard → `Intent` |
 | `src/controller/GamepadController.ts` | PlayStation/Xbox controller → `Intent` |

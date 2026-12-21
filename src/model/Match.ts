@@ -3,7 +3,8 @@ import { KI, MOVE, RING } from '../data/config';
 import { BLAST_HIT } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
-import type { Emit } from './events';
+import type { EventBus } from '../core/EventBus';
+import type { MatchEvent } from './events';
 import { FighterModel, type FighterHost } from './FighterModel';
 import { KiBlastModel } from './KiBlastModel';
 
@@ -20,7 +21,7 @@ export class Match implements FighterHost {
   over = false;
   winner: FighterModel | null = null;
 
-  constructor(def1: CharacterDef, def2: CharacterDef, readonly emit: Emit) {
+  constructor(def1: CharacterDef, def2: CharacterDef, readonly events: EventBus<MatchEvent>) {
     this.p1 = new FighterModel(def1, 0, this);
     this.p2 = new FighterModel(def2, 1, this);
     this.p1.opponent = this.p2; this.p2.opponent = this.p1;
@@ -28,6 +29,9 @@ export class Match implements FighterHost {
   }
 
   get fighters() { return [this.p1, this.p2]; }
+
+  /** FighterHost: fighters report through the match's event bus. */
+  emit(e: MatchEvent) { this.events.emit(e); }
 
   reset() {
     this.p1.reset(-2.2, 0.4);

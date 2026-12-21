@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RING } from '../data/config';
+import type { EventBus } from '../core/EventBus';
+import type { MatchEvent } from '../model/events';
 
 // ============================================================
 //  The arena: a real 3D ring (so depth and perspective are real),
@@ -81,7 +83,8 @@ export class ArenaView {
   screenMat!: THREE.MeshBasicMaterial;
   t = 0;
 
-  constructor(scene: THREE.Scene, title = 'RING FIGHTERS') {
+  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>, title = 'RING FIGHTERS') {
+    events.on('rope', (e) => this.ropeImpact(e.fighter.pos.x, e.fighter.pos.z, Math.min(9, e.speed * 1.1)));
     scene.add(this.group);
     const H = RING.half, MY = RING.matY;
 
@@ -255,7 +258,7 @@ export class ArenaView {
   }
 
   /** a fighter hit the ropes: side index 0..3, position along that side */
-  ropeImpact(x: number, z: number, strength: number) {
+  private ropeImpact(x: number, z: number, strength: number) {
     const H = RING.half;
     const idx = Math.abs(z) > Math.abs(x) ? (z < 0 ? 0 : 1) : (x < 0 ? 2 : 3);
     const side = this.ropes[idx];

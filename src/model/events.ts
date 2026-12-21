@@ -4,8 +4,8 @@ import type { KiBlastModel } from './KiBlastModel';
 
 // ============================================================
 //  Everything the simulation reports to the outside world.
-//  The model only emits these; views decide what they look and
-//  sound like. (Stage 3 turns `Emit` into a typed EventBus.)
+//  The model only emits these (on an EventBus<MatchEvent>);
+//  views subscribe and decide what they look and sound like.
 // ============================================================
 
 export type HitEvent = HitKind | 'block' | 'ko';
@@ -21,5 +21,3 @@ export type MatchEvent =
   | { type: 'blastSpawn'; blast: KiBlastModel }
   | { type: 'blastHit'; blast: KiBlastModel }
   | { type: 'blastFizzle'; blast: KiBlastModel };
-
-export type Emit = (e: MatchEvent) => void;
