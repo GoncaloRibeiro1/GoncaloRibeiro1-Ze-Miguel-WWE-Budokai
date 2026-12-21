@@ -3,20 +3,27 @@
 //  Intent. Keyboard, gamepad and CPU all produce the same thing,
 //  so any controller can drive any fighter (later: online player
 //  = a controller that reads remote Intents).
-//  Intents are camera-relative; the fight converts them to world
-//  space before they reach the model.
+//  Players' Intents are camera-relative (space 'camera'); the
+//  FightScene converts those to world space before they reach the
+//  model. A controller that already thinks in world space (the CPU)
+//  says so with space 'world' and is passed through unchanged, so it
+//  never needs the camera.
 // ============================================================
 
+export type IntentSpace = 'camera' | 'world';
+
 export interface Intent {
-  x: number;  // -1..1, screen right is +
-  y: number;  // -1..1, + = away from the camera (into the ring)
+  /** 'camera': x = screen right, y = away from the camera. 'world': x = world X, y = world Z. */
+  space: IntentSpace;
+  x: number;  // -1..1
+  y: number;  // -1..1
   punch: boolean; kick: boolean; ki: boolean; jump: boolean; dash: boolean; // pressed this frame
   block: boolean; charge: boolean;                                            // held
   start: boolean;
 }
 
-export const emptyIntent = (): Intent => ({
-  x: 0, y: 0, punch: false, kick: false, ki: false, jump: false, dash: false, block: false, charge: false, start: false,
+export const emptyIntent = (space: IntentSpace = 'camera'): Intent => ({
+  space, x: 0, y: 0, punch: false, kick: false, ki: false, jump: false, dash: false, block: false, charge: false, start: false,
 });
 
 export interface IController {

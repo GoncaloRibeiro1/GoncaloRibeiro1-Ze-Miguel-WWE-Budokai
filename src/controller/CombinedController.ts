@@ -3,6 +3,7 @@ import { clampStick, emptyIntent, type IController, type Intent } from './IContr
 // Lets one player use whichever device they touch (keyboard OR pad).
 // Temporary until the select screen assigns one device per player;
 // may stay for menus, where anyone can navigate.
+// Parts must be camera-space (keyboard, pad); the result is too.
 export class CombinedController implements IController {
   private parts: IController[];
 

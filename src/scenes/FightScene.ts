@@ -1,0 +1,176 @@
+import * as THREE from 'three';
+import type { CharacterDef } from '../data/characters';
+import { EventBus } from '../core/EventBus';
+import type { Scene } from '../core/Scene';
+import { Match } from '../model/Match';
+import type { FighterModel } from '../model/FighterModel';
+import type { KiBlastModel } from '../model/KiBlastModel';
+import type { FighterInput } from '../model/FighterInput';
+import type { MatchEvent } from '../model/events';
+import { ArenaView } from '../view/ArenaView';
+import { FightCamera } from '../view/FightCamera';
+import { FighterView } from '../view/FighterView';
+import { KiBlastView } from '../view/KiBlastView';
+import { EffectsView } from '../view/EffectsView';
+import { HudView } from '../view/HudView';
+import { ImpactView } from '../view/ImpactView';
+import { AudioView } from '../view/AudioView';
+import { emptyIntent, type IController, type Intent } from '../controller/IController';
+
+// ============================================================
+//  FightScene: one fight. Owns the Match (model), its views and
+//  the two controllers, and runs the fixed-step simulation.
+//  Views react to the Match through its event bus; the loop only
+//  reads ImpactView's time control. Which controllers and fighters
+//  take part is decided by whoever creates the scene (main.ts).
+// ============================================================
+
+const STEP = 1 / 60;
+
+/** Builds the controller for fighter `me`. Gets model objects only, never the camera. */
+export type ControllerFactory = (me: FighterModel, opp: FighterModel) => IController;
+
+export interface FightSetup {
+  fighters: [CharacterDef, CharacterDef];
+  p1: ControllerFactory;
+  p2: ControllerFactory;
+  /** Extra rematch button (keyboard R). Checked before p1 is read, which clears presses. */
+  rematchPressed?: () => boolean;
+}
+
+export class FightScene implements Scene {
+  scene = new THREE.Scene();
+  events = new EventBus<MatchEvent>();
+  camera: FightCamera;
+  arena: ArenaView;
+  fx: EffectsView;
+  hud: HudView;
+  impact: ImpactView;
+  audio: AudioView;
+  match: Match;
+  views: FighterView[];
+  blastViews = new Map<KiBlastModel, KiBlastView>();
+  p1: IController;
+  p2: IController;
+
+  /** Controllers are ignored until this is true (the start overlay is up). */
+  inputEnabled = false;
+  private acc = 0;
+  private overT = 0;
+
+  constructor(private setup: FightSetup) {
+    this.scene.background = new THREE.Color(0x07080d);
+    this.scene.fog = new THREE.Fog(0x07080d, 20, 48);
+    this.arena = new ArenaView(this.scene, this.events);
+    this.fx = new EffectsView(this.scene);
+    this.camera = new FightCamera(innerWidth / innerHeight);
+
+    this.match = new Match(setup.fighters[0], setup.fighters[1], this.events);
+    this.views = this.match.fighters.map((f) => new FighterView(f, this.scene, this.events));
+    this.hud = new HudView(this.match.fighters);
+    this.impact = new ImpactView(this.events, this.fx, this.camera, this.hud);
+    this.audio = new AudioView(this.events, this.match.fighters);
+    this.p1 = setup.p1(this.match.p1, this.match.p2);
+    this.p2 = setup.p2(this.match.p2, this.match.p1);
+
+    // ki blasts get a view for as long as they fly
+    this.events.on('blastSpawn', (e) => this.blastViews.set(e.blast, new KiBlastView(e.blast, this.scene)));
+    this.events.on('blastHit', (e) => this.removeBlastView(e.blast));
+    this.events.on('blastFizzle', (e) => this.removeBlastView(e.blast));
+
+    this.reset();
+  }
+
+  reset() {
+    this.match.reset();
+    for (const v of this.blastViews.values()) v.dispose();
+    this.blastViews.clear();
+    for (const v of this.views) v.reset();
+    this.overT = 0;
+    this.impact.reset();
+    this.hud.hideBanner();
+    this.camera.snap(this.match.p1.pos, this.match.p2.pos);
+  }
+
+  resize(width: number, height: number) {
+    this.camera.cam.aspect = width / height;
+  }
+
+  exit() {
+    // The event bus belongs to this scene, so its subscriptions go with it.
+    // TODO(scenes): once a second scene exists (title/select), dispose what this
+    // scene put on the GPU: geometries, materials and textures in `this.scene`,
+    // including each FighterView's canvas texture and the KiBlastViews.
+  }
+
+  private removeBlastView(b: KiBlastModel) {
+    this.blastViews.get(b)?.dispose();
+    this.blastViews.delete(b);
+  }
+
+  // ---------------- input ----------------
+  /** Intent → world-space FighterInput. Only camera-space Intents are rotated
+   *  (the model never sees the camera); world-space ones (CPU) pass through. */
+  private toWorld(it: Intent): FighterInput {
+    let moveX = it.x, moveZ = it.y;
+    if (it.space === 'camera') {
+      const r = this.camera.right, f = this.camera.fwd;
+      moveX = r.x * it.x + f.x * it.y;
+      moveZ = r.z * it.x + f.z * it.y;
+    }
+    return {
+      moveX, moveZ,
+      punch: it.punch, kick: it.kick, ki: it.ki, jump: it.jump, dash: it.dash,
+      block: it.block, charge: it.charge,
+    };
+  }
+
+  // ---------------- loop ----------------
+  update(dt: number) {
+    const match = this.match;
+    const live = this.inputEnabled;
+
+    const rematchKey = this.setup.rematchPressed?.() ?? false; // before read() clears presses
+    const pIn = live ? this.p1.read(dt) : emptyIntent();
+    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) this.reset();
+    const cIn = live && !match.over ? this.p2.read(dt) : emptyIntent();
+    const p1In = this.toWorld(match.over ? emptyIntent() : pIn);
+    const p2In = this.toWorld(cIn);
+
+    // freeze-frames (hit-stop) and KO slow-mo come from ImpactView
+    const sim = this.impact.simTime(dt);
+    if (match.over) {
+      this.overT += dt;
+      if (this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
+        this.hud.showWinner(match.winner.def.name);
+        match.celebrate();
+      }
+    }
+
+    let steps = 0;
+    this.acc += sim;
+    while (this.acc >= STEP) {
+      // "pressed" buttons only count on the first sub-step
+      const first = steps === 0;
+      match.step(STEP, first ? p1In : releasePresses(p1In), first ? p2In : releasePresses(p2In));
+      this.acc -= STEP;
+      steps++;
+    }
+    const simDt = steps * STEP; // simulation time that passed this frame
+
+    this.camera.update(dt, match.p1.pos, match.p2.pos);
+    this.fx.update(dt * this.impact.effectsScale);
+    this.arena.update(dt);
+    for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.right);
+    for (const v of this.blastViews.values()) v.update(simDt, this.fx);
+    this.audio.update(simDt);
+    this.hud.update(dt);
+  }
+
+  render(renderer: THREE.WebGLRenderer) {
+    renderer.render(this.scene, this.camera.cam);
+  }
+}
+
+const releasePresses = (i: FighterInput): FighterInput =>
+  ({ ...i, punch: false, kick: false, ki: false, jump: false, dash: false });

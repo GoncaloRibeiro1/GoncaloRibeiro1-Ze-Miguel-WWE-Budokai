@@ -6,12 +6,11 @@ import { emptyIntent, type IController, type Intent } from './IController';
 // ============================================================
 //  CPU opponent. Produces an Intent just like a player would.
 //  `level` 0..1 controls aggression and reactions.
+//  Steers in world space (Intent.space = 'world') and reads only
+//  model state, never the camera or any view.
 //  (Math.random is fine here: controllers aren't part of the
 //  deterministic model; only their Intents are.)
 // ============================================================
-
-/** The camera's ground axes, used to turn world directions into camera-relative input. */
-export interface ViewBasis { readonly right: THREE.Vector3; readonly fwd: THREE.Vector3 }
 
 type Mode = 'approach' | 'circle' | 'retreat' | 'charge' | 'pressure' | 'wait';
 
@@ -27,20 +26,18 @@ export class CpuController implements IController {
   constructor(
     private me: FighterModel,
     private opp: FighterModel,
-    private view: ViewBasis,
     public level = 0.55,
   ) {}
 
   read(dt: number): Intent {
     const { me, opp } = this;
-    const { right, fwd } = this.view;
-    const it = emptyIntent();
+    const it = emptyIntent('world');
     if (opp.state === 'ko' || me.state === 'ko' || me.state === 'victory') return it;
 
     const to = new THREE.Vector3().subVectors(opp.pos, me.pos).setY(0);
     const dist = to.length();
     const dir = dist > 1e-3 ? to.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
-    const steer = (d: THREE.Vector3) => { it.x = d.dot(right); it.y = d.dot(fwd); };
+    const steer = (d: THREE.Vector3) => { it.x = d.x; it.y = d.z; };
 
     // --- reactive block
     const oppAttacking = opp.state === 'attack' || opp.state === 'blast';

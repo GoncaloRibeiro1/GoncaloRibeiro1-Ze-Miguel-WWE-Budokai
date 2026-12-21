@@ -40,9 +40,11 @@ The code is split into **model** (the simulation: rules only, no drawing/sound/c
 | `src/controller/GamepadController.ts` | PlayStation/Xbox controller → `Intent` |
 | `src/controller/CombinedController.ts` | Lets one player use keyboard or pad |
 | `src/controller/CpuController.ts` | CPU opponent |
-| `src/main.ts` | Game loop; turns model events into hit-stop, effects, sound |
+| `src/scenes/FightScene.ts` | One fight: match, views, controllers, fixed-step loop, rematch |
+| `src/core/SceneManager.ts`, `Scene.ts`, `GameLoop.ts` | Scene switching and the frame loop |
+| `src/main.ts` | Composition root: picks fighters and controllers, starts the loop |
 
-Tip: in the browser console, `game.match.p2.hp = 5` to test the KO.
+Tip: in dev (`npm run dev`), type `game.match.p2.hp = 5` in the browser console to test the KO.
 
 ## Controls
 Move WASD/arrows · Punch J (×3 combo) · Kick K · Ki blast L · Jump Space ·
