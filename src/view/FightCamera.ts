@@ -29,10 +29,11 @@ export class FightCamera {
   }
 
   snap(a: THREE.Vector3, b: THREE.Vector3) {
-    this.update(0, a, b, true);
+    this.update(0, a, b, false, true);
   }
 
-  update(dt: number, a: THREE.Vector3, b: THREE.Vector3, snap = false) {
+  /** `dashing`: someone is flying at the opponent, so stay wide (the hit does the zoom-in). */
+  update(dt: number, a: THREE.Vector3, b: THREE.Vector3, dashing = false, snap = false) {
     this.t += dt;
     const dx = b.x - a.x, dz = b.z - a.z;
     const sep = Math.hypot(dx, dz);
@@ -48,13 +49,16 @@ export class FightCamera {
       this.yaw += snap ? diff : diff * (1 - Math.exp(-CAMERA.rotateRate * dt));
     }
 
-    // midpoint (include a bit of height when someone is launched)
-    const midT = new THREE.Vector3((a.x + b.x) / 2, Math.max(a.y, b.y) * 0.35 + RING.matY * 0.65, (a.z + b.z) / 2);
+    // midpoint: rises partly with someone launched, fully when both are up in the air (flight)
+    const ha = a.y - RING.matY, hb = b.y - RING.matY;
+    const rise = Math.max(ha, hb) * CAMERA.heightFollowHigh + Math.min(ha, hb) * CAMERA.heightFollowLow;
+    const midT = new THREE.Vector3((a.x + b.x) / 2, RING.matY + rise, (a.z + b.z) / 2);
     if (snap) this.mid.copy(midT); else this.mid.lerp(midT, 1 - Math.exp(-CAMERA.followRate * dt));
 
     const vertical = Math.abs(a.y - b.y);
-    const wantDist = THREE.MathUtils.clamp(CAMERA.minDist + sep * CAMERA.distPerSep + vertical * 0.6, CAMERA.minDist, CAMERA.maxDist);
-    this.dist = snap ? wantDist : this.dist + (wantDist - this.dist) * (1 - Math.exp(-CAMERA.zoomRate * dt));
+    const wantDist = THREE.MathUtils.clamp(CAMERA.minDist + sep * CAMERA.distPerSep + vertical * CAMERA.distPerHeight, CAMERA.minDist, CAMERA.maxDist);
+    const zoomRate = dashing && wantDist < this.dist ? CAMERA.dashZoomRate : CAMERA.zoomRate;
+    this.dist = snap ? wantDist : this.dist + (wantDist - this.dist) * (1 - Math.exp(-zoomRate * dt));
 
     this.kick = Math.max(0, this.kick - dt * 2.2);
     this.trauma = Math.max(0, this.trauma - dt * 1.6);

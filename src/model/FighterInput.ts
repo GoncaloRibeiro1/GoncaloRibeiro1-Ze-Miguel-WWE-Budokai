@@ -6,5 +6,5 @@
 export interface FighterInput {
   moveX: number; moveZ: number;                                               // wish direction, length ≤ 1
   punch: boolean; kick: boolean; ki: boolean; jump: boolean; dash: boolean;   // pressed this step
-  block: boolean; charge: boolean;                                            // held
+  block: boolean; charge: boolean; ascend: boolean; descend: boolean;         // held
 }

@@ -18,12 +18,13 @@ export interface Intent {
   x: number;  // -1..1
   y: number;  // -1..1
   punch: boolean; kick: boolean; ki: boolean; jump: boolean; dash: boolean; // pressed this frame
-  block: boolean; charge: boolean;                                            // held
+  block: boolean; charge: boolean; ascend: boolean; descend: boolean;         // held
   start: boolean;
 }
 
 export const emptyIntent = (space: IntentSpace = 'camera'): Intent => ({
-  space, x: 0, y: 0, punch: false, kick: false, ki: false, jump: false, dash: false, block: false, charge: false, start: false,
+  space, x: 0, y: 0, punch: false, kick: false, ki: false, jump: false, dash: false,
+  block: false, charge: false, ascend: false, descend: false, start: false,
 });
 
 export interface IController {

@@ -39,7 +39,15 @@ export class ImpactView {
       if (e.hard) camera.shake(0.35);
     });
     events.on('jumpLand', (e) => this.dust(e.fighter, 0.4));
-    events.on('dash', (e) => this.dust(e.fighter, 0.6));
+    events.on('dash', (e) => {
+      const f = e.fighter;
+      if (f.grounded) this.dust(f, e.homing ? 0.8 : 0.5);
+      if (e.homing) fx.shock(this.waist(f), f.def.aura, 0.55); // ki burst at launch
+    });
+    events.on('takeoff', (e) => {
+      fx.shock(this.waist(e.fighter), e.fighter.def.aura, 0.7);
+      fx.spark(this.waist(e.fighter), e.fighter.def.aura, 0.6);
+    });
     events.on('blastSpawn', (e) => {
       fx.spark(e.blast.pos, e.blast.owner.def.aura, 0.8);
       camera.shake(0.12);
@@ -68,6 +76,8 @@ export class ImpactView {
   private freeze(t: number) { this.hitStop = Math.max(this.hitStop, t); }
 
   private dust(f: FighterModel, amount: number) { this.fx.dust(f.pos, Math.round(4 * amount + 2), amount); }
+
+  private waist(f: FighterModel) { const p = f.pos.clone(); p.y += 0.9; return p; }
 
   private hitPoint(a: FighterModel, v: FighterModel) {
     const p = a.pos.clone().lerp(v.pos, 0.7);

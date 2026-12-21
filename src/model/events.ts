@@ -16,7 +16,8 @@ export type MatchEvent =
   | { type: 'land'; fighter: FighterModel; hard: boolean }       // landed after being launched / KO'd
   | { type: 'jump'; fighter: FighterModel }
   | { type: 'jumpLand'; fighter: FighterModel }
-  | { type: 'dash'; fighter: FighterModel }
+  | { type: 'dash'; fighter: FighterModel; homing: boolean }     // homing = flying at the opponent
+  | { type: 'takeoff'; fighter: FighterModel }                   // a flyer left the ground
   | { type: 'swing'; fighter: FighterModel }                     // an attack's active frames start
   | { type: 'blastSpawn'; blast: KiBlastModel }
   | { type: 'blastHit'; blast: KiBlastModel }

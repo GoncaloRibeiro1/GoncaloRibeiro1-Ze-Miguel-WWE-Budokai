@@ -36,7 +36,7 @@ export class HudView {
 
     this.fighters.forEach((f, i) => {
       const root = this.roots[i];
-      const hp = Math.max(0, f.hp);
+      const hp = (Math.max(0, f.hp) / f.stats.maxHp) * 100; // percent of this fighter's max
       this.hpLag[i] = Math.max(hp, this.hpLag[i] - dt * 25);
       (root.querySelector('.hp-fill') as HTMLElement).style.width = `${hp}%`;
       (root.querySelector('.hp-lag') as HTMLElement).style.width = `${this.hpLag[i]}%`;

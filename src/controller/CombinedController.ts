@@ -17,7 +17,8 @@ export class CombinedController implements IController {
       const len = Math.hypot(r.x, r.y);
       if (len > best) { best = len; it.x = r.x; it.y = r.y; } // strongest stick wins
       it.punch ||= r.punch; it.kick ||= r.kick; it.ki ||= r.ki; it.jump ||= r.jump; it.dash ||= r.dash;
-      it.block ||= r.block; it.charge ||= r.charge; it.start ||= r.start;
+      it.block ||= r.block; it.charge ||= r.charge; it.ascend ||= r.ascend; it.descend ||= r.descend;
+      it.start ||= r.start;
     }
     return clampStick(it);
   }

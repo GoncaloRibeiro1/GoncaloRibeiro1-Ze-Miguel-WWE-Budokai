@@ -24,11 +24,13 @@ export function initAudio() {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 
-function noise(dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = 'lowpass') {
+/** Filtered noise burst. `freqEnd`: sweep the filter to this frequency over `dur`. */
+function noise(dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = 'lowpass', freqEnd?: number) {
   if (!ctx) return;
   const t = ctx.currentTime;
   const src = ctx.createBufferSource(); src.buffer = noiseBuf;
   const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
   const g = ctx.createGain();
   g.gain.setValueAtTime(gain, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -57,6 +59,8 @@ const sfx = {
   rope: () => { tone(90, 50, 0.35, 0.5, 'sawtooth'); noise(0.2, 500, 2, 0.4); },
   jump: () => tone(260, 520, 0.1, 0.12, 'triangle'),
   dash: () => noise(0.18, 900, 0.6, 0.3, 'bandpass'),
+  dashHoming: () => { noise(0.3, 1400, 1.2, 0.42, 'bandpass', 5200); tone(380, 900, 0.22, 0.05, 'sawtooth'); }, // "tsszz"
+  takeoff: () => noise(0.35, 400, 0.9, 0.3, 'bandpass', 2600),
   blast: () => { tone(900, 200, 0.35, 0.25, 'sawtooth'); noise(0.3, 3000, 1, 0.3, 'highpass'); },
   explode: () => { noise(0.5, 800, 0.7, 1); tone(80, 25, 0.5, 0.8); },
   ko: () => { noise(0.8, 600, 0.7, 1); tone(60, 20, 1, 1, 'triangle'); },
@@ -80,7 +84,8 @@ export class AudioView {
     events.on('land', (e) => { if (e.hard) sfx.land(); });
     events.on('jump', () => sfx.jump());
     events.on('jumpLand', () => sfx.jump());
-    events.on('dash', () => sfx.dash());
+    events.on('dash', (e) => (e.homing ? sfx.dashHoming() : sfx.dash()));
+    events.on('takeoff', () => sfx.takeoff());
     events.on('swing', () => sfx.whoosh());
     events.on('blastSpawn', () => sfx.blast());
     events.on('blastHit', () => sfx.explode());

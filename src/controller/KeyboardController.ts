@@ -1,9 +1,15 @@
 import { clampStick, emptyIntent, type IController, type Intent } from './IController';
 
 // Keyboard → Intent. WASD / arrows move.
-const KEYMAP: Record<string, keyof Intent> = {
-  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash',
-  KeyI: 'block', KeyO: 'charge', Enter: 'start',
+// A key can be in both maps: Space jumps when pressed and, held, makes flyers ascend.
+// Descend is C, not Ctrl: Ctrl+W (descend while moving up) would close the browser tab.
+type PressKey = 'punch' | 'kick' | 'ki' | 'jump' | 'dash' | 'start';
+type HoldKey = 'block' | 'charge' | 'ascend' | 'descend';
+const PRESS: Record<string, PressKey> = {
+  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', Enter: 'start',
+};
+const HOLD: Record<string, HoldKey> = {
+  KeyI: 'block', KeyO: 'charge', Space: 'ascend', KeyC: 'descend',
 };
 
 export class KeyboardController implements IController {
@@ -30,10 +36,8 @@ export class KeyboardController implements IController {
     const d = this.down;
     it.x = (d.has('KeyD') || d.has('ArrowRight') ? 1 : 0) - (d.has('KeyA') || d.has('ArrowLeft') ? 1 : 0);
     it.y = (d.has('KeyW') || d.has('ArrowUp') ? 1 : 0) - (d.has('KeyS') || d.has('ArrowDown') ? 1 : 0);
-    for (const [code, key] of Object.entries(KEYMAP)) {
-      if (key === 'block' || key === 'charge') { if (d.has(code)) (it[key] as boolean) = true; }
-      else if (this.pressed.has(code)) (it[key] as boolean) = true;
-    }
+    for (const [code, key] of Object.entries(PRESS)) if (this.pressed.has(code)) it[key] = true;
+    for (const [code, key] of Object.entries(HOLD)) if (d.has(code)) it[key] = true;
     this.pressed.clear();
     return clampStick(it);
   }

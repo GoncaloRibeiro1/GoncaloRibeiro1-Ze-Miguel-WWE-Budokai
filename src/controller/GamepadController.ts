@@ -21,10 +21,12 @@ export class GamepadController implements IController {
     if (edge(2)) it.punch = true;   // □ / X
     if (edge(3)) it.kick = true;    // △ / Y
     if (edge(1)) it.ki = true;      // ○ / B
-    if (edge(0)) it.jump = true;    // ✕ / A
+    if (edge(0)) it.jump = true;    // ✕ / A (tap)
+    if (b[0]) it.ascend = true;     // ✕ / A (hold: flyers rise)
+    if (b[6]) it.descend = true;    // L2 (flyers sink)
     if (edge(5)) it.dash = true;    // R1
     if (b[4]) it.block = true;      // L1
-    if (b[7] || b[6]) it.charge = true; // R2 / L2
+    if (b[7]) it.charge = true;     // R2
     if (edge(9)) it.start = true;   // Start
     if (b.some((x) => x)) this.onAnyButton?.();
     this.prev = b;

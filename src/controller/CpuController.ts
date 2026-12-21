@@ -64,7 +64,11 @@ export class CpuController implements IController {
     if (this.timer <= 0) {
       this.timer = 0.35 + Math.random() * 0.6;
       const r = Math.random();
-      if (dist > 4.2) {
+      if (opp.pos.y - me.pos.y > 1.2) {
+        // opponent flying out of punch reach (stopgap until the CPU rework): shoot or power up
+        if (me.ki >= KI.blastCost && r < 0.6) { it.ki = true; this.mode = 'wait'; }
+        else this.mode = me.ki < 60 ? 'charge' : 'circle';
+      } else if (dist > 4.2) {
         if (me.ki >= KI.blastCost && r < 0.3) { it.ki = true; this.mode = 'wait'; }
         else if (me.ki < 50 && r < 0.45) this.mode = 'charge';
         else this.mode = r < 0.8 ? 'approach' : 'circle';

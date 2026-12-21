@@ -100,7 +100,7 @@ export class FightScene implements Scene {
     // The event bus belongs to this scene, so its subscriptions go with it.
     // TODO(scenes): once a second scene exists (title/select), dispose what this
     // scene put on the GPU: geometries, materials and textures in `this.scene`,
-    // including each FighterView's canvas texture and the KiBlastViews.
+    // including each FighterView's canvas texture (and its afterimage canvases) and the KiBlastViews.
   }
 
   private removeBlastView(b: KiBlastModel) {
@@ -121,7 +121,7 @@ export class FightScene implements Scene {
     return {
       moveX, moveZ,
       punch: it.punch, kick: it.kick, ki: it.ki, jump: it.jump, dash: it.dash,
-      block: it.block, charge: it.charge,
+      block: it.block, charge: it.charge, ascend: it.ascend, descend: it.descend,
     };
   }
 
@@ -158,7 +158,8 @@ export class FightScene implements Scene {
     }
     const simDt = steps * STEP; // simulation time that passed this frame
 
-    this.camera.update(dt, match.p1.pos, match.p2.pos);
+    const dashing = match.fighters.some((f) => f.state === 'dash' && f.dashKind === 'homing');
+    this.camera.update(dt, match.p1.pos, match.p2.pos, dashing);
     this.fx.update(dt * this.impact.effectsScale);
     this.arena.update(dt);
     for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.right);

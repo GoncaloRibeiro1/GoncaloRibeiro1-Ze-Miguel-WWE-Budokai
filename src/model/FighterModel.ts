@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { KI, MOVE, RING } from '../data/config';
+import { FLY, KI, MOVE, RING } from '../data/config';
 import { ATTACKS, type AttackDef, type HitKind } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
+import { resolveStats, type FighterStats } from './FighterStats';
 import type { MatchEvent } from './events';
 
 // ============================================================
@@ -12,8 +13,14 @@ import type { MatchEvent } from './events';
 // ============================================================
 
 export type State =
-  | 'idle' | 'walk' | 'dash' | 'jump' | 'attack' | 'hitstun' | 'blockstun' | 'launched'
+  | 'idle' | 'walk' | 'dash' | 'jump' | 'fly' | 'attack' | 'hitstun' | 'blockstun' | 'launched'
   | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'ko' | 'victory';
+
+/** 'homing': flies at the opponent and stops in reach. 'evade': short burst sideways / away. */
+export type DashKind = 'homing' | 'evade';
+
+/** States in which a flyer stays up (no gravity) while `flying`. */
+const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'block', 'blockstun', 'charge']);
 
 /** What a fighter can ask of the match it is in. */
 export interface FighterHost {
@@ -22,11 +29,14 @@ export interface FighterHost {
 }
 
 const tmpV = new THREE.Vector3();
+const tmpTo = new THREE.Vector3();
 
 export class FighterModel {
   pos = new THREE.Vector3();
   vel = new THREE.Vector3();
-  hp = 100;
+  /** Base numbers × this character's multipliers (see FighterStats.ts). */
+  readonly stats: FighterStats;
+  hp: number;
   ki = KI.start;
   state: State = 'idle';
   t = 0;
@@ -37,23 +47,42 @@ export class FighterModel {
   bounced = 0;
   ropeCooldown = 0;
   blastFired = false;
+  /** In the air by choice (a flyer that took off). Cleared on landing or when hit. */
+  flying = false;
+  dashKind: DashKind = 'evade';
+  private dashTravel = 0;
   opponent!: FighterModel;
 
   /** `index`: 0 = player 1, 1 = player 2. */
-  constructor(readonly def: CharacterDef, readonly index: number, private host: FighterHost) {}
+  constructor(readonly def: CharacterDef, readonly index: number, private host: FighterHost) {
+    this.stats = resolveStats(def);
+    this.hp = this.stats.maxHp;
+  }
 
   get grounded() { return this.pos.y <= RING.matY + 0.0001; }
-  get canAct() { return this.state === 'idle' || this.state === 'walk'; }
+  get canAct() { return this.state === 'idle' || this.state === 'walk' || this.state === 'fly'; }
   get invulnerable() { return ['down', 'getup', 'ko', 'victory'].includes(this.state); }
+  /** Gravity is off: flying, in a state that keeps a flyer up. */
+  get hovering() { return this.flying && HOVER_STATES.has(this.state); }
 
   reset(x: number, z: number) {
     this.pos.set(x, RING.matY, z);
     this.vel.set(0, 0, 0);
-    this.hp = 100; this.ki = KI.start;
+    this.hp = this.stats.maxHp; this.ki = KI.start;
+    this.flying = false;
     this.setState('idle');
   }
 
   setState(s: State) { this.state = s; this.t = 0; }
+
+  /** Back to neutral after an action: standing, flying or falling. */
+  private settle() { this.setState(this.grounded ? 'idle' : this.flying ? 'fly' : 'jump'); }
+
+  private takeOff() {
+    this.flying = true;
+    this.setState('fly');
+    this.host.emit({ type: 'takeoff', fighter: this });
+  }
 
   private approach(target: THREE.Vector3, rate: number, dt: number) {
     const k = 1 - Math.exp(-rate * dt);
@@ -63,6 +92,7 @@ export class FighterModel {
   private friction(rate: number, dt: number) {
     const k = Math.exp(-rate * dt);
     this.vel.x *= k; this.vel.z *= k;
+    if (this.flying) this.vel.y *= k; // in the air, flyers brake vertically too
   }
 
   startAttack(id: string) {
@@ -83,53 +113,57 @@ export class FighterModel {
 
     const wish = new THREE.Vector3(inp.moveX, 0, inp.moveZ);
     if (wish.lengthSq() > 1) wish.normalize();
-    const speed = MOVE.walkSpeed * this.def.speed;
+    const st = this.stats;
 
     switch (this.state) {
       case 'idle':
       case 'walk': {
-        if (inp.punch) { this.startAttack('jab'); break; }
-        if (inp.kick) { this.startAttack('kick'); break; }
-        if (inp.ki && this.ki >= KI.blastCost) { this.ki -= KI.blastCost; this.blastFired = false; this.setState('blast'); break; }
-        if (inp.jump) { this.vel.y = MOVE.jumpVel; this.setState('jump'); this.host.emit({ type: 'jump', fighter: this }); break; }
-        if (inp.dash) {
-          const d = wish.lengthSq() > 0.04 ? wish.clone().normalize() : dirOpp.clone();
-          this.vel.x = d.x * MOVE.dashSpeed; this.vel.z = d.z * MOVE.dashSpeed;
-          this.setState('dash'); this.host.emit({ type: 'dash', fighter: this });
-          break;
-        }
-        if (inp.block) { this.setState('block'); break; }
-        if (inp.charge) { this.setState('charge'); break; }
+        if (this.tryAct(inp, wish, dirOpp)) break;
+        if (inp.jump) { this.vel.y = st.jumpVel; this.setState('jump'); this.host.emit({ type: 'jump', fighter: this }); break; }
         const moving = wish.lengthSq() > 0.01;
-        this.approach(wish.clone().multiplyScalar(speed), moving ? MOVE.accel : MOVE.friction, dt);
+        this.approach(wish.clone().multiplyScalar(st.walkSpeed), moving ? MOVE.accel : MOVE.friction, dt);
         this.state = moving ? 'walk' : 'idle';
         break;
       }
+      case 'fly': {
+        if (this.tryAct(inp, wish, dirOpp)) break;
+        const moving = wish.lengthSq() > 0.01;
+        this.approach(wish.clone().multiplyScalar(st.flySpeed), moving ? MOVE.accel : MOVE.friction, dt);
+        const vy = inp.ascend ? st.riseSpeed : inp.descend ? -st.fallSpeed : 0;
+        this.vel.y += (vy - this.vel.y) * (1 - Math.exp(-FLY.vAccel * dt));
+        break; // touching the mat lands (see land())
+      }
       case 'dash':
+        if (this.dashKind === 'homing') { this.updateHoming(inp, dt); break; }
         this.friction(2, dt);
         if (inp.punch) { this.startAttack('jab'); break; }
         if (inp.kick) { this.startAttack('kick'); break; }
-        if (this.t > MOVE.dashTime) this.setState('idle');
+        if (this.t > MOVE.dashTime) this.settle();
         break;
       case 'jump':
         this.vel.x += wish.x * MOVE.airControl * dt;
         this.vel.z += wish.z * MOVE.airControl * dt;
         if (inp.punch) this.startAttack('jab');
         else if (inp.kick) this.startAttack('kick');
+        else if (this.def.canFly) {
+          // flyers: keep holding jump (once the jump slows to rise speed) or tap it again → fly
+          if (inp.dash) { this.flying = true; this.startDash(wish, dirOpp); }
+          else if (inp.jump || (inp.ascend && this.vel.y <= st.riseSpeed)) this.takeOff();
+        }
         break;
       case 'block':
         this.friction(14, dt);
-        if (!inp.block) this.setState('idle');
+        if (!inp.block) this.settle();
         break;
       case 'charge':
         this.friction(14, dt);
-        this.ki = Math.min(KI.max, this.ki + KI.chargeRate * dt);
-        if (!inp.charge) this.setState('idle');
+        this.ki = Math.min(KI.max, this.ki + st.kiChargeRate * dt);
+        if (!inp.charge) this.settle();
         break;
       case 'blast':
         this.friction(12, dt);
         if (this.t > 0.16 && !this.blastFired) { this.blastFired = true; this.host.spawnBlast(this); }
-        if (this.t > 0.45) this.setState(this.grounded ? 'idle' : 'jump');
+        if (this.t > 0.45) this.settle();
         break;
       case 'attack':
         this.updateAttack(dt, inp, dist, dirOpp);
@@ -137,7 +171,7 @@ export class FighterModel {
       case 'hitstun':
       case 'blockstun':
         this.friction(6, dt);
-        if (this.t > this.stun && this.grounded) this.setState('idle');
+        if (this.t > this.stun && (this.grounded || this.flying)) this.settle();
         break;
       case 'launched':
         if (this.grounded) this.friction(8, dt);
@@ -157,9 +191,13 @@ export class FighterModel {
         break;
     }
 
-    // --- physics
-    if (!this.grounded || this.vel.y > 0) this.vel.y -= MOVE.gravity * dt;
+    // --- physics (hovering flyers steer vel.y themselves: no gravity)
+    if (!this.hovering && (!this.grounded || this.vel.y > 0)) this.vel.y -= MOVE.gravity * dt;
     this.pos.addScaledVector(this.vel, dt);
+    if (this.flying && this.pos.y > RING.matY + FLY.maxHeight) {
+      this.pos.y = RING.matY + FLY.maxHeight;
+      if (this.vel.y > 0) this.vel.y = 0;
+    }
     if (this.pos.y < RING.matY) this.land();
 
     this.ropes();
@@ -184,8 +222,64 @@ export class FighterModel {
       }
     } else {
       this.vel.y = 0;
-      if (this.state === 'jump') { this.setState('idle'); this.host.emit({ type: 'jumpLand', fighter: this }); }
+      this.flying = false; // touching down ends flight (an attack or dash carries on, on the ground)
+      if (this.state === 'jump' || this.state === 'fly') { this.setState('idle'); this.host.emit({ type: 'jumpLand', fighter: this }); }
     }
+  }
+
+  /** Buttons that start an action from neutral (standing, walking or flying). */
+  private tryAct(inp: FighterInput, wish: THREE.Vector3, dirOpp: THREE.Vector3): boolean {
+    if (inp.punch) { this.startAttack('jab'); return true; }
+    if (inp.kick) { this.startAttack('kick'); return true; }
+    if (inp.ki && this.ki >= KI.blastCost) { this.ki -= KI.blastCost; this.blastFired = false; this.setState('blast'); return true; }
+    if (inp.dash) { this.startDash(wish, dirOpp); return true; }
+    if (inp.block) { this.setState('block'); return true; }
+    if (inp.charge) { this.setState('charge'); return true; }
+    return false;
+  }
+
+  /** No direction or toward the opponent → homing dash. Sideways / away → evasive burst. */
+  private startDash(wish: THREE.Vector3, dirOpp: THREE.Vector3) {
+    const len = wish.length();
+    const homing = len < 0.2 || wish.dot(dirOpp) / len > MOVE.homingCone;
+    this.dashKind = homing ? 'homing' : 'evade';
+    this.dashTravel = 0;
+    this.queued = null;
+    this.setState('dash');
+    if (homing) {
+      // a flyer chases an airborne opponent up into the air
+      if (this.def.canFly && !this.opponent.grounded) this.flying = true;
+      if (this.aimHoming() <= 0) this.vel.multiplyScalar(0.12); // already in reach
+    } else {
+      this.vel.x = (wish.x / len) * this.stats.dashSpeed; this.vel.z = (wish.z / len) * this.stats.dashSpeed;
+      if (this.flying) this.vel.y = 0;
+    }
+    this.host.emit({ type: 'dash', fighter: this, homing });
+  }
+
+  /** Point the homing dash at the opponent. Returns how far is left before it should stop. */
+  private aimHoming(): number {
+    const to = tmpTo.subVectors(this.opponent.pos, this.pos);
+    if (!this.flying) to.y = 0; // on foot: stay on the mat
+    const left = Math.min(to.length() - MOVE.homingStopDist, MOVE.homingMaxDist - this.dashTravel);
+    this.vel.copy(to.normalize()).multiplyScalar(this.stats.homingSpeed);
+    return left;
+  }
+
+  private updateHoming(inp: FighterInput, dt: number) {
+    // an attack pressed mid-flight comes out on arrival (dash → punch, like Budokai)
+    if (inp.punch) this.queued = 'jab';
+    else if (inp.kick) this.queued = 'kick';
+
+    const left = this.aimHoming(); // re-aim every step: it follows a moving opponent
+    const stepLen = this.stats.homingSpeed * dt;
+    if (left > stepLen) { this.dashTravel += stepLen; return; }
+
+    // arrived (or out of range): stop dead with a little carry, ready to hit
+    this.vel.multiplyScalar(0.12);
+    if (this.flying) this.vel.y = 0;
+    const q = this.queued;
+    if (q) this.startAttack(q); else this.settle();
   }
 
   private ropes() {
@@ -215,6 +309,11 @@ export class FighterModel {
     if (t < a.startup) {
       if (dist > 0.95) this.approach(dirOpp.clone().multiplyScalar(a.lunge), 30, dt);
       else this.friction(20, dt);
+      if (this.flying) {
+        // in the air, also lunge up/down to the opponent's height
+        const vy = THREE.MathUtils.clamp((this.opponent.pos.y - this.pos.y) * 8, -a.lunge * 1.5, a.lunge * 1.5);
+        this.vel.y += (vy - this.vel.y) * (1 - Math.exp(-30 * dt));
+      }
     } else {
       this.friction(12, dt);
     }
@@ -234,7 +333,7 @@ export class FighterModel {
     if (inp.kick && (a.id === 'jab' || a.id === 'cross')) this.queued = 'kick';
     if (this.queued && t >= a.startup + a.active * 0.7) { this.startAttack(this.queued); return; }
 
-    if (t >= a.startup + a.active + a.recovery) this.setState(this.grounded ? 'idle' : 'jump');
+    if (t >= a.startup + a.active + a.recovery) this.settle();
   }
 
   /** Called by the attacker (or a ki blast) when a hit connects. */
@@ -252,8 +351,9 @@ export class FighterModel {
       return 'block';
     }
 
-    this.hp -= a.damage * from.def.power;
+    this.hp -= a.damage * from.stats.power;
     this.attack = null;
+    this.flying = false; // a real hit knocks a flyer out of the sky
     const airborne = !this.grounded || this.state === 'launched';
 
     if (this.hp <= 0) {

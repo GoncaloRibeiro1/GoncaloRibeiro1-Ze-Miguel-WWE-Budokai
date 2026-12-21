@@ -6,6 +6,7 @@ import type { HitEvent, MatchEvent } from '../model/events';
 import { POSES, type Pose, clonePose, drawFighter, lerpPose } from './rig';
 import { ATTACK_POSES } from './attackPoses';
 import { TEX } from './EffectsView';
+import { AfterimageTrail } from './AfterimageTrail';
 
 // ============================================================
 //  Draws one fighter: blends the pose, repaints its canvas,
@@ -21,6 +22,9 @@ import { TEX } from './EffectsView';
 
 const SPRITE_H = 2.7;
 const CANVAS = 256;
+const DASH_LIFT = 0.4;    // homing dash: the lunge pose hovers this high above the mat (view only)
+const EVADE_LIFT = 0.12;  // evasive dash: a small hop
+const HOVER_BOB = 0.06;   // flying: gentle up/down drift
 
 const tmpV = new THREE.Vector3();
 
@@ -30,6 +34,8 @@ export class FighterView {
   aura: THREE.Sprite;
   private ctx: CanvasRenderingContext2D;
   private tex: THREE.CanvasTexture;
+  private trail: AfterimageTrail;
+  private lift = 0;
 
   private pose: Pose = clonePose(POSES.idle);
   private facing = 1;
@@ -53,6 +59,7 @@ export class FighterView {
     g.translate(0, SPRITE_H / 2 - groundGap, 0);
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide }));
     scene.add(this.mesh);
+    this.trail = new AfterimageTrail(scene, g, CANVAS, model.def.aura);
 
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.75),
       new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false }));
@@ -66,7 +73,7 @@ export class FighterView {
     scene.add(this.aura);
   }
 
-  reset() { this.pose = clonePose(POSES.idle); }
+  reset() { this.pose = clonePose(POSES.idle); this.lift = 0; }
 
   /** This fighter was hit: white flash + alternate hit pose. */
   private onHit(kind: HitEvent) {
@@ -82,7 +89,15 @@ export class FighterView {
     switch (m.state) {
       case 'idle': return lerpPose(P.idle, P.idle2, (Math.sin(this.clock * 3.2) + 1) / 2);
       case 'walk': return lerpPose(P.walkA, P.walkB, (Math.sin(this.walkPhase) + 1) / 2);
-      case 'dash': return P.dash;
+      case 'dash': {
+        if (m.dashKind === 'evade') return P.dashEvade;
+        // tilt the lunge with the flight path: nose up when flying up at someone, down when diving
+        const pitch = THREE.MathUtils.radToDeg(Math.atan2(m.vel.y, Math.hypot(m.vel.x, m.vel.z)));
+        const p = clonePose(P.dashLunge);
+        p.rot -= THREE.MathUtils.clamp(pitch, -40, 40);
+        return p;
+      }
+      case 'fly': return lerpPose(P.fly, P.fly2, (Math.sin(this.clock * 2.6) + 1) / 2);
       case 'jump': return P.jump;
       case 'attack': {
         const a = m.attack!;
@@ -111,8 +126,12 @@ export class FighterView {
     if (m.state === 'idle' || m.state === 'walk') this.walkPhase += simDt * Math.hypot(m.vel.x, m.vel.z) * 2.4;
 
     const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast';
-    const rate = fast ? 34 : m.state === 'dash' ? 24 : 13;
+    const dashing = m.state === 'dash';
+    const homing = dashing && m.dashKind === 'homing';
+    const rate = fast || dashing ? 34 : 13;
     this.pose = lerpPose(this.pose, this.targetPose(), 1 - Math.exp(-rate * dt));
+    const liftT = homing ? DASH_LIFT : dashing ? EVADE_LIFT : 0;
+    this.lift += (liftT - this.lift) * (1 - Math.exp(-(liftT > this.lift ? 30 : 14) * dt));
 
     // face the opponent on screen (fighters always face each other, like Budokai)
     if (!['launched', 'ko', 'down'].includes(m.state)) {
@@ -122,17 +141,20 @@ export class FighterView {
     drawFighter(this.ctx, this.pose, m.def.look, this.facing, this.flash * 0.55);
     this.tex.needsUpdate = true;
 
+    const bob = m.state === 'fly' ? Math.sin(this.clock * 2.6) * HOVER_BOB : 0;
     this.mesh.position.copy(m.pos);
+    this.mesh.position.y += this.lift + bob;
     this.mesh.rotation.y = Math.atan2(cam.position.x - m.pos.x, cam.position.z - m.pos.z);
+    this.trail.update(simDt, dashing, this.ctx.canvas, this.mesh);
 
-    const h = m.pos.y - RING.matY;
+    const h = m.pos.y - RING.matY + this.lift;
     this.shadow.position.set(m.pos.x, RING.matY + 0.012, m.pos.z);
     const ss = Math.max(0.35, 1 - h * 0.18);
     this.shadow.scale.set(ss, ss, 1);
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = ss;
 
     // aura: placed slightly behind the fighter so the body hides its centre
-    const target = m.state === 'charge' ? 0.85 + Math.sin(this.clock * 25) * 0.15 : 0;
+    const target = m.state === 'charge' ? 0.85 + Math.sin(this.clock * 25) * 0.15 : homing ? 0.35 : 0;
     const mat = this.aura.material;
     mat.opacity += (target - mat.opacity) * (1 - Math.exp(-12 * dt));
     const away = tmpV.subVectors(m.pos, cam.position).setY(0).normalize();

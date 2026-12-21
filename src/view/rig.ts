@@ -30,7 +30,12 @@ export const POSES = {
   idle2:    pose(9, -2, [52, 102], [32, 112], [24, -46], [-12, -28]),
   walkA:    pose(10, -4, [50, 104], [26, 116], [32, -22], [-26, -34]),
   walkB:    pose(10, -4, [46, 108], [30, 112], [-20, -36], [28, -16]),
-  dash:     pose(34, -12, [-35, 30], [-50, 20], [48, -70], [-42, -30]),
+  // homing dash: Superman-style flying lunge, body near horizontal, fists leading, legs trailing
+  dashLunge: pose(6, -56, [150, 22], [126, 36], [-26, -26], [-44, -14], 62),
+  // evasive dash: quick hop back / aside, leaning away with the guard up
+  dashEvade: pose(-14, 6, [68, 128], [52, 132], [40, -78], [6, -62]),
+  fly:      pose(12, -6, [56, 100], [34, 110], [26, -62], [-6, -58]),
+  fly2:     pose(14, -4, [60, 96], [38, 106], [22, -70], [-10, -64]),
   jump:     pose(4, -6, [70, 100], [-25, 70], [62, -115], [22, -100]),
   jabW:     pose(2, -4, [38, 124], [28, 116], [20, -40], [-16, -22]),
   jabS:     pose(16, -6, [90, 4], [24, 118], [32, -34], [-22, -14]),
