@@ -215,8 +215,10 @@ export class FighterModel {
         // quick rise: a button gets you up sooner (it remembers a press made before quickRiseAfter)
         if (inp.punch || inp.kick || inp.jump || inp.dash || inp.ki || blockPressed) this.quickRise = true;
         if (this.t > RECOVER.downTime || (this.quickRise && this.t >= RECOVER.quickRiseAfter)) {
+          const early = this.t <= RECOVER.downTime;
           this.quickRise = false;
           this.setState('getup');
+          if (early) this.host.emit({ type: 'quickRise', fighter: this });
         }
         break;
       case 'getup':

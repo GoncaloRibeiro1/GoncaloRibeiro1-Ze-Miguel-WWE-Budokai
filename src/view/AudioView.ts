@@ -61,6 +61,7 @@ const sfx = {
   dash: () => noise(0.18, 900, 0.6, 0.3, 'bandpass'),
   dashHoming: () => { noise(0.3, 1400, 1.2, 0.42, 'bandpass', 5200); tone(380, 900, 0.22, 0.05, 'sawtooth'); }, // "tsszz"
   takeoff: () => noise(0.35, 400, 0.9, 0.3, 'bandpass', 2600),
+  quickRise: () => { noise(0.16, 700, 1, 0.35, 'bandpass', 2400); tone(200, 420, 0.1, 0.1, 'triangle'); }, // "fwip" up
   clash: () => { tone(1500, 900, 0.25, 0.22, 'square'); tone(2300, 1700, 0.2, 0.12, 'triangle'); noise(0.15, 4000, 1, 0.6, 'highpass'); },
   counter: () => tone(700, 1400, 0.12, 0.12, 'square'),
   reversal: () => { noise(0.3, 600, 1, 0.5, 'bandpass', 4000); tone(300, 1200, 0.2, 0.15, 'sawtooth'); },
@@ -92,6 +93,7 @@ export class AudioView {
     events.on('jumpLand', () => sfx.jump());
     events.on('dash', (e) => (e.homing ? sfx.dashHoming() : sfx.dash()));
     events.on('takeoff', () => sfx.takeoff());
+    events.on('quickRise', () => sfx.quickRise());
     events.on('swing', () => sfx.whoosh());
     events.on('blastSpawn', () => sfx.blast());
     events.on('blastHit', () => sfx.explode());

@@ -70,6 +70,7 @@ export class ImpactView {
       if (e.hard) camera.shake(0.35);
     });
     events.on('jumpLand', (e) => this.dust(e.fighter, 0.4));
+    events.on('quickRise', (e) => this.dust(e.fighter, 0.9)); // a kick-up off the mat
     events.on('dash', (e) => {
       const f = e.fighter;
       if (f.grounded) this.dust(f, e.homing ? 0.8 : 0.5);
