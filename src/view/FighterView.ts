@@ -5,6 +5,7 @@ import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
 import { POSES, type Pose, clonePose, drawFighter, lerpPose } from './rig';
 import { ATTACK_POSES } from './attackPoses';
+import type { AttackId } from '../data/attacks';
 import { TEX } from './EffectsView';
 import { AfterimageTrail } from './AfterimageTrail';
 
@@ -101,7 +102,7 @@ export class FighterView {
       case 'jump': return P.jump;
       case 'attack': {
         const a = m.attack!;
-        const p = ATTACK_POSES[a.id];
+        const p = ATTACK_POSES[a.id as AttackId]; // a fighter's own attack is always a table entry
         return m.t < a.startup ? p.windup : p.strike;
       }
       case 'hitstun': return this.hitVariant ? P.hit : P.hit2;

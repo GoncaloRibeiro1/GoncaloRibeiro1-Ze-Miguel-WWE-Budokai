@@ -29,7 +29,38 @@ export class ImpactView {
     private camera: FightCamera,
     private hud: HudView,
   ) {
-    events.on('hit', (e) => this.onHit(e.attacker, e.victim, e.kind));
+    events.on('hit', (e) => {
+      this.onHit(e.attacker, e.victim, e.kind);
+      if (e.combo >= 2) hud.showCombo(e.attacker.index, e.combo, e.comboDamage);
+      if (e.counter) {
+        // a little extra on top of the normal hit: longer freeze, red burst, label
+        this.freeze(0.09);
+        fx.shock(this.hitPoint(e.attacker, e.victim), 0xff4030, 1);
+        camera.shake(0.15);
+        hud.showCallout(e.attacker.index, 'COUNTER!!');
+      }
+    });
+    events.on('clash', (e) => {
+      // fists meet: big white spark between them, nobody hurt
+      const at = e.a.pos.clone().lerp(e.b.pos, 0.5);
+      at.y = (e.a.pos.y + e.b.pos.y) / 2 + 1.3;
+      at.addScaledVector(camera.fwd, -0.3);
+      this.freeze(0.1);
+      fx.spark(at, 0xffffff, 2.2);
+      fx.spark(at, 0x9fd8ff, 1.4);
+      fx.shock(at, 0xffffff, 1.3);
+      camera.shake(0.4); camera.punch(0.35);
+      hud.flash(0.3);
+    });
+    events.on('reversal', (e) => {
+      const f = e.fighter, color = f.def.aura;
+      this.freeze(0.12);
+      fx.shock(this.waist(f), color, 1.6);
+      fx.spark(this.hitPoint(e.attacker, f), color, 1.6);
+      camera.shake(0.3); camera.punch(0.3);
+      hud.flash(0.2);
+      hud.showCallout(f.index, 'REVERSAL!!');
+    });
     events.on('rope', () => {
       camera.shake(0.3); camera.punch(0.25);
       this.freeze(0.05);

@@ -30,6 +30,26 @@ export const MOVE = {
   pushRadius: 0.75,   // fighters can't overlap closer than this
 };
 
+/** Strings (the hit table itself is data/attacks.ts). */
+export const COMBO = {
+  buffer: 2,           // P/K presses remembered ahead during a string (more = mashing keeps going longer after you stop)
+
+  // COUNTER-HIT: your hit lands while the opponent is winding up an attack (or ki blast)
+  counterDamage: 1.5,  // damage multiplier
+  counterStun: 0.15,   // extra hitstun on a light counter-hit, to start your own string
+
+  // REVERSAL: while being hit, press P / K / block shortly before the next hit lands
+  reversalWindow: 0.12,   // seconds a press stays "armed" (the next hit must land inside it)
+  reversalLockout: 0.35,  // after a wasted try, no new one for this long; pressing again restarts it (no mashing)
+  reversalKi: 25,         // ki spent on a successful reversal (not enough ki = no reversal)
+  reversalStun: 0.4,      // how long the reversed attacker is stunned
+
+  // CLASH: both attacks go active at (nearly) the same moment in range
+  clashWindow: 0.035,  // seconds of tolerance between the two attacks' active starts (~2 frames; covers P1/P2 update order)
+  clashPush: 3,        // both slide apart at this speed
+  clashStun: 0.2,      // both recoil this long, then are free
+};
+
 /** Flight, for characters with `canFly`. Hold ascend in a jump to take off. */
 export const FLY = {
   speed: 4.2,          // horizontal speed while flying (× character speed)

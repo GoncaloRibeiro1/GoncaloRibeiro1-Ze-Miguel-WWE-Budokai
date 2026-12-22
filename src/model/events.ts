@@ -11,7 +11,11 @@ import type { KiBlastModel } from './KiBlastModel';
 export type HitEvent = HitKind | 'block' | 'ko';
 
 export type MatchEvent =
-  | { type: 'hit'; attacker: FighterModel; victim: FighterModel; kind: HitEvent }
+  | { type: 'hit'; attacker: FighterModel; victim: FighterModel; kind: HitEvent;
+      combo: number; comboDamage: number;                        // hits in a row so far (0 on block)
+      counter: boolean }                                         // landed during the victim's wind-up
+  | { type: 'clash'; a: FighterModel; b: FighterModel }          // attacks met: no damage, both recoil
+  | { type: 'reversal'; fighter: FighterModel; attacker: FighterModel } // `fighter` turned the string around
   | { type: 'rope'; fighter: FighterModel; speed: number }       // rebounded off the ropes
   | { type: 'land'; fighter: FighterModel; hard: boolean }       // landed after being launched / KO'd
   | { type: 'jump'; fighter: FighterModel }

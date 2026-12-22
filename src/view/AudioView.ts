@@ -61,6 +61,9 @@ const sfx = {
   dash: () => noise(0.18, 900, 0.6, 0.3, 'bandpass'),
   dashHoming: () => { noise(0.3, 1400, 1.2, 0.42, 'bandpass', 5200); tone(380, 900, 0.22, 0.05, 'sawtooth'); }, // "tsszz"
   takeoff: () => noise(0.35, 400, 0.9, 0.3, 'bandpass', 2600),
+  clash: () => { tone(1500, 900, 0.25, 0.22, 'square'); tone(2300, 1700, 0.2, 0.12, 'triangle'); noise(0.15, 4000, 1, 0.6, 'highpass'); },
+  counter: () => tone(700, 1400, 0.12, 0.12, 'square'),
+  reversal: () => { noise(0.3, 600, 1, 0.5, 'bandpass', 4000); tone(300, 1200, 0.2, 0.15, 'sawtooth'); },
   blast: () => { tone(900, 200, 0.35, 0.25, 'sawtooth'); noise(0.3, 3000, 1, 0.3, 'highpass'); },
   explode: () => { noise(0.5, 800, 0.7, 1); tone(80, 25, 0.5, 0.8); },
   ko: () => { noise(0.8, 600, 0.7, 1); tone(60, 20, 1, 1, 'triangle'); },
@@ -79,7 +82,10 @@ export class AudioView {
         case 'heavy': case 'launch': sfx.hitHeavy(); break;
         case 'ko': sfx.ko(); break;
       }
+      if (e.counter) sfx.counter();
     });
+    events.on('clash', () => sfx.clash());
+    events.on('reversal', () => sfx.reversal());
     events.on('rope', () => sfx.rope());
     events.on('land', (e) => { if (e.hard) sfx.land(); });
     events.on('jump', () => sfx.jump());

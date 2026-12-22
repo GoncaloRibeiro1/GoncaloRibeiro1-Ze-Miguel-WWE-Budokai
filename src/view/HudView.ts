@@ -7,10 +7,17 @@ import { drawPortrait } from './rig';
 //  the KO banner and the white screen flash. DOM from index.html.
 // ============================================================
 
+const COMBO_SHOW_TIME = 1.3; // seconds the hit counter stays after the last hit
+const CALLOUT_SHOW_TIME = 0.9; // "COUNTER!!" / "REVERSAL!!"
+
 export class HudView {
   private flashEl = document.getElementById('flash')!;
   private banner = document.getElementById('banner')!;
   private roots = [document.getElementById('p1')!, document.getElementById('p2')!];
+  private combos = [document.getElementById('combo-p1')!, document.getElementById('combo-p2')!];
+  private comboT = [0, 0];
+  private callouts = [document.getElementById('callout-p1')!, document.getElementById('callout-p2')!];
+  private calloutT = [0, 0];
   private hpLag = [100, 100];
   private flashA = 0;
 
@@ -23,6 +30,26 @@ export class HudView {
 
   flash(a: number) { this.flashA = Math.max(this.flashA, a); }
 
+  /** "N HITS!!" + total damage, on the attacker's side (`side`: 0 = P1, 1 = P2). */
+  showCombo(side: number, hits: number, damage: number) {
+    const el = this.combos[side];
+    el.innerHTML = `${hits} HITS!!<small>${Math.round(damage)} DAMAGE</small>`;
+    el.classList.remove('pop');
+    void el.offsetWidth; // restart the pop animation
+    el.classList.add('pop', 'show');
+    this.comboT[side] = COMBO_SHOW_TIME;
+  }
+
+  /** A short shout on that player's side: "COUNTER!!", "REVERSAL!!". */
+  showCallout(side: number, text: string) {
+    const el = this.callouts[side];
+    el.textContent = text;
+    el.classList.remove('pop');
+    void el.offsetWidth; // restart the pop animation
+    el.classList.add('pop', 'show');
+    this.calloutT[side] = CALLOUT_SHOW_TIME;
+  }
+
   get bannerShown() { return this.banner.classList.contains('show'); }
   showWinner(name: string) {
     this.banner.innerHTML = `K.O.!<small>${name} WINS — press Enter / J / Start for a rematch</small>`;
@@ -30,9 +57,20 @@ export class HudView {
   }
   hideBanner() { this.banner.classList.remove('show'); }
 
+  /** Hide each label once its timer runs out. */
+  private countDown(timers: number[], els: HTMLElement[], dt: number) {
+    timers.forEach((t, i) => {
+      if (t <= 0) return;
+      timers[i] = t - dt;
+      if (timers[i] <= 0) els[i].classList.remove('show');
+    });
+  }
+
   update(dt: number) {
     this.flashA = Math.max(0, this.flashA - dt * 3);
     this.flashEl.style.opacity = String(this.flashA);
+    this.countDown(this.comboT, this.combos, dt);
+    this.countDown(this.calloutT, this.callouts, dt);
 
     this.fighters.forEach((f, i) => {
       const root = this.roots[i];

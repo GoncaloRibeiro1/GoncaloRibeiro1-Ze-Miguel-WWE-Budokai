@@ -57,6 +57,8 @@ export class FightScene implements Scene {
   inputEnabled = false;
   private acc = 0;
   private overT = 0;
+  /** Presses made during a frame with no simulation step (freeze-frame), per player. */
+  private carry: [FighterInput | null, FighterInput | null] = [null, null];
 
   constructor(private setup: FightSetup) {
     this.scene.background = new THREE.Color(0x07080d);
@@ -134,8 +136,8 @@ export class FightScene implements Scene {
     const pIn = live ? this.p1.read(dt) : emptyIntent();
     if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) this.reset();
     const cIn = live && !match.over ? this.p2.read(dt) : emptyIntent();
-    const p1In = this.toWorld(match.over ? emptyIntent() : pIn);
-    const p2In = this.toWorld(cIn);
+    const p1In = withCarried(this.toWorld(match.over ? emptyIntent() : pIn), this.carry[0]);
+    const p2In = withCarried(this.toWorld(cIn), this.carry[1]);
 
     // freeze-frames (hit-stop) and KO slow-mo come from ImpactView
     const sim = this.impact.simTime(dt);
@@ -157,6 +159,8 @@ export class FightScene implements Scene {
       steps++;
     }
     const simDt = steps * STEP; // simulation time that passed this frame
+    // no step ran (hit-stop freeze): keep this frame's presses for the next step, don't drop them
+    this.carry = steps === 0 ? [p1In, p2In] : [null, null];
 
     const dashing = match.fighters.some((f) => f.state === 'dash' && f.dashKind === 'homing');
     this.camera.update(dt, match.p1.pos, match.p2.pos, dashing);
@@ -175,3 +179,8 @@ export class FightScene implements Scene {
 
 const releasePresses = (i: FighterInput): FighterInput =>
   ({ ...i, punch: false, kick: false, ki: false, jump: false, dash: false });
+
+/** Add presses carried over from a frozen frame (held buttons are always current). */
+const withCarried = (i: FighterInput, c: FighterInput | null): FighterInput => !c ? i : ({
+  ...i, punch: i.punch || c.punch, kick: i.kick || c.kick, ki: i.ki || c.ki, jump: i.jump || c.jump, dash: i.dash || c.dash,
+});

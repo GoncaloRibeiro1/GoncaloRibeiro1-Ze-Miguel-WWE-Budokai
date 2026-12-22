@@ -59,6 +59,30 @@ html, body {
   border: 3px solid #e9eefc; box-shadow: 0 0 0 3px #10152e;
 }
 
+/* hit counter: "4 HITS!!" + damage, under the attacker's bars */
+.combo {
+  position: fixed; top: 96px; pointer-events: none;
+  font-size: clamp(26px, 3.4vw, 44px); font-style: italic; letter-spacing: 1px; line-height: 1;
+  color: #ffe14a; text-shadow: 3px 3px 0 #c2410c, -2px -2px 0 #000, 2px -2px 0 #000, 0 0 16px #ff9d0088;
+  opacity: 0; transition: opacity .2s;
+}
+.combo.left, .callout.left { left: 96px; }
+.combo.right, .callout.right { right: 96px; text-align: right; }
+.combo.show, .callout.show { opacity: 1; }
+.combo.pop, .callout.pop { animation: combo-pop .18s ease-out; }
+/* "COUNTER!!" / "REVERSAL!!": red shout under the hit counter */
+.callout {
+  position: fixed; top: 168px; pointer-events: none;
+  font-size: clamp(22px, 2.8vw, 36px); font-style: italic; letter-spacing: 2px; line-height: 1;
+  color: #fff; text-shadow: 3px 3px 0 #d11a1a, -2px -2px 0 #000, 2px -2px 0 #000, 0 0 16px #ff303088;
+  opacity: 0; transition: opacity .2s;
+}
+.combo small {
+  display: block; margin-top: 4px; font-size: 15px; letter-spacing: 2px; color: #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+@keyframes combo-pop { from { transform: scale(1.5); } to { transform: scale(1); } }
+
 #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #banner {
   position: fixed; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;

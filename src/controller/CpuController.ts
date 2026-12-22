@@ -53,7 +53,7 @@ export class CpuController implements IController {
       this.comboDelay -= dt;
       if (this.comboLeft > 0 && this.comboDelay <= 0) {
         this.comboLeft--; this.comboDelay = 0.08;
-        if (this.comboLeft === 0 && Math.random() < 0.4) it.kick = true; else it.punch = true;
+        if (Math.random() < 0.4) it.kick = true; else it.punch = true; // mix P/K like a player
       }
       return it;
     }
@@ -98,7 +98,7 @@ export class CpuController implements IController {
         if (dist > 1.25) steer(dir);
         else {
           if (Math.random() < 0.3) it.kick = true;
-          else { it.punch = true; this.comboLeft = 1 + Math.floor(Math.random() * 2.2); this.comboDelay = 0.1; }
+          else { it.punch = true; this.comboLeft = 1 + Math.floor(Math.random() * 4); this.comboDelay = 0.1; } // 2–5 hits
           this.mode = 'wait'; this.timer = 0.4 + Math.random() * 0.4;
         }
         break;
