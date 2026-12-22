@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBO, FLY, KI, MOVE, RING } from '../data/config';
+import { COMBO, FLY, KI, MOVE, RECOVER, RING } from '../data/config';
 import { ATTACKS, STRING_START, type AttackDef, type AttackId, type HitKind } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
@@ -29,10 +29,6 @@ export interface FighterHost {
 }
 
 type Button = 'P' | 'K';
-
-/** Ki blast: when it leaves the hands, and when the fighter can act again. */
-const BLAST_FIRE_AT = 0.16;
-const BLAST_END = 0.45;
 
 const tmpV = new THREE.Vector3();
 const tmpTo = new THREE.Vector3();
@@ -68,6 +64,8 @@ export class FighterModel {
   /** Steps simulated so far: tells whether the opponent has already been updated this step. */
   private steps = 0;
   private dashTravel = 0;
+  /** A button was pressed while down: get up as soon as RECOVER.quickRiseAfter allows. */
+  private quickRise = false;
   opponent!: FighterModel;
 
   /** `index`: 0 = player 1, 1 = player 2. */
@@ -89,6 +87,7 @@ export class FighterModel {
     this.flying = false;
     this.comboHits = 0; this.comboDamage = 0;
     this.reversalT = 0; this.reversalLock = 0;
+    this.quickRise = false;
     this.setState('idle');
   }
 
@@ -196,8 +195,8 @@ export class FighterModel {
         break;
       case 'blast':
         this.friction(12, dt);
-        if (this.t > BLAST_FIRE_AT && !this.blastFired) { this.blastFired = true; this.host.spawnBlast(this); }
-        if (this.t > BLAST_END) this.settle();
+        if (this.t > KI.blastFireAt && !this.blastFired) { this.blastFired = true; this.host.spawnBlast(this); }
+        if (this.t > KI.blastEnd) this.settle();
         break;
       case 'attack':
         this.updateAttack(dt, inp, dist, dirOpp);
@@ -213,10 +212,15 @@ export class FighterModel {
         break;
       case 'down':
         this.friction(9, dt);
-        if (this.t > 0.7) this.setState('getup');
+        // quick rise: a button gets you up sooner (it remembers a press made before quickRiseAfter)
+        if (inp.punch || inp.kick || inp.jump || inp.dash || inp.ki || blockPressed) this.quickRise = true;
+        if (this.t > RECOVER.downTime || (this.quickRise && this.t >= RECOVER.quickRiseAfter)) {
+          this.quickRise = false;
+          this.setState('getup');
+        }
         break;
       case 'getup':
-        if (this.t > 0.32) this.setState('idle');
+        if (this.t > RECOVER.getupTime) this.setState('idle');
         break;
       case 'ko':
         if (this.grounded) this.friction(6, dt);
@@ -394,7 +398,7 @@ export class FighterModel {
   /** Winding up (attack startup or ki blast before it fires): a hit now is a COUNTER. */
   private get windingUp() {
     if (this.state === 'attack') return this.t < this.attack!.startup;
-    return this.state === 'blast' && this.t < BLAST_FIRE_AT;
+    return this.state === 'blast' && this.t < KI.blastFireAt;
   }
 
   /** My hit is landing; does theirs go active at (nearly) the same moment, in their range too? */

@@ -43,11 +43,11 @@ export const STRING_START = { P: 'jab', K: 'kick' } as const satisfies Record<'P
 // a slower rhythm (up to the end of recovery) still continues the string.
 type Mid = Omit<AttackDef, 'id' | 'damage' | 'next'>;
 const PUNCH: Mid = {
-  startup: 0.06, active: 0.06, recovery: 0.22, chain: 0.2,
+  startup: 0.06, active: 0.06, recovery: 0.18, chain: 0.2,  // recovery was 0.22
   range: 1.35, lunge: 3, hit: 'light', stun: 0.4, push: 1.2, kiGain: 3,
 };
 const KICK: Mid = {
-  startup: 0.08, active: 0.07, recovery: 0.24, chain: 0.24,
+  startup: 0.08, active: 0.07, recovery: 0.2, chain: 0.24,  // recovery was 0.24
   range: 1.55, lunge: 2.6, hit: 'light', stun: 0.42, push: 1.2, kiGain: 4,
 };
 
@@ -64,9 +64,9 @@ export const ATTACKS: Record<AttackId, AttackDef> = {
   // hit 4
   body:  { ...PUNCH, id: 'body',  damage: 4, next: { P: 'upper', K: 'highKick' } },
   round: { ...KICK,  id: 'round', damage: 5, next: { P: 'upper', K: 'highKick' } },
-  // hit 5: finishers (end the string)
-  upper:    { id: 'upper', startup: 0.1, active: 0.1, recovery: 0.34, chain: 0, damage: 9, range: 1.4, lunge: 3.4, hit: 'launch', kiGain: 8 },
-  highKick: { id: 'highKick', startup: 0.12, active: 0.1, recovery: 0.34, chain: 0, damage: 10, range: 1.7, lunge: 2.6, hit: 'heavy', kiGain: 8 },
+  // hit 5: finishers (end the string; recovery was 0.34)
+  upper:    { id: 'upper', startup: 0.1, active: 0.1, recovery: 0.28, chain: 0, damage: 9, range: 1.4, lunge: 3.4, hit: 'launch', kiGain: 8 },
+  highKick: { id: 'highKick', startup: 0.12, active: 0.1, recovery: 0.28, chain: 0, damage: 10, range: 1.7, lunge: 2.6, hit: 'heavy', kiGain: 8 },
 };
 
 /** The "attack" a ki blast hits with. */

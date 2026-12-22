@@ -13,9 +13,9 @@ export const RING = {
 };
 
 export const MOVE = {
-  walkSpeed: 3.4,
-  accel: 14,          // higher = snappier starts (exponential approach rate)
-  friction: 10,       // higher = stops faster when you let go
+  walkSpeed: 4.2,     // was 3.4
+  accel: 22,          // higher = snappier starts (exponential approach rate) — was 14
+  friction: 18,       // higher = stops faster when you let go — was 10
   // evasive dash (sideways / away from the opponent): a short fixed burst
   dashSpeed: 12,
   dashTime: 0.2,
@@ -50,6 +50,13 @@ export const COMBO = {
   clashStun: 0.2,      // both recoil this long, then are free
 };
 
+/** Knockdowns: how long you stay on the mat (invulnerable the whole time). */
+export const RECOVER = {
+  downTime: 1.0,      // lying on the mat after a launch / knockaway lands — was 0.7
+  getupTime: 0.2,     // standing-up animation, then free to act — was 0.32
+  quickRiseAfter: 0.2, // QUICK RISE: press any button while down → get up once you've been down this long
+};
+
 /** Flight, for characters with `canFly`. Hold ascend in a jump to take off. */
 export const FLY = {
   speed: 4.2,          // horizontal speed while flying (× character speed)
@@ -67,9 +74,9 @@ export const CAMERA = {
   height: 1.55,       // camera height above the mat (scaled with zoom)
   heightPerDist: 0.12,
   lookHeight: 0.95,
-  followRate: 6,      // how fast the camera re-centres
-  rotateRate: 3.2,    // how fast the camera swings around (Budokai orbit)
-  zoomRate: 4,
+  followRate: 9,      // how fast the camera re-centres — was 6
+  rotateRate: 4.5,    // how fast the camera swings around (Budokai orbit) — was 3.2
+  zoomRate: 6,        // was 4
   dashZoomRate: 1.2,  // slower zoom-IN while someone homing-dashes (stays wide; the hit does the zoom)
   heightFollowHigh: 0.5,  // camera centre rises by this × the higher fighter's height (was 0.35)…
   heightFollowLow: 0.4,   // …plus this × the lower one's (both flying → follows them up)
@@ -93,6 +100,8 @@ export const KI = {
   start: 30,
   chargeRate: 32,     // per second while holding charge
   blastCost: 20,
+  blastFireAt: 0.16,  // seconds from the press until the blast leaves the hands (hit before this = COUNTER)
+  blastEnd: 0.34,     // free to act again — was 0.45
   blastSpeed: 13,
   blastDamage: 7,
 };
