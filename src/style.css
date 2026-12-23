@@ -114,3 +114,47 @@ html, body {
 #start .press { margin-top: 40px; font-size: 20px; animation: blink 1s steps(2) infinite; }
 #start.gone { display: none; }
 @keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- pause menu (Budokai-style framed panel over the frozen fight) ---------- */
+#pause { position: fixed; inset: 0; display: none; place-items: center; background: #02061a40; }
+#pause.show { display: grid; }
+#pause [hidden] { display: none; }
+#pause .panel {
+  --line: #c9c4f5;
+  position: relative; box-sizing: border-box; min-width: min(62vw, 760px); max-width: 94vw; padding: 26px 48px 30px;
+  text-align: center; font-family: Verdana, 'DejaVu Sans', sans-serif;
+  background: linear-gradient(#0b2a55e6, #06304fe0 60%, #0a2347e6);
+  border: 3px solid var(--line); box-shadow: 0 0 0 2px #2a2466, inset 0 0 0 2px #2a2466, 0 10px 40px #000a;
+  animation: pause-open .14s ease-out;
+}
+@keyframes pause-open { from { transform: scaleY(.1); opacity: .3; } }
+/* stepped corners: a small square bracket inside each corner */
+#pause .corner {
+  position: absolute; width: 20px; height: 20px; border: 3px solid var(--line); box-shadow: 0 0 0 2px #2a2466;
+  background: #0b2a55;
+}
+#pause .corner::after { content: ''; position: absolute; inset: 4px; border: 2px solid var(--line); border-right: 0; border-bottom: 0; }
+#pause .corner:nth-of-type(1) { left: -9px; top: -9px; }
+#pause .corner:nth-of-type(2) { right: -9px; top: -9px; transform: rotate(90deg); }
+#pause .corner:nth-of-type(3) { right: -9px; bottom: -9px; transform: rotate(180deg); }
+#pause .corner:nth-of-type(4) { left: -9px; bottom: -9px; transform: rotate(270deg); }
+#pause h2 {
+  margin: 0 0 14px; font: 900 clamp(28px, 4vw, 46px)/1.1 'Arial Black', Verdana, sans-serif; letter-spacing: 2px;
+  color: #ff7a2a; -webkit-text-stroke: 7px #f3ecff; paint-order: stroke fill; filter: drop-shadow(0 3px 0 #7a2a6a);
+}
+#pause .option {
+  padding: 5px 0; font-size: clamp(18px, 2.4vw, 29px); letter-spacing: 2px; cursor: pointer;
+  color: #a9cbe0; text-shadow: 2px 2px 0 #03101f, -1px -1px 0 #03101f;
+}
+#pause .option.on { color: #fff34a; }
+#pause .moves { padding: 18px 30px 16px; }
+#pause .moves h2 { font-size: clamp(22px, 3vw, 34px); margin-bottom: 2px; }
+#pause .who { color: #fff; font-style: italic; letter-spacing: 2px; margin-bottom: 8px; }
+#pause .cols { display: flex; gap: 34px; justify-content: center; align-items: flex-start; text-align: left; }
+#pause table { border-collapse: collapse; font-size: clamp(11px, 1.15vw, 14px); color: #d5e6f2; }
+#pause th { color: #ff9d5a; font-weight: 700; text-align: left; }
+#pause th, #pause td { padding: 4px 7px; white-space: nowrap; border-bottom: 1px solid #c9c4f52e; }
+#pause td.keys { color: #fff; font-weight: 700; }
+#pause td.name { color: #fff34a; }
+#pause .num { text-align: right; color: #ffcf6a; }
+#pause .moves .option { margin-top: 8px; font-size: 18px; }

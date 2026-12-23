@@ -72,6 +72,14 @@ const sfx = {
   chargeTick: () => tone(220 + Math.random() * 60, 440, 0.08, 0.05, 'sawtooth'),
 };
 
+/** Menu blips. Menus have no model events, so they call these directly. */
+export const menuSfx = {
+  open: () => { tone(330, 660, 0.12, 0.16, 'triangle'); noise(0.1, 3000, 1, 0.12, 'bandpass'); },
+  move: () => tone(880, 860, 0.05, 0.12, 'square'),
+  confirm: () => { tone(660, 1320, 0.12, 0.16, 'triangle'); tone(990, 1980, 0.1, 0.05, 'square'); },
+  back: () => tone(600, 300, 0.1, 0.14, 'triangle'),
+};
+
 export class AudioView {
   private chargeTick: number[];
 

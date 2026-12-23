@@ -62,6 +62,9 @@ export class AfterimageTrail {
     this.spawn(source, body);
   }
 
+  /** Leave one ghost right now (a teleport), whatever `update` is doing. */
+  leave(source: HTMLCanvasElement, body: THREE.Object3D) { this.spawn(source, body); }
+
   private spawn(source: HTMLCanvasElement, body: THREE.Object3D) {
     const g = this.ghosts[this.next];
     this.next = (this.next + 1) % COUNT;

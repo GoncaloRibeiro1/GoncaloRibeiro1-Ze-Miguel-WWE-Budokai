@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import type { HitKind } from '../data/attacks';
 import type { FighterModel } from './FighterModel';
 import type { KiBlastModel } from './KiBlastModel';
@@ -16,6 +17,7 @@ export type MatchEvent =
       counter: boolean }                                         // landed during the victim's wind-up
   | { type: 'clash'; a: FighterModel; b: FighterModel }          // attacks met: no damage, both recoil
   | { type: 'reversal'; fighter: FighterModel; attacker: FighterModel } // `fighter` turned the string around
+  | { type: 'teleport'; fighter: FighterModel; from: Vector3 }   // dodged a hit by vanishing; `fighter` is already at the new spot
   | { type: 'rope'; fighter: FighterModel; speed: number }       // rebounded off the ropes
   | { type: 'land'; fighter: FighterModel; hard: boolean }       // landed after being launched / KO'd
   | { type: 'jump'; fighter: FighterModel }

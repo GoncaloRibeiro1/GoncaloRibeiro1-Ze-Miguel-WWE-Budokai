@@ -61,6 +61,15 @@ export class ImpactView {
       hud.flash(0.2);
       hud.showCallout(f.index, 'REVERSAL!!');
     });
+    events.on('teleport', (e) => {
+      // a blink: a burst where they were, another where they are, and a beat to react
+      const f = e.fighter, color = f.def.aura;
+      const from = e.from.clone(); from.y += 0.9;
+      this.freeze(0.06);
+      fx.shock(from, color, 0.9);
+      fx.spark(from, 0xffffff, 0.8);
+      fx.shock(this.waist(f), color, 0.6);
+    });
     events.on('rope', () => {
       camera.shake(0.3); camera.punch(0.25);
       this.freeze(0.05);

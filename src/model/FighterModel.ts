@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBO, FLY, KI, MOVE, RECOVER, RING } from '../data/config';
+import { COMBO, FLY, KI, MOVE, RECOVER, RING, TELEPORT } from '../data/config';
 import { ATTACKS, STRING_START, type AttackDef, type AttackId, type HitKind } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
@@ -14,13 +14,19 @@ import type { MatchEvent } from './events';
 
 export type State =
   | 'idle' | 'walk' | 'dash' | 'jump' | 'fly' | 'attack' | 'hitstun' | 'blockstun' | 'launched'
-  | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'ko' | 'victory';
+  | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'vanish' | 'turn' | 'ko' | 'victory';
 
 /** 'homing': flies at the opponent and stops in reach. 'evade': short burst sideways / away. */
 export type DashKind = 'homing' | 'evade';
 
 /** States in which a flyer stays up (no gravity) while `flying`. */
-const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'block', 'blockstun', 'charge']);
+const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
+
+/** States in which a fresh block press arms a teleport (mid-attack: only once the swing is over, see `committed`). */
+const TELEPORT_STATES = new Set<State>(['idle', 'walk', 'fly', 'block', 'blockstun', 'hitstun', 'attack', 'turn']);
+
+/** Entering one of these ends having your back turned. */
+const FACE_AGAIN = new Set<State>(['launched', 'down', 'vanish', 'ko', 'victory']);
 
 /** What a fighter can ask of the match it is in. */
 export interface FighterHost {
@@ -29,6 +35,8 @@ export interface FighterHost {
 }
 
 type Button = 'P' | 'K';
+/** What to do once turned round. */
+type AfterTurn = AttackId | 'dash' | 'ki' | null;
 
 const tmpV = new THREE.Vector3();
 const tmpTo = new THREE.Vector3();
@@ -56,7 +64,17 @@ export class FighterModel {
   /** Hits taken in the current combo, and their total damage (reset when a new combo starts). */
   comboHits = 0;
   comboDamage = 0;
-  /** Reversal: seconds left on an armed press, which button armed it, and the anti-mash lockout. */
+  /** Air hits taken in the current combo, and whether a launcher already hit in it. */
+  private airHits = 0;
+  private wasLaunched = false;
+  /** A dash / ki blast press waiting to cancel the current hit; one dash cancel per combo. */
+  private cancelInto: 'dash' | 'ki' | null = null;
+  private dashCancelled = false;
+  /** Set while our back is turned (someone teleported behind us): the direction we still face.
+   *  null = facing the opponent, as usual. */
+  awayDir: THREE.Vector3 | null = null;
+  private afterTurn: AfterTurn = null;
+  /** Reversal (P/K) and teleport (B): seconds left on an armed press, which button armed it, and the anti-mash lockout. */
   private reversalT = 0;
   private reversalWith: Button | 'B' = 'B';
   private reversalLock = 0;
@@ -76,7 +94,7 @@ export class FighterModel {
 
   get grounded() { return this.pos.y <= RING.matY + 0.0001; }
   get canAct() { return this.state === 'idle' || this.state === 'walk' || this.state === 'fly'; }
-  get invulnerable() { return ['down', 'getup', 'ko', 'victory'].includes(this.state); }
+  get invulnerable() { return ['down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
   /** Gravity is off: flying, in a state that keeps a flyer up. */
   get hovering() { return this.flying && HOVER_STATES.has(this.state); }
 
@@ -88,10 +106,22 @@ export class FighterModel {
     this.comboHits = 0; this.comboDamage = 0;
     this.reversalT = 0; this.reversalLock = 0;
     this.quickRise = false;
+    this.awayDir = null;
     this.setState('idle');
   }
 
-  setState(s: State) { this.state = s; this.t = 0; }
+  setState(s: State) {
+    this.state = s; this.t = 0;
+    if (FACE_AGAIN.has(s)) this.awayDir = null;
+  }
+
+  /** Back turned: turn round first, then do `then`. Every action aimed at the opponent goes through here. */
+  private startTurn(then: AfterTurn) {
+    this.attack = null;
+    this.buffer.length = 0;
+    this.afterTurn = then;
+    this.setState('turn');
+  }
 
   /** Back to neutral after an action: standing, flying or falling. */
   private settle() {
@@ -123,8 +153,10 @@ export class FighterModel {
   }
 
   startAttack(id: AttackId) {
+    if (this.awayDir) { this.startTurn(id); return; }
     this.attack = ATTACKS[id];
     this.attackHit = false;
+    this.cancelInto = null;
     this.setState('attack');
   }
 
@@ -139,10 +171,14 @@ export class FighterModel {
       if (this.reversalT <= 0) this.reversalLock = COMBO.reversalLockout; // armed for nothing: wait
     } else if (this.reversalLock > 0) this.reversalLock -= dt;
 
+    if (blockPressed && TELEPORT_STATES.has(this.state) && !this.committed) this.arm('B');
+
     const opp = this.opponent;
     const toOpp = tmpV.subVectors(opp.pos, this.pos).setY(0);
     const dist = toOpp.length();
     const dirOpp = dist > 1e-4 ? toOpp.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
+
+    if (this.awayDir && this.awayDir.dot(dirOpp) > 0.3) this.awayDir = null; // they walked back into view
 
     const wish = new THREE.Vector3(inp.moveX, 0, inp.moveZ);
     if (wish.lengthSq() > 1) wish.normalize();
@@ -203,10 +239,30 @@ export class FighterModel {
         break;
       case 'hitstun':
       case 'blockstun':
-        if (this.state === 'hitstun') this.armReversal(inp, blockPressed);
+        if (this.state === 'hitstun') this.armReversal(inp);
         this.friction(6, dt);
-        if (this.t > this.stun && (this.grounded || this.flying)) this.settle();
+        if (this.t > this.stun && (this.grounded || this.flying)) { this.awayDir = null; this.settle(); }
         break;
+      case 'turn': {
+        this.friction(14, dt);
+        if (!this.afterTurn) this.afterTurn = inp.punch ? STRING_START.P : inp.kick ? STRING_START.K : null;
+        if (this.t < TELEPORT.turnTime) break;
+        const then = this.afterTurn;
+        this.awayDir = null;
+        this.settle();
+        if (then === 'dash') this.startDash(wish, dirOpp);
+        else if (then === 'ki') { if (this.ki >= KI.blastCost) this.startBlast(); }
+        else if (then) this.startAttack(then);
+        break;
+      }
+      case 'vanish': {
+        this.bufferPress(inp); // an attack pressed while gone comes out on reappearing
+        if (this.t < TELEPORT.vanishTime) break;
+        const b = this.buffer.shift();
+        this.settle();
+        if (b) this.startAttack(STRING_START[b]);
+        break;
+      }
       case 'launched':
         if (this.grounded) this.friction(8, dt);
         break;
@@ -272,10 +328,11 @@ export class FighterModel {
   private tryAct(inp: FighterInput, wish: THREE.Vector3, dirOpp: THREE.Vector3): boolean {
     if (inp.punch) { this.startAttack(STRING_START.P); return true; }
     if (inp.kick) { this.startAttack(STRING_START.K); return true; }
-    if (inp.ki && this.ki >= KI.blastCost) { this.ki -= KI.blastCost; this.blastFired = false; this.setState('blast'); return true; }
+    if (inp.ki && this.ki >= KI.blastCost) { this.startBlast(); return true; }
     if (inp.dash) { this.startDash(wish, dirOpp); return true; }
     if (inp.block) { this.setState('block'); return true; }
     if (inp.charge) { this.setState('charge'); return true; }
+    if (this.awayDir && wish.dot(dirOpp) > 0.5) { this.startTurn(null); return true; } // moving toward them turns us round
     return false;
   }
 
@@ -283,6 +340,7 @@ export class FighterModel {
   private startDash(wish: THREE.Vector3, dirOpp: THREE.Vector3) {
     const len = wish.length();
     const homing = len < 0.2 || wish.dot(dirOpp) / len > MOVE.homingCone;
+    if (homing && this.awayDir) { this.startTurn('dash'); return; }
     this.dashKind = homing ? 'homing' : 'evade';
     this.dashTravel = 0;
     this.buffer.length = 0;
@@ -347,7 +405,7 @@ export class FighterModel {
     const a = this.attack!;
     const t = this.t;
     if (t < a.startup) {
-      if (dist > 0.95) this.approach(dirOpp.clone().multiplyScalar(a.lunge), 30, dt);
+      if (dist > 0.95 && !this.awayDir) this.approach(dirOpp.clone().multiplyScalar(a.lunge), 30, dt);
       else this.friction(20, dt);
       if (this.flying) {
         // in the air, also lunge up/down to the opponent's height
@@ -361,7 +419,7 @@ export class FighterModel {
 
     // hit check during active frames
     const opp = this.opponent;
-    if (!this.attackHit && t >= a.startup && t < a.startup + a.active) {
+    if (!this.attackHit && !this.awayDir && t >= a.startup && t < a.startup + a.active) {
       if (dist < a.range && Math.abs(opp.pos.y - this.pos.y) < 1.2) {
         if (this.clashesWith(opp, dist, dt)) { this.clash(); return; }
         const r = opp.receive(a, this);
@@ -369,6 +427,8 @@ export class FighterModel {
         if (this.state !== 'attack') return; // reversed: receive() stunned us
       }
     }
+
+    if (this.tryCancel(inp, dirOpp)) return;
 
     // buffer the next hit of the string (data/attacks.ts: next.P / next.K)
     this.bufferPress(inp);
@@ -381,20 +441,54 @@ export class FighterModel {
     if (t >= a.startup + a.active + a.recovery) this.settle();
   }
 
-  // ---------------- counters, reversals, clashes ----------------
+  /** A landed hit can be cut short: dash (keep chasing, or slip away) or ki blast. */
+  private tryCancel(inp: FighterInput, dirOpp: THREE.Vector3): boolean {
+    if (inp.dash) this.cancelInto = 'dash'; else if (inp.ki) this.cancelInto = 'ki'; // remembered if pressed early
+    const a = this.attack!, victim = this.opponent;
+    const landed = this.attackHit && (victim.state === 'hitstun' || victim.state === 'launched');
+    if (!this.cancelInto || !landed || this.t < a.startup + a.active) return false;
+    if (this.cancelInto === 'ki') {
+      if (this.ki < KI.blastCost) { this.cancelInto = null; return false; }
+      this.startBlast();
+      return true;
+    }
+    if (this.dashCancelled) { this.cancelInto = null; return false; }
+    this.dashCancelled = true;
+    this.startDash(new THREE.Vector3(inp.moveX, 0, inp.moveZ), dirOpp);
+    return true;
+  }
 
-  /** In hitstun: ONE clean P / K / block press arms the reversal window. Any other press
-   *  while armed or locked out (mashing) disarms and restarts the lockout. */
-  private armReversal(inp: FighterInput, blockPressed: boolean) {
-    const b = inp.punch ? 'P' : inp.kick ? 'K' : blockPressed ? 'B' : null;
-    if (!b) return;
+  private startBlast() {
+    if (this.awayDir) { this.startTurn('ki'); return; }
+    this.ki -= KI.blastCost;
+    this.blastFired = false;
+    this.buffer.length = 0;
+    this.setState('blast');
+  }
+
+  // ---------------- counters, reversals, teleports, clashes ----------------
+
+  /** In hitstun, P / K arms a reversal (block arms a teleport: see update). */
+  private armReversal(inp: FighterInput) {
+    if (this.awayDir) return; // can't turn a string around from behind (a teleport still works)
+    if (inp.punch) this.arm('P'); else if (inp.kick) this.arm('K');
+  }
+
+  /** ONE clean press arms the window. Any other press while armed or locked out
+   *  (mashing) disarms and restarts the lockout. */
+  private arm(b: Button | 'B') {
     if (this.reversalT > 0 || this.reversalLock > 0) {
       this.reversalT = 0;
       this.reversalLock = COMBO.reversalLockout;
       return;
     }
-    this.reversalT = COMBO.reversalWindow;
+    this.reversalT = b === 'B' ? TELEPORT.window : COMBO.reversalWindow;
     this.reversalWith = b;
+  }
+
+  /** Mid-swing: too late to teleport out of trouble. Afterwards (recovery) you can. */
+  private get committed() {
+    return this.state === 'attack' && this.t < this.attack!.startup + this.attack!.active;
   }
 
   /** Winding up (attack startup or ki blast before it fires): a hit now is a COUNTER. */
@@ -406,7 +500,7 @@ export class FighterModel {
   /** My hit is landing; does theirs go active at (nearly) the same moment, in their range too? */
   private clashesWith(opp: FighterModel, dist: number, dt: number) {
     const o = opp.attack;
-    if (opp.state !== 'attack' || !o || opp.attackHit) return false;
+    if (opp.state !== 'attack' || !o || opp.attackHit || opp.awayDir) return false;
     // their clock as of THIS step (P1 runs before P2, so P2's clock may still be one step behind)
     const oppT = opp.t + (this.steps - opp.steps) * dt;
     return Math.abs(o.startup - oppT) <= COMBO.clashWindow && dist < o.range;
@@ -426,7 +520,7 @@ export class FighterModel {
     this.host.emit({ type: 'clash', a: this, b: opp });
   }
 
-  /** The armed reversal catches `from`'s hit: cancel it, stun them, and (on P/K) hit back at once. */
+  /** The armed reversal catches `from`'s hit: cancel it, stun them and hit back at once. */
   private reverse(from: FighterModel) {
     this.ki -= COMBO.reversalKi;
     this.reversalT = 0;
@@ -438,16 +532,47 @@ export class FighterModel {
     this.host.emit({ type: 'reversal', fighter: this, attacker: from });
     const b = this.reversalWith;
     this.settle();
-    if (b !== 'B') this.startAttack(STRING_START[b]);
+    if (b !== 'B') this.startAttack(STRING_START[b]); // always P/K here (B teleports)
+  }
+
+  /** Vanish and reappear behind `from`, who keeps swinging at thin air with their back to us.
+   *  Their string isn't over: pressing on turns them round and continues it. */
+  private teleportBehind(from: FighterModel) {
+    this.ki -= TELEPORT.ki;
+    this.reversalT = 0;
+    this.comboHits = 0; this.comboDamage = 0;
+    this.attack = null; this.buffer.length = 0;
+    const old = this.pos.clone();
+    const through = tmpTo.subVectors(from.pos, this.pos).setY(0);
+    if (through.lengthSq() < 1e-6) through.set(1, 0, 0);
+    const straight = Math.atan2(through.z, through.x);
+    // straight behind them; if that's outside the ropes, the nearest angle that is inside
+    for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) {
+      const a = straight + turn * Math.PI;
+      const x = from.pos.x + Math.cos(a) * TELEPORT.behind, z = from.pos.z + Math.sin(a) * TELEPORT.behind;
+      if (Math.abs(x) > RING.inner || Math.abs(z) > RING.inner) continue;
+      this.pos.x = x; this.pos.z = z;
+      break;
+    }
+    this.vel.set(0, 0, 0);
+    from.awayDir = through.clone().negate().normalize(); // still looking at where we were
+    from.buffer.length = 0;                              // presses made before this don't count as reacting
+    this.setState('vanish');
+    this.host.emit({ type: 'teleport', fighter: this, from: old });
   }
 
   /** Called by the attacker (or a ki blast) when a hit connects. */
-  receive(a: AttackDef, from: FighterModel): 'miss' | 'block' | 'hit' | 'reversed' {
+  receive(a: AttackDef, from: FighterModel): 'miss' | 'block' | 'hit' | 'reversed' | 'dodged' {
     if (this.invulnerable) return 'miss';
 
-    // reversal: only a melee hit (not a ki blast), while armed and with the ki to pay
+    // teleport / reversal: only a melee hit (not a ki blast), while armed and with the ki to pay
     const melee = from.state === 'attack' && from.attack === a;
-    if (this.state === 'hitstun' && melee && this.reversalT > 0 && this.ki >= COMBO.reversalKi) {
+    const armed = melee && this.reversalT > 0;
+    if (armed && this.reversalWith === 'B' && TELEPORT_STATES.has(this.state) && !this.committed && this.ki >= TELEPORT.ki) {
+      this.teleportBehind(from);
+      return 'dodged';
+    }
+    if (this.state === 'hitstun' && armed && this.reversalWith !== 'B' && this.ki >= COMBO.reversalKi) {
       this.reverse(from);
       return 'reversed';
     }
@@ -456,7 +581,7 @@ export class FighterModel {
     if (away.lengthSq() < 1e-6) away.set(1, 0, 0);
     away.normalize();
 
-    if (this.state === 'block' || this.state === 'blockstun') {
+    if ((this.state === 'block' || this.state === 'blockstun') && !this.awayDir) { // no guarding your back
       this.hp = Math.max(1, this.hp - a.damage * 0.12);
       this.vel.x = away.x * 3; this.vel.z = away.z * 3;
       this.stun = 0.18; this.setState('blockstun');
@@ -471,6 +596,7 @@ export class FighterModel {
 
     // combo: hits taken in a row without getting back to neutral
     const comboed = this.state === 'hitstun' || this.state === 'launched';
+    if (!comboed) { this.airHits = 0; this.wasLaunched = false; from.dashCancelled = false; }
     this.comboHits = comboed ? this.comboHits + 1 : 1;
     this.comboDamage = (comboed ? this.comboDamage : 0) + damage;
     const info = { combo: this.comboHits, comboDamage: this.comboDamage, counter };
@@ -490,10 +616,13 @@ export class FighterModel {
       return 'hit';
     }
 
-    const kind: HitKind = a.hit;
+    // a second launcher in one combo knocks away instead
+    const kind: HitKind = a.hit === 'launch' && this.wasLaunched ? 'heavy' : a.hit;
+    if (kind === 'launch') this.wasLaunched = true;
     if (airborne && kind === 'light') {
-      // juggle: keep them in the air
-      this.vel.set(away.x * 2.5, 5, away.z * 2.5);
+      // juggle: keep them in the air, a little less each time
+      const pop = Math.max(0, COMBO.jugglePop - COMBO.juggleDecay * this.airHits++);
+      this.vel.set(away.x * 2.5, pop, away.z * 2.5);
       this.bounced = 0;
       this.setState('launched');
     } else if (kind === 'light') {

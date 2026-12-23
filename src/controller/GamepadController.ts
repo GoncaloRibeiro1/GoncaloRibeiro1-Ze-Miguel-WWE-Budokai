@@ -28,7 +28,7 @@ export class GamepadController implements IController {
     if (b[4]) it.block = true;      // L1
     if (b[7]) it.charge = true;     // R2
     if (edge(9)) it.start = true;   // Start
-    if (b.some((x) => x)) this.onAnyButton?.();
+    if (b.some((x, i) => x && !this.prev[i])) this.onAnyButton?.(); // newly pressed, not just held
     this.prev = b;
     return clampStick(it);
   }

@@ -6,21 +6,27 @@ import { KI } from './config';
 //  view/attackPoses.ts.
 //
 //  Strings (Budokai-style): every hit says what comes next on
-//  P (punch) and on K (kick), so any mix works: P P K P K…
-//  Hits 1–4 are light (small push, victim stays in range).
-//  Hit 5 is a FINISHER (no `next`): P = uppercut launch,
-//  K = high kick that knocks them away.
-//  Branch freely: point `next` anywhere to make other strings.
+//  P (punch) and on K (kick). Routes differ in length and use:
+//    P K          quick launcher (starts a juggle)
+//    P P K        quick knock-away
+//    P P P K      high kick, big knock-away
+//    P P P P P/K  the full rush
+//    K K          slow, heavy slam
+//    K P P        ends stunned and close: keep the pressure on
+//    K P K        knock-away
+//  A hit with no `next` ends the string. Branch freely: point
+//  `next` anywhere to make other strings.
+//  Any hit that lands can also be CANCELLED into a dash (once per
+//  combo) or a ki blast: see COMBO in config.ts.
 // ============================================================
 
 export type HitKind = 'light' | 'heavy' | 'launch';
 
 export type AttackId =
-  | 'jab' | 'kick'            // hit 1 (a P or K on its own)
-  | 'cross' | 'knee'          // hit 2
-  | 'hook' | 'side'           // hit 3
-  | 'body' | 'round'          // hit 4
-  | 'upper' | 'highKick';     // hit 5: finishers
+  | 'jab' | 'cross' | 'hook' | 'body' | 'upper' | 'highKick' // the punch rush and its finishers
+  | 'riser' | 'breaker'                                      // P K, P P K
+  | 'kick' | 'slam'                                          // K, K K
+  | 'elbow' | 'stagger';                                     // K P, K P P
 
 export interface AttackDef {
   id: string;
@@ -52,19 +58,20 @@ const KICK: Mid = {
 };
 
 export const ATTACKS: Record<AttackId, AttackDef> = {
-  // hit 1
-  jab:   { ...PUNCH, id: 'jab',   damage: 3, next: { P: 'cross', K: 'knee' } },
-  kick:  { ...KICK,  id: 'kick',  damage: 4, next: { P: 'cross', K: 'knee' } },
-  // hit 2
-  cross: { ...PUNCH, id: 'cross', damage: 4, next: { P: 'hook', K: 'side' } },
-  knee:  { ...KICK,  id: 'knee',  damage: 4, range: 1.25, next: { P: 'hook', K: 'side' } },
-  // hit 3
-  hook:  { ...PUNCH, id: 'hook',  damage: 4, next: { P: 'body', K: 'round' } },
-  side:  { ...KICK,  id: 'side',  damage: 4, next: { P: 'body', K: 'round' } },
-  // hit 4
+  // starting with P
+  jab:   { ...PUNCH, id: 'jab',   damage: 3, next: { P: 'cross', K: 'riser' } },
+  cross: { ...PUNCH, id: 'cross', damage: 4, next: { P: 'hook', K: 'breaker' } },
+  hook:  { ...PUNCH, id: 'hook',  damage: 4, next: { P: 'body', K: 'highKick' } },
   body:  { ...PUNCH, id: 'body',  damage: 4, next: { P: 'upper', K: 'highKick' } },
-  round: { ...KICK,  id: 'round', damage: 5, next: { P: 'upper', K: 'highKick' } },
-  // hit 5: finishers (end the string; recovery was 0.34)
+  // starting with K (longer stun: the slam that may follow is slow)
+  kick:  { ...KICK,  id: 'kick',  damage: 4, stun: 0.5, next: { P: 'elbow', K: 'slam' } },
+  elbow: { ...PUNCH, id: 'elbow', damage: 4, next: { P: 'stagger', K: 'breaker' } },
+
+  // enders: launch = straight up, heavy = knocked away, light = still standing in front of you
+  riser:    { id: 'riser', startup: 0.1, active: 0.08, recovery: 0.26, chain: 0, damage: 5, range: 1.4, lunge: 3.2, hit: 'launch', kiGain: 5 },
+  breaker:  { id: 'breaker', startup: 0.1, active: 0.08, recovery: 0.26, chain: 0, damage: 7, range: 1.6, lunge: 2.8, hit: 'heavy', kiGain: 6 },
+  slam:     { id: 'slam', startup: 0.2, active: 0.1, recovery: 0.34, chain: 0, damage: 14, range: 1.6, lunge: 2.6, hit: 'heavy', kiGain: 8 },
+  stagger:  { ...PUNCH, id: 'stagger', damage: 5, stun: 0.3, push: 0.5 }, // stun ≈ our own recovery: pressure, not a free combo
   upper:    { id: 'upper', startup: 0.1, active: 0.1, recovery: 0.28, chain: 0, damage: 9, range: 1.4, lunge: 3.4, hit: 'launch', kiGain: 8 },
   highKick: { id: 'highKick', startup: 0.12, active: 0.1, recovery: 0.28, chain: 0, damage: 10, range: 1.7, lunge: 2.6, hit: 'heavy', kiGain: 8 },
 };

@@ -38,16 +38,37 @@ export const COMBO = {
   counterDamage: 1.5,  // damage multiplier
   counterStun: 0.15,   // extra hitstun on a light counter-hit, to start your own string
 
-  // REVERSAL: while being hit, press P / K / block shortly before the next hit lands
+  // REVERSAL: while being hit, press P / K shortly before the next hit lands
   reversalWindow: 0.12,   // seconds a press stays "armed" (the next hit must land inside it)
   reversalLockout: 0.35,  // after a wasted try, no new one for this long; pressing again restarts it (no mashing)
   reversalKi: 25,         // ki spent on a successful reversal (not enough ki = no reversal)
   reversalStun: 0.4,      // how long the reversed attacker is stunned
 
+  // CANCELS: a hit that landed can be cut short with a dash (once per combo) or a ki blast (costs its ki)
+
+  // JUGGLE: each hit on an airborne victim pops them up less, so no juggle lasts forever.
+  // A second launcher in the same combo knocks away instead.
+  jugglePop: 5,        // upward speed of the first air hit
+  juggleDecay: 0.7,    // …minus this for every further one
+
   // CLASH: both attacks go active at (nearly) the same moment in range
   clashWindow: 0.035,  // seconds of tolerance between the two attacks' active starts (~2 frames; covers P1/P2 update order)
   clashPush: 3,        // both slide apart at this speed
   clashStun: 0.2,      // both recoil this long, then are free
+};
+
+/**
+ * TELEPORT: press block just before a melee hit lands (on guard, or while being hit) and
+ * reappear behind the attacker, who is left facing the wrong way: they can't hit or guard
+ * until they turn round (move toward you, or press an attack), which takes `turnTime`.
+ * A wasted press waits COMBO.reversalLockout, like a reversal.
+ */
+export const TELEPORT = {
+  window: 0.12,        // seconds a block press stays armed (the hit must land inside it)
+  ki: 15,              // not enough ki = no teleport
+  vanishTime: 0.06,    // gone (and untouchable) this long, then free to act
+  turnTime: 0.18,      // how long turning round takes. Longer = bigger advantage for whoever teleported
+  behind: 1.0,         // metres behind the attacker (inside jab range)
 };
 
 /** Knockdowns: how long you stay on the mat (invulnerable the whole time). */

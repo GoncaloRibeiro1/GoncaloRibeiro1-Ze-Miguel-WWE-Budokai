@@ -34,8 +34,10 @@ export interface FightSetup {
   fighters: [CharacterDef, CharacterDef];
   p1: ControllerFactory;
   p2: ControllerFactory;
-  /** Extra rematch button (keyboard R). Checked before p1 is read, which clears presses. */
+  /** Extra rematch buttons (keyboard Enter / R). Checked before p1 is read, which clears presses. */
   rematchPressed?: () => boolean;
+  /** `player` (0 or 1) pressed Start / Esc during the fight. */
+  onPause?: (player: number) => void;
 }
 
 export class FightScene implements Scene {
@@ -89,6 +91,7 @@ export class FightScene implements Scene {
     this.blastViews.clear();
     for (const v of this.views) v.reset();
     this.overT = 0;
+    this.carry = [null, null];
     this.impact.reset();
     this.hud.hideBanner();
     this.camera.snap(this.match.p1.pos, this.match.p2.pos);
@@ -134,8 +137,15 @@ export class FightScene implements Scene {
 
     const rematchKey = this.setup.rematchPressed?.() ?? false; // before read() clears presses
     const pIn = live ? this.p1.read(dt) : emptyIntent();
-    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) this.reset();
+    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) {
+      this.reset();
+      return; // this press is used up: it mustn't also pause (or punch in) the new fight
+    }
     const cIn = live && !match.over ? this.p2.read(dt) : emptyIntent();
+    if (!match.over && (pIn.start || cIn.start) && this.setup.onPause) {
+      this.setup.onPause(pIn.start ? 0 : 1);
+      return; // frozen from this very frame
+    }
     const p1In = withCarried(this.toWorld(match.over ? emptyIntent() : pIn), this.carry[0]);
     const p2In = withCarried(this.toWorld(cIn), this.carry[1]);
 

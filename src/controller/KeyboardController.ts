@@ -6,7 +6,7 @@ import { clampStick, emptyIntent, type IController, type Intent } from './IContr
 type PressKey = 'punch' | 'kick' | 'ki' | 'jump' | 'dash' | 'start';
 type HoldKey = 'block' | 'charge' | 'ascend' | 'descend';
 const PRESS: Record<string, PressKey> = {
-  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', Enter: 'start',
+  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', Escape: 'start',
 };
 const HOLD: Record<string, HoldKey> = {
   KeyI: 'block', KeyO: 'charge', Space: 'ascend', KeyC: 'descend',
@@ -22,7 +22,7 @@ export class KeyboardController implements IController {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.pressed.add(e.code);
       this.down.add(e.code);
-      this.onAnyKey?.();
+      if (!e.repeat) this.onAnyKey?.();
     });
     addEventListener('keyup', (e) => this.down.delete(e.code));
     addEventListener('blur', () => this.down.clear());

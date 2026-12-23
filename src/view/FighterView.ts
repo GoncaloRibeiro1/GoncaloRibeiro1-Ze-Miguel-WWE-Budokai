@@ -47,6 +47,8 @@ export class FighterView {
 
   constructor(readonly model: FighterModel, scene: THREE.Scene, events: EventBus<MatchEvent>) {
     events.on('hit', (e) => { if (e.victim === model) this.onHit(e.kind); });
+    // the billboard hasn't moved yet: leave a ghost where the fighter vanished
+    events.on('teleport', (e) => { if (e.fighter === model) this.trail.leave(this.ctx.canvas, this.mesh); });
 
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = CANVAS;
@@ -88,6 +90,8 @@ export class FighterView {
     const P = POSES;
     const m = this.model;
     switch (m.state) {
+      case 'vanish': // not drawn
+      case 'turn':
       case 'idle': return lerpPose(P.idle, P.idle2, (Math.sin(this.clock * 3.2) + 1) / 2);
       case 'walk': return lerpPose(P.walkA, P.walkB, (Math.sin(this.walkPhase) + 1) / 2);
       case 'dash': {
@@ -134,15 +138,16 @@ export class FighterView {
     const liftT = homing ? DASH_LIFT : dashing ? EVADE_LIFT : 0;
     this.lift += (liftT - this.lift) * (1 - Math.exp(-(liftT > this.lift ? 30 : 14) * dt));
 
-    // face the opponent on screen (fighters always face each other, like Budokai)
+    // face the opponent on screen, like Budokai, unless our back is turned (teleported behind)
     if (!['launched', 'ko', 'down'].includes(m.state)) {
-      const side = tmpV.subVectors(m.opponent.pos, m.pos).dot(camRight);
+      const side = (m.awayDir ? tmpV.copy(m.awayDir) : tmpV.subVectors(m.opponent.pos, m.pos)).dot(camRight);
       if (Math.abs(side) > 0.05) this.facing = side > 0 ? 1 : -1;
     }
     drawFighter(this.ctx, this.pose, m.def.look, this.facing, this.flash * 0.55);
     this.tex.needsUpdate = true;
 
     const bob = m.state === 'fly' ? Math.sin(this.clock * 2.6) * HOVER_BOB : 0;
+    this.mesh.visible = this.shadow.visible = m.state !== 'vanish';
     this.mesh.position.copy(m.pos);
     this.mesh.position.y += this.lift + bob;
     this.mesh.rotation.y = Math.atan2(cam.position.x - m.pos.x, cam.position.z - m.pos.z);
