@@ -1,16 +1,23 @@
 import { clampStick, emptyIntent, type IController, type Intent } from './IController';
 
 // PlayStation / Xbox controller → Intent (browser "standard" mapping).
-// Uses the first connected pad; 2-player will pick a pad per player.
+// `slot`: 0 = the first connected pad, 1 = the second...
 const DEAD_ZONE = 0.2;
 
 export class GamepadController implements IController {
   private prev: boolean[] = [];
   onAnyButton?: () => void;
 
+  constructor(private slot = 0) {}
+
+  /** Pads the browser can see (it hides a pad until one of its buttons is pressed). */
+  static connected(): Gamepad[] {
+    return [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p?.connected);
+  }
+
   read(_dt: number): Intent {
     const it = emptyIntent();
-    const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+    const pad = GamepadController.connected()[this.slot];
     if (!pad) return it;
 
     const b = pad.buttons.map((x) => x.pressed);

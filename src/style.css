@@ -102,24 +102,13 @@ html, body {
 #controls .dim { opacity: .7; font-size: 12px; }
 #controls.hidden { display: none; }
 
-#start {
-  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: radial-gradient(ellipse at center, #1a2260cc, #05060bf2 70%); cursor: pointer;
-}
-#start .title {
-  font-size: clamp(48px, 10vw, 120px); font-style: italic; color: #ffe14a; letter-spacing: 3px;
-  text-shadow: 6px 6px 0 #c2410c, -3px -3px 0 #000, 3px -3px 0 #000;
-}
-#start .sub { font-family: system-ui, sans-serif; opacity: .8; margin-top: 4px; letter-spacing: 3px; }
-#start .press { margin-top: 40px; font-size: 20px; animation: blink 1s steps(2) infinite; }
-#start.gone { display: none; }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* ---------- pause menu (Budokai-style framed panel over the frozen fight) ---------- */
+/* ---------- menus: Budokai-style framed panel (pause, title) ---------- */
 #pause { position: fixed; inset: 0; display: none; place-items: center; background: #02061a40; }
 #pause.show { display: grid; }
-#pause [hidden] { display: none; }
-#pause .panel {
+.menu [hidden] { display: none; }
+.menu .panel {
   --line: #c9c4f5;
   position: relative; box-sizing: border-box; min-width: min(62vw, 760px); max-width: 94vw; padding: 26px 48px 30px;
   text-align: center; font-family: Verdana, 'DejaVu Sans', sans-serif;
@@ -129,32 +118,113 @@ html, body {
 }
 @keyframes pause-open { from { transform: scaleY(.1); opacity: .3; } }
 /* stepped corners: a small square bracket inside each corner */
-#pause .corner {
+.menu .corner {
   position: absolute; width: 20px; height: 20px; border: 3px solid var(--line); box-shadow: 0 0 0 2px #2a2466;
   background: #0b2a55;
 }
-#pause .corner::after { content: ''; position: absolute; inset: 4px; border: 2px solid var(--line); border-right: 0; border-bottom: 0; }
-#pause .corner:nth-of-type(1) { left: -9px; top: -9px; }
-#pause .corner:nth-of-type(2) { right: -9px; top: -9px; transform: rotate(90deg); }
-#pause .corner:nth-of-type(3) { right: -9px; bottom: -9px; transform: rotate(180deg); }
-#pause .corner:nth-of-type(4) { left: -9px; bottom: -9px; transform: rotate(270deg); }
-#pause h2 {
+.menu .corner::after { content: ''; position: absolute; inset: 4px; border: 2px solid var(--line); border-right: 0; border-bottom: 0; }
+.menu .corner:nth-of-type(1) { left: -9px; top: -9px; }
+.menu .corner:nth-of-type(2) { right: -9px; top: -9px; transform: rotate(90deg); }
+.menu .corner:nth-of-type(3) { right: -9px; bottom: -9px; transform: rotate(180deg); }
+.menu .corner:nth-of-type(4) { left: -9px; bottom: -9px; transform: rotate(270deg); }
+.menu h2 {
   margin: 0 0 14px; font: 900 clamp(28px, 4vw, 46px)/1.1 'Arial Black', Verdana, sans-serif; letter-spacing: 2px;
   color: #ff7a2a; -webkit-text-stroke: 7px #f3ecff; paint-order: stroke fill; filter: drop-shadow(0 3px 0 #7a2a6a);
 }
-#pause .option {
+.menu .option {
   padding: 5px 0; font-size: clamp(18px, 2.4vw, 29px); letter-spacing: 2px; cursor: pointer;
   color: #a9cbe0; text-shadow: 2px 2px 0 #03101f, -1px -1px 0 #03101f;
 }
-#pause .option.on { color: #fff34a; }
-#pause .moves { padding: 18px 30px 16px; }
-#pause .moves h2 { font-size: clamp(22px, 3vw, 34px); margin-bottom: 2px; }
-#pause .who { color: #fff; font-style: italic; letter-spacing: 2px; margin-bottom: 8px; }
-#pause .cols { display: flex; gap: 34px; justify-content: center; align-items: flex-start; text-align: left; }
-#pause table { border-collapse: collapse; font-size: clamp(11px, 1.15vw, 14px); color: #d5e6f2; }
-#pause th { color: #ff9d5a; font-weight: 700; text-align: left; }
-#pause th, #pause td { padding: 4px 7px; white-space: nowrap; border-bottom: 1px solid #c9c4f52e; }
-#pause td.keys { color: #fff; font-weight: 700; }
-#pause td.name { color: #fff34a; }
-#pause .num { text-align: right; color: #ffcf6a; }
-#pause .moves .option { margin-top: 8px; font-size: 18px; }
+.menu .option.on { color: #fff34a; }
+.menu .moves { padding: 18px 30px 16px; }
+.menu .moves h2 { font-size: clamp(22px, 3vw, 34px); margin-bottom: 2px; }
+.menu .who { color: #fff; font-style: italic; letter-spacing: 2px; margin-bottom: 8px; }
+.menu .cols { display: flex; gap: 34px; justify-content: center; align-items: flex-start; text-align: left; }
+.menu table { border-collapse: collapse; font-size: clamp(11px, 1.15vw, 14px); color: #d5e6f2; }
+.menu th { color: #ff9d5a; font-weight: 700; text-align: left; }
+.menu th, .menu td { padding: 4px 7px; white-space: nowrap; border-bottom: 1px solid #c9c4f52e; }
+.menu td.keys { color: #fff; font-weight: 700; }
+.menu td.name { color: #fff34a; }
+.menu .num { text-align: right; color: #ffcf6a; }
+.menu .moves .option { margin-top: 8px; font-size: 18px; }
+
+/* ---------- title font: put your file at public/fonts/title.ttf (or .woff2 / .otf) ----------
+   Until it exists the browser falls back to the fonts after it. It needs the letter É. */
+@font-face {
+  font-family: 'Game Title'; font-display: swap;
+  src: url('/fonts/title.woff2') format('woff2'), url('/fonts/title.ttf') format('truetype'), url('/fonts/title.otf') format('opentype');
+}
+
+/* ---------- title screen: logo over the demo fight ---------- */
+#title { position: fixed; inset: 0; display: none; --u: min(100vw / 1280, 100vh / 720); }
+.on-title #title { display: block; }
+.on-title :is(#hud, #controls, #banner, #flash, .combo, .callout) { visibility: hidden; }
+#title .cover {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  background: radial-gradient(ellipse at center, #0b124022 20%, #05060bd9 85%), linear-gradient(#05060b99, transparent 45%, #05060b80);
+}
+#title .logo {
+  display: flex; flex-direction: column; align-items: center; line-height: 1.02; white-space: nowrap;
+  font-family: 'Game Title', 'Arial Black', Impact, sans-serif; font-style: italic; color: #ffe14a;
+  animation: logo-slam .35s cubic-bezier(.2, 1.4, .4, 1);
+}
+#title .logo span { text-shadow: .045em .045em 0 #c2410c, -.022em -.022em 0 #000, .022em -.022em 0 #000, .07em .07em 0 #000, 0 0 .3em #ff9d0077; }
+#title .logo .big { font-size: calc(150 * var(--u)); letter-spacing: .02em; }
+#title .logo .small { font-size: calc(84 * var(--u)); color: #fff; letter-spacing: .04em; }
+@keyframes logo-slam { from { transform: scale(2.6); opacity: 0; } }
+#title .digit { font-family: 'Arial Black', Impact, 'DejaVu Sans', Verdana, sans-serif; font-weight: 900; font-size: .86em; }
+#title .press { font-size: calc(28 * var(--u)); text-shadow: 2px 2px 0 #000; animation: blink 1s steps(2) infinite; }
+
+/* ---------- main menu: a 1280 x 720 stage, 1 stage pixel = --u ---------- */
+#title:has(.stage) { background: linear-gradient(90deg, #f0921f, #ffd978 14%, #f3a231 50%, #ffd978 86%, #f0921f); }
+#title .stage {
+  position: absolute; left: 50%; top: 50%; width: calc(1280 * var(--u)); height: calc(720 * var(--u));
+  transform: translate(-50%, -50%); font-family: 'Arial Rounded MT Bold', 'Nunito', Verdana, 'DejaVu Sans', sans-serif; font-weight: 700;
+}
+#title .stage > *, #title .stage i, #title .frame b { position: absolute; box-sizing: border-box; }
+/* full window height, even when the stage is letterboxed */
+#title .sky { left: calc(200 * var(--u)); right: calc(200 * var(--u)); top: 50%; height: 100vh; transform: translateY(-50%); overflow: hidden;
+  background: linear-gradient(#1f74c4, #59aee6 45%, #c9ecfb 78%); }
+#title .cloud { border-radius: 50%; background: radial-gradient(closest-side, #fff, #ffffffb0 55%, transparent); }
+#title .cloud.a { left: 32%; top: 6%; width: 60%; height: 26%; }
+#title .cloud.b { left: -14%; top: 34%; width: 62%; height: 22%; }
+#title .cloud.c { left: 44%; top: 46%; width: 70%; height: 26%; opacity: .85; }
+#title .hill { border-radius: 50%; }
+#title .hill.far { left: -30%; top: 76%; width: 110%; height: 60%; background: linear-gradient(#5fae3f, #2f7a2a 50%); }
+#title .hill.near { left: 25%; top: 84%; width: 120%; height: 60%; background: linear-gradient(#d9b56a, #a97a38 40%); }
+#title .pillar { top: 50%; width: calc(94 * var(--u)); height: 100vh; transform: translateY(-50%);
+  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='48'%20height='48'%3E%3Crect%20width='48'%20height='48'%20fill='%23e98a1c'/%3E%3Cpath%20d='M4%200V42H40V10H16V30H28V20'%20fill='none'%20stroke='%239c4a08'%20stroke-width='6'/%3E%3Cpath%20d='M4%200V42H40V10H16V30H28V20'%20fill='none'%20stroke='%23ffcf5a'%20stroke-width='3'/%3E%3C/svg%3E") center / calc(47 * var(--u)) repeat;
+  border: solid #a8500c; border-width: 0 calc(5 * var(--u)); box-shadow: 0 0 calc(14 * var(--u)) #5a2a0080; }
+#title .pillar.left { left: calc(114 * var(--u)); }
+#title .pillar.right { right: calc(114 * var(--u)); }
+
+#title .frame { left: calc(238 * var(--u)); top: calc(52 * var(--u)); width: calc(388 * var(--u)); height: calc(440 * var(--u));
+  background: linear-gradient(#1d6596cc, #0d4470d9); border: calc(7 * var(--u)) solid #e0851c;
+  outline: calc(3 * var(--u)) solid #6e3204; box-shadow: inset 0 0 0 calc(3 * var(--u)) #6e3204; }
+#title .frame b { border: calc(6 * var(--u)) solid #e0851c; outline: calc(2 * var(--u)) solid #6e3204; }
+#title .frame .k { width: calc(34 * var(--u)); height: calc(34 * var(--u)); background: #ffc04a; }
+#title .k.tl { left: calc(-20 * var(--u)); top: calc(-20 * var(--u)); } #title .k.tr { right: calc(-20 * var(--u)); top: calc(-20 * var(--u)); }
+#title .k.bl { left: calc(-20 * var(--u)); bottom: calc(-20 * var(--u)); } #title .k.br { right: calc(-20 * var(--u)); bottom: calc(-20 * var(--u)); }
+#title .tab { background: #ffc04a; }
+#title .tab.t, #title .tab.b { left: 25%; width: 50%; height: calc(17 * var(--u)); }
+#title .tab.l, #title .tab.r { top: 25%; height: 50%; width: calc(17 * var(--u)); }
+#title .tab.t { top: calc(-19 * var(--u)); } #title .tab.b { bottom: calc(-19 * var(--u)); }
+#title .tab.l { left: calc(-19 * var(--u)); } #title .tab.r { right: calc(-19 * var(--u)); }
+#title .list { position: absolute; inset: calc(10 * var(--u)) calc(3 * var(--u)); }
+#title .item { padding: calc(10 * var(--u)) calc(20 * var(--u)); font-size: calc(36 * var(--u)); line-height: calc(48 * var(--u)); cursor: pointer;
+  color: #1f8f9c; -webkit-text-stroke: calc(6 * var(--u)) #052438; paint-order: stroke fill; }
+#title .item.on { color: #3ff0ff; -webkit-text-stroke-color: #063a5c; background: linear-gradient(90deg, #a9dcf5d9, #5fb4e0a0 70%, #5fb4e040); }
+
+#title .group { left: calc(616 * var(--u)); top: calc(80 * var(--u)); width: calc(480 * var(--u)); height: calc(640 * var(--u)); pointer-events: none; }
+#title .group > * { width: 100%; height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 calc(6 * var(--u)) calc(5 * var(--u)) #0005); }
+#title .scroll { left: calc(640 * var(--u)); top: calc(8 * var(--u)); width: calc(470 * var(--u)); height: calc(150 * var(--u)); pointer-events: none; }
+#title .scroll svg { width: 100%; height: 100%; overflow: visible; }
+#title .scroll .text { position: absolute; left: 25%; right: 12%; top: 27%; text-align: center; white-space: nowrap; transform: rotate(6deg);
+  font-family: 'Game Title', 'Arial Rounded MT Bold', 'Arial Black', Verdana, sans-serif; font-weight: 400; font-size: calc(54 * var(--u)); letter-spacing: .05em;
+  color: #f7a823; -webkit-text-stroke: calc(5 * var(--u)) #4a2206; paint-order: stroke fill; }
+#title .scroll .text i { position: static; display: inline-block; font-style: normal; }
+#title .bubble { left: calc(184 * var(--u)); top: calc(524 * var(--u)); width: calc(606 * var(--u)); height: calc(164 * var(--u)); display: grid; place-items: center;
+  background: linear-gradient(#fffffff2, #eef3ece6); border: calc(4 * var(--u)) solid #5f9c8a; border-radius: calc(18 * var(--u)); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) #0004; }
+#title .bubble p { margin: 0; color: #2c2c33; text-align: center; white-space: pre-line; font-size: calc(28 * var(--u)); line-height: 1.35; }
+#title .prompt { right: calc(226 * var(--u)); bottom: calc(30 * var(--u)); font-size: calc(20 * var(--u)); line-height: 1.5; color: #fff; text-shadow: 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000; white-space: nowrap; }
+#title .over { position: absolute; inset: 0; display: grid; place-items: center; background: #02061a80; }

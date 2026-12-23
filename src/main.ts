@@ -3,7 +3,8 @@ import { ROSTER } from './data/characters';
 import { CPU_LEVELS, type CpuLevelId } from './data/cpu';
 import { GameLoop } from './core/GameLoop';
 import { SceneManager } from './core/SceneManager';
-import { FightScene } from './scenes/FightScene';
+import { FightScene, type ControllerFactory, type FightSetup } from './scenes/FightScene';
+import { TitleScene } from './scenes/TitleScene';
 import { PauseOverlay } from './scenes/PauseOverlay';
 import { initAudio } from './view/AudioView';
 import { KeyboardController } from './controller/KeyboardController';
@@ -26,31 +27,55 @@ document.getElementById('game')!.appendChild(renderer.domElement);
 
 // input devices live for the whole session; scenes get controllers built from them
 const keyboard = new KeyboardController();
-const gamepad = new GamepadController();
-
-// CPU difficulty: ?cpu=easy|normal|hard in the URL, until a select screen offers it
-const wanted = new URLSearchParams(location.search).get('cpu') ?? '';
-const cpuLevel = CPU_LEVELS[Object.hasOwn(CPU_LEVELS, wanted) ? (wanted as CpuLevelId) : 'normal'];
+const pads = [new GamepadController(0), new GamepadController(1)];
+const anyDevice = new CombinedController(keyboard, ...pads);
+const menuInput = () => new MenuInput(anyDevice, keyboard); // anyone can navigate menus
 
 const scenes = new SceneManager();
-const fight = new FightScene({
-  fighters: [ROSTER[0], ROSTER[1]],
-  // P1 answers to keyboard OR pad until a select screen assigns one device per player
-  p1: () => new CombinedController(keyboard, gamepad),
-  p2: (me, opp) => new CpuController(me, opp, cpuLevel),
-  rematchPressed: () => keyboard.wasPressed('Enter') || keyboard.wasPressed('KeyR'),
-  onPause: openPause,
-});
-scenes.switchTo(fight);
+const fighters: FightSetup['fighters'] = [ROSTER[0], ROSTER[1]]; // until character select
+let title: TitleScene | null = null;
+let lastLevel: CpuLevelId = 'normal';
 
-/** Pause menu over the fight; anyone can navigate it for now. */
-function openPause(player: number) {
-  const input = new MenuInput(new CombinedController(keyboard, gamepad), keyboard);
-  scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], input, {
-    resume: () => scenes.closeOverlay(),
-    restart: () => { scenes.closeOverlay(); fight.reset(); },
-    mainMenu: () => { scenes.closeOverlay(); fight.reset(); showTitle(); },
-  }));
+function showTitle(skipPress: boolean) {
+  // attract mode: two CPUs fight behind the menu, over and over
+  const demo = new FightScene({
+    fighters, silent: true,
+    p1: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
+    p2: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
+    rematchPressed: () => true,
+  });
+  title = new TitleScene(demo, menuInput(), {
+    startVsCpu: (level) => {
+      lastLevel = level;
+      startFight(() => anyDevice, (me, opp) => new CpuController(me, opp, CPU_LEVELS[level]));
+    },
+    startVersus: () => {
+      // two pads: one each (P1 may also use the keyboard). One pad: it goes to P2.
+      const two = GamepadController.connected().length >= 2;
+      startFight(() => (two ? new CombinedController(keyboard, pads[0]) : keyboard), () => pads[two ? 1 : 0]);
+    },
+    versusDevices: () => {
+      const n = GamepadController.connected().length;
+      return n >= 2 ? ['Controller 1', 'Controller 2'] : n === 1 ? ['Keyboard', 'Controller'] : null;
+    },
+  }, lastLevel, skipPress, ROSTER[0]);
+  scenes.switchTo(title);
+}
+
+function startFight(p1: ControllerFactory, p2: ControllerFactory) {
+  title = null;
+  const fight: FightScene = new FightScene({
+    fighters, p1, p2,
+    rematchPressed: () => keyboard.wasPressed('Enter') || keyboard.wasPressed('KeyR'),
+    onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
+      resume: () => scenes.closeOverlay(),
+      restart: () => { scenes.closeOverlay(); fight.reset(); },
+      mainMenu: () => showTitle(true),
+    })),
+  });
+  scenes.switchTo(fight);
+  // dev builds only: tweak from the browser console, e.g. window.game.match.p2.hp = 5
+  if (import.meta.env.DEV) (window as unknown as { game: FightScene }).game = fight;
 }
 
 addEventListener('resize', () => {
@@ -58,33 +83,15 @@ addEventListener('resize', () => {
   scenes.resize(innerWidth, innerHeight);
 });
 
-// start overlay (until a real TitleScene exists): first key/click/button starts the fight
-let started = false;
-const start = () => {
-  initAudio();
-  if (!started) {
-    started = true;
-    fight.inputEnabled = true;
-    keyboard.read(0); // drop the key that got us here (Esc would open the pause menu)
-    document.getElementById('start')!.classList.add('gone');
-  }
-};
-/** Back to the start overlay (the main menu, for now). */
-function showTitle() {
-  started = false;
-  fight.inputEnabled = false;
-  document.getElementById('start')!.classList.remove('gone');
-}
-keyboard.onAnyKey = start;
-gamepad.onAnyButton = start;
-addEventListener('pointerdown', start);
+// browsers only allow sound after a key press or click, so every one of them tries
+const anyInput = () => { initAudio(); title?.wake(); };
+keyboard.onAnyKey = anyInput;
+for (const p of pads) p.onAnyButton = anyInput;
+addEventListener('pointerdown', anyInput);
 addEventListener('keydown', (e) => { if (e.code === 'KeyH') document.getElementById('controls')!.classList.toggle('hidden'); });
 
+showTitle(false);
 new GameLoop((dt) => {
-  if (!started) gamepad.read(dt); // nobody else polls the pad on the title: a button starts the fight
   scenes.update(dt);
   scenes.render(renderer);
 }).start();
-
-// dev builds only: tweak from the browser console, e.g. window.game.match.p2.hp = 5
-if (import.meta.env.DEV) (window as unknown as { game: FightScene }).game = fight;

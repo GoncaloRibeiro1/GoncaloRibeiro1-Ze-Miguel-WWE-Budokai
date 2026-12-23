@@ -36,6 +36,8 @@ export interface FightSetup {
   p2: ControllerFactory;
   /** Extra rematch buttons (keyboard Enter / R). Checked before p1 is read, which clears presses. */
   rematchPressed?: () => boolean;
+  /** No sound: the demo fight behind the title. */
+  silent?: boolean;
   /** `player` (0 or 1) pressed Start / Esc during the fight. */
   onPause?: (player: number) => void;
 }
@@ -48,15 +50,13 @@ export class FightScene implements Scene {
   fx: EffectsView;
   hud: HudView;
   impact: ImpactView;
-  audio: AudioView;
+  audio: AudioView | null;
   match: Match;
   views: FighterView[];
   blastViews = new Map<KiBlastModel, KiBlastView>();
   p1: IController;
   p2: IController;
 
-  /** Controllers are ignored until this is true (the start overlay is up). */
-  inputEnabled = false;
   private acc = 0;
   private overT = 0;
   /** Presses made during a frame with no simulation step (freeze-frame), per player. */
@@ -73,7 +73,7 @@ export class FightScene implements Scene {
     this.views = this.match.fighters.map((f) => new FighterView(f, this.scene, this.events));
     this.hud = new HudView(this.match.fighters);
     this.impact = new ImpactView(this.events, this.fx, this.camera, this.hud);
-    this.audio = new AudioView(this.events, this.match.fighters);
+    this.audio = setup.silent ? null : new AudioView(this.events, this.match.fighters);
     this.p1 = setup.p1(this.match.p1, this.match.p2);
     this.p2 = setup.p2(this.match.p2, this.match.p1);
 
@@ -101,11 +101,18 @@ export class FightScene implements Scene {
     this.camera.cam.aspect = width / height;
   }
 
+  /** Release what this fight put on the GPU (its event bus and subscriptions just go with it).
+   *  Textures shared between fights (effects) are uploaded again when next drawn. */
   exit() {
-    // The event bus belongs to this scene, so its subscriptions go with it.
-    // TODO(scenes): once a second scene exists (title/select), dispose what this
-    // scene put on the GPU: geometries, materials and textures in `this.scene`,
-    // including each FighterView's canvas texture (and its afterimage canvases) and the KiBlastViews.
+    this.scene.traverse((o) => {
+      const { geometry, material } = o as THREE.Mesh;
+      geometry?.dispose();
+      for (const m of [material ?? []].flat()) {
+        (m as THREE.MeshBasicMaterial).map?.dispose();
+        m.dispose();
+      }
+    });
+    this.scene.clear();
   }
 
   private removeBlastView(b: KiBlastModel) {
@@ -133,15 +140,14 @@ export class FightScene implements Scene {
   // ---------------- loop ----------------
   update(dt: number) {
     const match = this.match;
-    const live = this.inputEnabled;
 
     const rematchKey = this.setup.rematchPressed?.() ?? false; // before read() clears presses
-    const pIn = live ? this.p1.read(dt) : emptyIntent();
+    const pIn = this.p1.read(dt);
     if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) {
       this.reset();
       return; // this press is used up: it mustn't also pause (or punch in) the new fight
     }
-    const cIn = live && !match.over ? this.p2.read(dt) : emptyIntent();
+    const cIn = !match.over ? this.p2.read(dt) : emptyIntent();
     if (!match.over && (pIn.start || cIn.start) && this.setup.onPause) {
       this.setup.onPause(pIn.start ? 0 : 1);
       return; // frozen from this very frame
@@ -178,7 +184,7 @@ export class FightScene implements Scene {
     this.arena.update(dt);
     for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.right);
     for (const v of this.blastViews.values()) v.update(simDt, this.fx);
-    this.audio.update(simDt);
+    this.audio?.update(simDt);
     this.hud.update(dt);
   }
 

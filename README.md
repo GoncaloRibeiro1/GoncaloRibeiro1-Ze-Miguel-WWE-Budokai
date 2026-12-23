@@ -1,4 +1,4 @@
-# ze-miguel-wwe-budokai (game title: Ring Fighters)
+# ze-miguel-wwe-budokai (game title: Zé Miguel WWE Budokai 3)
 
 2.5D fighting game: a real 3D wrestling ring (Three.js) with 2D cartoon fighters
 that always face the camera. The camera stays side-on to the fighters like

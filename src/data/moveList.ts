@@ -28,6 +28,9 @@ export function listCombos(): ComboEntry[] {
 export interface Technique { name: string; keys: string; pad: string; note: string; ki?: number; flyersOnly?: boolean }
 
 export const TECHNIQUES: Technique[] = [
+  { name: 'Move', keys: 'WASD / ↑↓←→', pad: 'stick', note: 'up / down circles the ring' },
+  { name: 'Punch · Kick', keys: 'J · K', pad: '□ · △', note: 'mix them: see the combos' },
+  { name: 'Jump', keys: 'Space', pad: '✕', note: '' },
   { name: 'Dash', keys: 'Shift', pad: 'R1', note: 'homes in, or dodges sideways / back' },
   { name: 'Block', keys: 'I', pad: 'L1', note: 'hold' },
   { name: 'Charge ki', keys: 'O', pad: 'R2', note: 'hold' },

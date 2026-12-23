@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RING } from '../data/config';
+import { GAME_TITLE } from '../data/game';
 import type { EventBus } from '../core/EventBus';
 import type { MatchEvent } from '../model/events';
 
@@ -83,10 +84,11 @@ export class ArenaView {
   screenMat!: THREE.MeshBasicMaterial;
   t = 0;
 
-  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>, title = 'RING FIGHTERS') {
+  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>) {
     events.on('rope', (e) => this.ropeImpact(e.fighter.pos.x, e.fighter.pos.z, Math.min(9, e.speed * 1.1)));
     scene.add(this.group);
     const H = RING.half, MY = RING.matY;
+    const title = `${GAME_TITLE.big} ${GAME_TITLE.small}`;
 
     // --- floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), toon(0x1a1c26));
@@ -103,8 +105,8 @@ export class ArenaView {
       c.fillStyle = g; c.fillRect(0, 0, 1024, 128);
       c.font = 'italic 900 64px "Arial Black", Impact, sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = 8; c.strokeStyle = '#000'; c.strokeText(title, 512, 66);
-      c.fillStyle = '#ffd23a'; c.fillText(title, 512, 66);
+      c.lineWidth = 8; c.strokeStyle = '#000'; c.strokeText(title, 512, 66, 960);
+      c.fillStyle = '#ffd23a'; c.fillText(title, 512, 66, 960);
     });
     const apronSide = new THREE.MeshBasicMaterial({ map: skirt });
     const apronTop = toon(0xdfe3ee);
@@ -125,11 +127,14 @@ export class ArenaView {
       c.beginPath(); c.arc(0, 0, 260, 0, Math.PI * 2);
       c.fillStyle = 'rgba(40,60,170,0.18)'; c.fill();
       c.lineWidth = 14; c.strokeStyle = 'rgba(40,60,170,0.35)'; c.stroke();
-      c.font = 'italic 900 92px "Arial Black", Impact, sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = 'rgba(30,40,120,0.45)';
-      const words = title.split(' ');
-      words.forEach((w, i) => c.fillText(w, 0, (i - (words.length - 1) / 2) * 100));
+      const line = (text: string, size: number, y: number, max: number) => {
+        c.font = `italic 900 ${size}px "Arial Black", Impact, sans-serif`;
+        c.fillText(text, 0, y, max);
+      };
+      line(GAME_TITLE.big, 104, -45, 470);
+      line(GAME_TITLE.small, 60, 60, 420);
     });
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 + 0.6, H * 2 + 0.6), toon(0xffffff, { map: matTex }));
     mat.rotation.x = -Math.PI / 2; mat.position.y = MY + 0.002;
