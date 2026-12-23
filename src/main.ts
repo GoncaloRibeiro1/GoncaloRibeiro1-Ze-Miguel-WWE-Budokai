@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROSTER } from './data/characters';
+import { CPU_LEVELS, type CpuLevelId } from './data/cpu';
 import { GameLoop } from './core/GameLoop';
 import { SceneManager } from './core/SceneManager';
 import { FightScene } from './scenes/FightScene';
@@ -25,12 +26,16 @@ document.getElementById('game')!.appendChild(renderer.domElement);
 const keyboard = new KeyboardController();
 const gamepad = new GamepadController();
 
+// CPU difficulty: ?cpu=easy|normal|hard in the URL, until a select screen offers it
+const wanted = new URLSearchParams(location.search).get('cpu') ?? '';
+const cpuLevel = CPU_LEVELS[Object.hasOwn(CPU_LEVELS, wanted) ? (wanted as CpuLevelId) : 'normal'];
+
 const scenes = new SceneManager();
 const fight = new FightScene({
   fighters: [ROSTER[0], ROSTER[1]],
   // P1 answers to keyboard OR pad until a select screen assigns one device per player
   p1: () => new CombinedController(keyboard, gamepad),
-  p2: (me, opp) => new CpuController(me, opp, 0.55),
+  p2: (me, opp) => new CpuController(me, opp, cpuLevel),
   rematchPressed: () => keyboard.wasPressed('KeyR'),
 });
 scenes.switchTo(fight);
