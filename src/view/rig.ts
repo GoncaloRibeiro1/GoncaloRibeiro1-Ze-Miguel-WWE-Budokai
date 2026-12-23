@@ -272,6 +272,9 @@ export function drawFighter(ctx: CanvasRenderingContext2D, p: Pose, L: Look, fac
   const j = solve(p, L.bulk);
   ctx.save();
   if (facing < 0) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  if (L.height) { // smaller versions shrink towards their feet
+    ctx.translate(128, S.ground); ctx.scale(L.height, L.height); ctx.translate(-128, -S.ground);
+  }
   ctx.lineJoin = 'round';
 
   const back = 0.72;
@@ -309,11 +312,11 @@ export function drawFighter(ctx: CanvasRenderingContext2D, p: Pose, L: Look, fac
   ctx.restore();
 }
 
-/** Small head-and-shoulders portrait for the HUD. */
+/** Small head-and-shoulders portrait (HUD, character select). */
 export function drawPortrait(canvas: HTMLCanvasElement, L: Look, facing: number) {
   const tmp = document.createElement('canvas');
   tmp.width = tmp.height = 256;
-  drawFighter(tmp.getContext('2d')!, POSES.idle, L, facing);
+  drawFighter(tmp.getContext('2d')!, POSES.idle, { ...L, height: 1 }, facing); // every face fills its circle
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const j = solve(POSES.idle, L.bulk);

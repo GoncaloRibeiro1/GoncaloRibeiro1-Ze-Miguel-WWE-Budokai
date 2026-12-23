@@ -8,12 +8,11 @@ import { PauseView } from '../view/PauseView';
 //  Pause menu, opened over a fight by either player (Budokai
 //  style: "1P PAUSE"). While it's up the SceneManager doesn't
 //  update the fight, only draws it, so everything stays frozen.
-//  To add an option (e.g. Return to Character Select), add a line
-//  to `options`.
+//  To add an option, add a line to `options`.
 // ============================================================
 
 /** What the options do; supplied by main.ts, which knows the other screens. */
-export interface PauseActions { resume(): void; restart(): void; mainMenu(): void }
+export interface PauseActions { resume(): void; restart(): void; characterSelect(): void; mainMenu(): void }
 
 export class PauseOverlay implements Overlay {
   private view!: PauseView;
@@ -26,6 +25,7 @@ export class PauseOverlay implements Overlay {
       { label: 'Continue Battle', run: () => actions.resume() },
       { label: 'View Move List', run: () => this.setMoves(true) },
       { label: 'Restart Battle', run: () => actions.restart() },
+      { label: 'Return to Character Select', run: () => actions.characterSelect() },
       { label: 'Return to Main Menu', run: () => actions.mainMenu() },
     ];
   }

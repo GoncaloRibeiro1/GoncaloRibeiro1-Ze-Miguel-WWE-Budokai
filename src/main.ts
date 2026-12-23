@@ -4,6 +4,7 @@ import { CPU_LEVELS, type CpuLevelId } from './data/cpu';
 import { GameLoop } from './core/GameLoop';
 import { SceneManager } from './core/SceneManager';
 import { FightScene, type ControllerFactory, type FightSetup } from './scenes/FightScene';
+import { firstPick, pickedDef, SelectScene, type Pick } from './scenes/SelectScene';
 import { TitleScene } from './scenes/TitleScene';
 import { PauseOverlay } from './scenes/PauseOverlay';
 import { initAudio } from './view/AudioView';
@@ -32,14 +33,25 @@ const anyDevice = new CombinedController(keyboard, ...pads);
 const menuInput = () => new MenuInput(anyDevice, keyboard); // anyone can navigate menus
 
 const scenes = new SceneManager();
-const fighters: FightSetup['fighters'] = [ROSTER[0], ROSTER[1]]; // until character select
 let title: TitleScene | null = null;
+// remembered between screens
 let lastLevel: CpuLevelId = 'normal';
+let lastPicks: [Pick, Pick] = [firstPick(0), firstPick(1)];
+let lastFighters: FightSetup['fighters'] = [pickedDef(lastPicks[0])!, pickedDef(lastPicks[1])!]; // the demo fight shows them
+
+/** 1 player or 2: who drives each fighter, and who picks them. */
+interface Mode {
+  p1: ControllerFactory;
+  p2: ControllerFactory;
+  /** Menu input per human. Only one: they also pick the opponent. */
+  inputs: () => MenuInput[];
+  p2Tag: string;
+}
 
 function showTitle(skipPress: boolean) {
   // attract mode: two CPUs fight behind the menu, over and over
   const demo = new FightScene({
-    fighters, silent: true,
+    fighters: lastFighters, silent: true,
     p1: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
     p2: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
     rematchPressed: () => true,
@@ -47,12 +59,16 @@ function showTitle(skipPress: boolean) {
   title = new TitleScene(demo, menuInput(), {
     startVsCpu: (level) => {
       lastLevel = level;
-      startFight(() => anyDevice, (me, opp) => new CpuController(me, opp, CPU_LEVELS[level]));
+      showSelect({
+        p1: () => anyDevice, p2: (me, opp) => new CpuController(me, opp, CPU_LEVELS[level]),
+        inputs: () => [menuInput()], p2Tag: 'CPU',
+      });
     },
     startVersus: () => {
       // two pads: one each (P1 may also use the keyboard). One pad: it goes to P2.
       const two = GamepadController.connected().length >= 2;
-      startFight(() => (two ? new CombinedController(keyboard, pads[0]) : keyboard), () => pads[two ? 1 : 0]);
+      const d1 = two ? new CombinedController(keyboard, pads[0]) : keyboard, d2 = pads[two ? 1 : 0];
+      showSelect({ p1: () => d1, p2: () => d2, inputs: () => [new MenuInput(d1, keyboard), new MenuInput(d2)], p2Tag: '2P' });
     },
     versusDevices: () => {
       const n = GamepadController.connected().length;
@@ -62,14 +78,26 @@ function showTitle(skipPress: boolean) {
   scenes.switchTo(title);
 }
 
-function startFight(p1: ControllerFactory, p2: ControllerFactory) {
+function showSelect(mode: Mode) {
   title = null;
+  scenes.switchTo(new SelectScene(mode.inputs(), mode.p2Tag, lastPicks, {
+    fight: (fighters, picks) => {
+      lastPicks = picks;
+      lastFighters = fighters;
+      startFight(mode, fighters);
+    },
+    back: () => showTitle(true),
+  }));
+}
+
+function startFight(mode: Mode, fighters: FightSetup['fighters']) {
   const fight: FightScene = new FightScene({
-    fighters, p1, p2,
+    fighters, p1: mode.p1, p2: mode.p2,
     rematchPressed: () => keyboard.wasPressed('Enter') || keyboard.wasPressed('KeyR'),
     onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
       resume: () => scenes.closeOverlay(),
       restart: () => { scenes.closeOverlay(); fight.reset(); },
+      characterSelect: () => showSelect(mode),
       mainMenu: () => showTitle(true),
     })),
   });
