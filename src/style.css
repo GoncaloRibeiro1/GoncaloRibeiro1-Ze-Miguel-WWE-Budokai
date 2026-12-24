@@ -91,6 +91,29 @@ html, body {
 #letterbox::after { bottom: 0; transform: translateY(100%); }
 .cutscene #letterbox::before, .cutscene #letterbox::after { transform: none; }
 .cutscene #controls { visibility: hidden; }
+/* two ki blasts met: the button to press, one per player */
+#clash { position: fixed; top: 24%; left: 0; right: 0; display: none; justify-content: space-between; padding: 0 20vw; pointer-events: none; }
+#clash.show { display: flex; }
+#clash.alone { justify-content: center; top: 14.5%; } /* above the blasts, not over them */
+#clash.scored { top: 27%; }
+#clash-score { position: fixed; top: 14.5%; left: 0; right: 0; display: none; justify-content: center; align-items: center; gap: 14px; pointer-events: none; }
+#clash-score.show { display: flex; animation: clash-in .15s ease-out; }
+#clash-score b { padding: 0 10px; font-size: clamp(28px, 4vw, 52px); font-style: italic; letter-spacing: 2px; color: #ffe14a; text-shadow: 4px 4px 0 #c2410c, -2px -2px 0 #000, 2px -2px 0 #000, 0 0 18px #ff9d0088; }
+#clash-score i { box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%; background: #1b1f33; border: 4px solid #e9eefc; box-shadow: 0 0 0 3px #0c0f1e; }
+#clash-score i.won { background: #ffe14a; box-shadow: 0 0 0 3px #0c0f1e, 0 0 18px 6px #ffe14a; animation: clash-in .15s ease-out; }
+#clash [hidden] { display: none; }
+#clash > div {
+  box-sizing: border-box; min-width: 120px; height: 120px; padding: 0 22px; display: grid; place-items: center;
+  font: 900 68px/1 'Arial Black', Impact, 'DejaVu Sans', sans-serif; border: 6px solid #0c0f1e;
+  animation: clash-in .12s ease-out, clash-pulse .22s .12s ease-in-out infinite alternate;
+}
+#clash .keyboard { color: #0c0f1e; background: linear-gradient(#fff, #d5daea); border-radius: 22px; box-shadow: 0 10px 0 #7f88a8, 0 10px 0 6px #0c0f1e, 0 0 44px 10px #ffe14acc; }
+#clash .keyboard.word { font-size: 38px; min-width: 230px; }
+#clash .pad { background: radial-gradient(circle at 40% 30%, #4a5070, #1b1f33 70%); border-radius: 50%; box-shadow: 0 0 0 5px #e9eefc, 0 0 44px 14px #ffe14acc; }
+#clash .pad.punch { color: #ff8ad0; } #clash .pad.kick { color: #5ff0b0; } #clash .pad.ki { color: #ff6b6b; } #clash .pad.jump { color: #8fb8ff; }
+#clash .locked { filter: grayscale(1) brightness(.5); }
+@keyframes clash-in { from { transform: scale(2.2); opacity: 0; } }
+@keyframes clash-pulse { to { transform: scale(1.1); } }
 #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 #banner {
   position: fixed; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { FEEL } from '../data/config';
 import type { EventBus } from '../core/EventBus';
+import type { SpecialClashModel } from '../model/SpecialClashModel';
+import type { BlastClashModel } from '../model/BlastClashModel';
 import type { HitEvent, MatchEvent } from '../model/events';
 import type { FighterModel } from '../model/FighterModel';
 import { TEX, type EffectsView } from './EffectsView';
@@ -106,12 +108,31 @@ export class ImpactView {
       fx.spark(this.waist(e.fighter), e.fighter.def.aura, 0.6);
     });
     events.on('specialStart', (e) => {
-      // a beat to see it coming: its name on screen, the camera leans in
+      // a beat to see it coming: its name on screen, the camera leans in (the model itself stands still: SPECIAL_CLASH.window)
       const f = e.fighter;
-      this.freeze(0.14);
       fx.shock(this.waist(f), f.def.aura, 1.8);
       camera.shake(0.2); camera.punch(0.6);
       hud.showCallout(f.index, `${f.special.name}!!`);
+    });
+    events.on('specialClash', () => {
+      const at = this.between();
+      fx.spark(at, 0xffffff, 2.4); fx.shock(at, 0xffffff, 2);
+      camera.shake(0.6); camera.punch(0.6);
+      hud.flash(0.5);
+    });
+    events.on('specialRound', (e) => {
+      const { aura } = e.winner.def, last = !!e.clash.winner;
+      this.freeze(0.1);
+      fx.shock(this.waist(e.winner), aura, 1.8);
+      fx.spark(this.waist(e.winner.opponent), aura, last ? 2.4 : 1.6);
+      camera.shake(last ? 0.7 : 0.4);
+      hud.flash(last ? 0.5 : 0.25);
+      if (last) hud.showCallout(e.winner.index, `${e.winner.special.name}!!`);
+    });
+    events.on('specialClashDraw', () => {
+      const at = this.between();
+      fx.spark(at, 0xffffff, 2.4); fx.shock(at, 0xffffff, 2);
+      camera.shake(0.6); hud.flash(0.5);
     });
     events.on('crater', (e) => {
       this.freeze(0.12);
@@ -154,10 +175,71 @@ export class ImpactView {
     });
     events.on('blastHit', (e) => {
       const color = e.blast.owner.def.aura;
-      fx.spark(e.blast.pos, color, 1.8);
-      fx.shock(e.blast.pos, color, 1.2);
+      fx.spark(e.blast.pos, color, 1.8 * e.blast.size);
+      fx.shock(e.blast.pos, color, 1.2 * e.blast.size);
+    });
+    events.on('blastClash', (e) => {
+      const at = this.clashPoint(e.clash);
+      this.freeze(0.12);
+      fx.spark(at, 0xffffff, 2.2); fx.shock(at, 0xffffff, 1.6);
+      camera.shake(0.5); camera.punch(0.6);
+      hud.flash(0.4);
+    });
+    events.on('clashWon', (e) => {
+      const at = this.clashPoint(e.clash);
+      this.freeze(0.12);
+      fx.spark(at, e.winner.def.aura, 2.6); fx.shock(at, e.winner.def.aura, 2.2);
+      camera.shake(0.6);
+      hud.flash(0.4);
+      hud.showCallout(e.winner.index, 'CLASH WIN!!');
+    });
+    events.on('clashDraw', (e) => {
+      const at = this.clashPoint(e.clash);
+      fx.spark(at, 0xffffff, 2.4); fx.shock(at, 0xffffff, 2);
+      camera.shake(0.5);
     });
     events.on('blastFizzle', (e) => fx.spark(e.blast.pos, e.blast.owner.def.aura, 1));
+  }
+
+  /** Every frame while two blasts push against each other: rumble, and sparks thrown off where they meet. */
+  struggle(clash: BlastClashModel, simDt: number) {
+    if (simDt <= 0 || clash.winner) return;
+    const { fx, camera } = this, at = this.clashPoint(clash);
+    camera.trauma = Math.max(camera.trauma, 0.3);
+    camera.punch(0.4);
+    for (let i = 0; i < 2; i++) {
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.4, Math.random() - 0.5).normalize().multiplyScalar(4 + Math.random() * 4);
+      fx.add(TEX.glow, at, clash.blasts[i].owner.def.aura, 0.3, 0.05, 0.35, true, v);
+    }
+    if (Math.random() < 0.25) fx.spark(at, 0xffffff, 0.8);
+  }
+
+  /** Every frame of a special clash: both pour their ki at each other, and it meets nearer whoever is losing. */
+  showdown(clash: SpecialClashModel, simDt: number) {
+    if (simDt <= 0) return;
+    const { fx, camera, hud: { fighters } } = this, at = this.between((clash.wins[0] - clash.wins[1]) * 0.15);
+    camera.trauma = Math.max(camera.trauma, 0.3);
+    for (const f of fighters) {
+      if (clash.winner && f !== clash.winner) continue;
+      const from = this.waist(f); from.y += 0.3;
+      from.addScaledVector(this.camera.fwd, -0.3);
+      const k = Math.random(), jitter = () => (Math.random() - 0.5) * 0.25;
+      const p = from.lerp(at, 0.15 + k * 0.85); p.x += jitter(); p.y += jitter(); p.z += jitter();
+      for (let i = 0; i < 2; i++) fx.add(TEX.glow, p, f.def.aura, 0.55, 0.1, 0.3, true, at.clone().sub(p).multiplyScalar(3));
+    }
+    fx.add(TEX.glow, at, 0xffffff, 0.9, 0.3, 0.12);
+    if (Math.random() < 0.25) fx.spark(at, 0xffffff, 0.8);
+  }
+
+  /** Chest height between the two; `lean` > 0 = nearer P2. */
+  private between(lean = 0) {
+    const [a, b] = this.hud.fighters, p = a.pos.clone().lerp(b.pos, 0.5 + lean);
+    p.y += 1.2;
+    return p.addScaledVector(this.camera.fwd, -0.3);
+  }
+
+  private clashPoint(clash: BlastClashModel) {
+    return clash.blasts[0].pos.clone().lerp(clash.blasts[1].pos, 0.5).addScaledVector(this.camera.fwd, -0.3);
   }
 
   /** New round: back to normal speed. */

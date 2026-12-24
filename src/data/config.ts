@@ -123,3 +123,29 @@ export const KI = {
   blastSpeed: 13,
   blastDamage: 7,
 };
+
+/** A button appears and the first to press it wins (model/ButtonRace.ts): what decides both kinds of clash below. */
+export const BUTTON_RACE = {
+  promptDelay: [0.6, 1.3], // seconds until the button appears: random, so nobody can press by rhythm
+  timeLimit: 2.5,        // nobody presses it in time: a draw
+  lockout: 0.4,          // after a wrong (or early) press, yours don't count for this long
+};
+
+/** BLAST CLASH: two ki blasts meet, and the first to press the button on screen wins (model/BlastClashModel.ts). */
+export const BLAST_CLASH = {
+  touchDist: 0.9,        // metres between the two blasts that count as meeting
+  damageTimes: 2,        // × KI.blastDamage for the loser; it can't be blocked or dodged
+  returnSpeed: 16,       // m/s of the winner's blast
+  // looks: distance between the two while they push, and their size (1 = a normal blast)
+  gap: 0.6,
+  pushSize: 1.5,
+  winSize: 3,
+};
+
+/** SPECIAL CLASH: both players happen to call their special together; best of 3 races, and only the winner's comes out. */
+export const SPECIAL_CLASH = {
+  window: 0.2,           // seconds everything stands still when a special is called: the other's call counts as "together" in here
+  wins: 2,
+  roundPause: 0.7,       // between one race and the next
+  endPause: 0.7,         // from the last one to the winner's special
+};

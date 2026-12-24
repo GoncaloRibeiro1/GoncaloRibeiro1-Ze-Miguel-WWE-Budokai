@@ -5,6 +5,8 @@ import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
 import { resolveStats, type FighterStats } from './FighterStats';
 import type { MatchEvent } from './events';
+import type { BlastClashModel } from './BlastClashModel';
+import type { ButtonRace } from './ButtonRace';
 import type { KiFieldModel } from './KiFieldModel';
 import type { DrunkDef, FieldDef } from '../data/specials';
 import { createSpecial } from './specials';
@@ -20,13 +22,13 @@ import type { SpecialMove } from './specials/SpecialMove';
 
 export type State =
   | 'idle' | 'walk' | 'dash' | 'jump' | 'fly' | 'attack' | 'hitstun' | 'blockstun' | 'launched'
-  | 'pinned' | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'special' | 'vanish' | 'turn' | 'ko' | 'victory';
+  | 'pinned' | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'calling' | 'special' | 'vanish' | 'turn' | 'ko' | 'victory';
 
 /** 'homing': flies at the opponent and stops in reach. 'evade': short burst sideways / away. */
 export type DashKind = 'homing' | 'evade';
 
 /** States in which a flyer stays up (no gravity) while `flying`. */
-const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'special', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
+const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'calling', 'special', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
 
 /** States in which a fresh block press arms a teleport (mid-attack: only once the swing is over, see `committed`). */
 const TELEPORT_STATES = new Set<State>(['idle', 'walk', 'fly', 'block', 'blockstun', 'hitstun', 'attack', 'turn']);
@@ -41,6 +43,8 @@ export interface FighterHost {
   /** Sets the middle of the ring on fire. One at a time: a new one replaces the old. */
   spawnField(owner: FighterModel, def: FieldDef): KiFieldModel;
   readonly field: KiFieldModel | null;
+  readonly clash: BlastClashModel | null;
+  readonly race: ButtonRace | null;
   readonly arena: ArenaRules;
   /** `f` touched the ground outside the platform. */
   ringOut(f: FighterModel): void;
@@ -113,6 +117,10 @@ export class FighterModel {
 
   /** The burning middle of the ring, if there is one (whoever lit it). */
   get field() { return this.host.field; }
+  /** Two ki blasts pushing against each other, if that is going on. */
+  get blastClash() { return this.host.clash; }
+  /** The button race of a clash (blasts or specials), if there is one. */
+  get race() { return this.host.race; }
   get drunk() { return this.drunkT > 0; }
   /** Seconds of it left. */
   get drunkLeft() { return this.drunkT; }
@@ -123,7 +131,7 @@ export class FighterModel {
   get floor() { return this.arena.floorAt(this.pos); }
   get grounded() { return this.pos.y <= this.floor + 0.0001; }
   get canAct() { return this.state === 'idle' || this.state === 'walk' || this.state === 'fly'; }
-  get invulnerable() { return this.cinematic || (this.state === 'special' && !!this.special.untouchable) || ['pinned', 'down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
+  get invulnerable() { return this.cinematic || (this.state === 'special' && !!this.special.untouchable) || ['calling', 'pinned', 'down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
   /** In the cutscene of a special. */
   get cinematic() { return this.state === 'special' && this.special.cinematic; }
   /** Gravity is off: flying, in a state that keeps a flyer up. */
@@ -271,6 +279,8 @@ export class FighterModel {
         this.friction(12, dt);
         if (this.t > KI.blastFireAt && !this.blastFired) { this.blastFired = true; this.host.spawnBlast(this); }
         if (this.t > KI.blastEnd) this.settle();
+        break;
+      case 'calling': // the match stands still: see Match.stepCall
         break;
       case 'special':
         this.friction(12, dt);
@@ -514,15 +524,30 @@ export class FighterModel {
     this.setState('blast');
   }
 
-  /** Hold charge + ki blast. The ki is spent even if it gets interrupted. */
+  /** Hold charge + ki blast: calls the special, and the match starts it after a beat (Match.stepCall).
+   *  The ki is spent even if it gets interrupted or loses a clash. */
   private startSpecial() {
     if (this.awayDir) { this.startTurn('special'); return; }
     this.ki -= this.special.kiCost;
     this.buffer.length = 0;
-    this.setState('special');
+    this.setState('calling');
     this.host.emit({ type: 'specialStart', fighter: this });
+  }
+
+  /** The opponent has just called theirs and everything stands still: only our own call counts. */
+  answerCall(inp: FighterInput) {
+    const free = (this.canAct || this.state === 'charge') && !this.awayDir;
+    if (free && inp.charge && inp.ki && this.ki >= this.special.kiCost) this.startSpecial();
+  }
+
+  /** The special that was called comes out. */
+  beginSpecial() {
+    this.setState('special');
     this.special.start(this, this.host);
   }
+
+  /** …or it doesn't: a clash was lost. */
+  callOff() { this.settle(); }
 
   // ---------------- counters, reversals, teleports, clashes ----------------
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KI, MOVE, RING, TELEPORT } from '../data/config';
 import { ATTACKS, STRING_START, type AttackId } from '../data/attacks';
 import type { CpuLevel } from '../data/cpu';
+import type { ButtonRace } from '../model/ButtonRace';
 import type { FighterModel, State } from '../model/FighterModel';
 import { emptyIntent, type IController, type Intent } from './IController';
 
@@ -57,6 +58,8 @@ export class CpuController implements IController {
   private muddled = false;    // drunk: walking the wrong way right now
   private muddleIn = 0;
   private mashIn = 0.2;       // until its next press in a button-hammering race
+  private race: ButtonRace | null = null; // the clash going on, and when it will find the button
+  private clashIn = 0;
   private openingSeen = false; // this opponent attack was already reported as an opening
 
   // what both fighters looked like at the last read
@@ -77,6 +80,7 @@ export class CpuController implements IController {
   read(dt: number): Intent {
     const { me, opp } = this;
     const it = emptyIntent('world');
+    if (me.race) { this.raceForButton(it, me.race); return it; } // everything else stands still
 
     // no simulation step since the last read (freeze-frame, fast display): don't think ahead,
     // but keep holding what we were holding (block, charge, the stick), or it flickers
@@ -140,6 +144,12 @@ export class CpuController implements IController {
     it.punch = true;
     this.mashIn += between([0.75, 1.25]) / this.level.mash;
     if (this.mashIn < 0) this.mashIn = 0;
+  }
+
+  /** A clash: press the button on screen, as fast as the level says. */
+  private raceForButton(it: Intent, race: ButtonRace) {
+    if (race !== this.race) { this.race = race; this.clashIn = between(this.level.clash); }
+    if (race.prompting && race.t >= race.promptAt + this.clashIn) it.tapped = [race.buttons[this.me.index]];
   }
 
   /** A special is about to hit: a dash to the side at the right moment, if the roll says so. */

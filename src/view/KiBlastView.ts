@@ -9,6 +9,7 @@ export class KiBlastView {
   private core: THREE.Sprite;
   private glow: THREE.Sprite;
   private t = 0;
+  private size = 1; // follows the model's
   private color: number;
 
   constructor(readonly model: KiBlastModel, private scene: THREE.Scene) {
@@ -25,13 +26,14 @@ export class KiBlastView {
   update(simDt: number, fx: EffectsView) {
     const pos = this.model.pos;
     this.t += simDt;
-    const pulse = 1 + Math.sin(this.t * 40) * 0.12;
+    this.size += (this.model.size - this.size) * (1 - Math.exp(-14 * simDt));
+    const pulse = this.size * (1 + Math.sin(this.t * 40) * 0.12);
     this.glow.scale.setScalar(1.3 * pulse); this.core.scale.setScalar(0.5 * pulse);
     this.glow.position.copy(pos); this.core.position.copy(pos);
     this.glow.visible = this.core.visible = true;
     // trail: same density as before (60% chance per simulation step)
     for (let s = Math.round(simDt / STEP); s > 0; s--) {
-      if (Math.random() < 0.6) fx.add(TEX.glow, pos.clone(), this.color, 0.5, 0.1, 0.25);
+      if (Math.random() < 0.6) fx.add(TEX.glow, pos.clone(), this.color, 0.5 * this.size, 0.1, 0.25);
     }
   }
 

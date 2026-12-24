@@ -19,6 +19,7 @@ import { KiBlastView } from '../view/KiBlastView';
 import { EffectsView } from '../view/EffectsView';
 import { HudView } from '../view/HudView';
 import { ImpactView } from '../view/ImpactView';
+import { ClashPromptView } from '../view/ClashPromptView';
 import { AudioView } from '../view/AudioView';
 import { emptyIntent, type IController, type Intent } from '../controller/IController';
 
@@ -59,6 +60,7 @@ export class FightScene implements Scene {
   hud: HudView;
   impact: ImpactView;
   audio: AudioView | null;
+  clashPrompt = new ClashPromptView();
   match: Match;
   views: FighterView[];
   specialViews: SpecialView[];
@@ -76,7 +78,7 @@ export class FightScene implements Scene {
     this.fx = new EffectsView(this.scene);
     this.camera = new FightCamera(innerWidth / innerHeight, setup.arena);
 
-    this.match = new Match(setup.fighters[0], setup.fighters[1], setup.arena, this.events);
+    this.match = new Match(setup.fighters[0], setup.fighters[1], setup.arena, this.events, Math.floor(Math.random() * 2 ** 32));
     this.specialViews = this.match.fighters.map((f) => createSpecialView(f, this.scene));
     this.views = this.match.fighters.map((f, i) => new FighterView(f, this.specialViews[i], this.specialViews[1 - i], this.scene, this.events));
     this.hud = new HudView(this.match.fighters);
@@ -114,6 +116,7 @@ export class FightScene implements Scene {
    *  Textures shared between fights (effects) are uploaded again when next drawn. */
   exit() {
     this.hud.letterbox(false);
+    this.clashPrompt.hide();
     disposeScene(this.scene);
   }
 
@@ -125,7 +128,7 @@ export class FightScene implements Scene {
   // ---------------- input ----------------
   /** Intent → world-space FighterInput. Only camera-space Intents are rotated
    *  (the model never sees the camera); world-space ones (CPU) pass through. */
-  private toWorld(it: Intent): FighterInput {
+  private toWorld(it: Intent, from: IController): FighterInput {
     let moveX = it.x, moveZ = it.y;
     if (it.space === 'camera') {
       const r = this.camera.right, f = this.camera.fwd;
@@ -136,6 +139,7 @@ export class FightScene implements Scene {
       moveX, moveZ,
       punch: it.punch, kick: it.kick, ki: it.ki, jump: it.jump, dash: it.dash,
       block: it.block, charge: it.charge, ascend: it.ascend, descend: it.descend,
+      tapped: it.tapped, onPad: from.device === 'pad',
     };
   }
 
@@ -158,8 +162,8 @@ export class FightScene implements Scene {
       this.setup.onPause(pIn.start ? 0 : 1);
       return; // frozen from this very frame
     }
-    const p1In = withCarried(this.toWorld(match.over ? emptyIntent() : pIn), this.carry[0]);
-    const p2In = withCarried(this.toWorld(cIn), this.carry[1]);
+    const p1In = withCarried(this.toWorld(match.over ? emptyIntent() : pIn, this.p1), this.carry[0]);
+    const p2In = withCarried(this.toWorld(cIn, this.p2), this.carry[1]);
 
     // freeze-frames (hit-stop) and KO slow-mo come from ImpactView
     const sim = this.impact.simTime(dt);
@@ -191,6 +195,9 @@ export class FightScene implements Scene {
     if (shot) this.camera.film(shot);
     this.hud.letterbox(!!shot);
     for (const v of this.views) v.hidden = shot?.hide.includes(v.model) ?? false;
+    if (match.clash) this.impact.struggle(match.clash, simDt);
+    if (match.specialClash) this.impact.showdown(match.specialClash, simDt);
+    this.clashPrompt.update(match.race, match.specialClash?.wins ?? null, [this.p1.device, this.p2.device]);
     this.fx.update(dt * this.impact.effectsScale);
     this.arena.update(dt);
     for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.viewRight);
@@ -206,9 +213,10 @@ export class FightScene implements Scene {
 }
 
 const releasePresses = (i: FighterInput): FighterInput =>
-  ({ ...i, punch: false, kick: false, ki: false, jump: false, dash: false });
+  ({ ...i, punch: false, kick: false, ki: false, jump: false, dash: false, tapped: [] });
 
 /** Add presses carried over from a frozen frame (held buttons are always current). */
 const withCarried = (i: FighterInput, c: FighterInput | null): FighterInput => !c ? i : ({
   ...i, punch: i.punch || c.punch, kick: i.kick || c.kick, ki: i.ki || c.ki, jump: i.jump || c.jump, dash: i.dash || c.dash,
+  tapped: [...i.tapped, ...c.tapped],
 });

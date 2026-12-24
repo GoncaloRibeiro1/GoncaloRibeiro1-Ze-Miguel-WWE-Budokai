@@ -10,6 +10,11 @@
 //  never needs the camera.
 // ============================================================
 
+import type { FightButton } from '../model/FighterInput';
+
+/** What a person holds: the view draws its buttons. */
+export type InputDevice = 'keyboard' | 'pad';
+
 export type IntentSpace = 'camera' | 'world';
 
 export interface Intent {
@@ -20,14 +25,18 @@ export interface Intent {
   punch: boolean; kick: boolean; ki: boolean; jump: boolean; dash: boolean; // pressed this frame
   block: boolean; charge: boolean; ascend: boolean; descend: boolean;         // held
   start: boolean;
+  /** Every button that went down this frame, whatever it does. */
+  tapped: FightButton[];
 }
 
 export const emptyIntent = (space: IntentSpace = 'camera'): Intent => ({
   space, x: 0, y: 0, punch: false, kick: false, ki: false, jump: false, dash: false,
-  block: false, charge: false, ascend: false, descend: false, start: false,
+  block: false, charge: false, ascend: false, descend: false, start: false, tapped: [],
 });
 
 export interface IController {
+  /** The device in the player's hands (left out by the CPU). */
+  readonly device?: InputDevice;
   /** Call once per rendered frame. `dt` = real seconds since the last call. */
   read(dt: number): Intent;
 }

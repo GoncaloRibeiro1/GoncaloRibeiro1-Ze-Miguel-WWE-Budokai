@@ -1,11 +1,20 @@
+import type { FightButton } from '../model/FighterInput';
 import { clampStick, emptyIntent, type IController, type Intent } from './IController';
 
 // PlayStation / Xbox controller → Intent (browser "standard" mapping).
 // `slot`: 0 = the first connected pad, 1 = the second...
 const DEAD_ZONE = 0.2;
+const FLICK = 0.6; // pushing the stick this far from rest counts as pressing that direction
+/** Button number → what it is in a fight. */
+const TAPS: Record<number, FightButton> = {
+  0: 'jump', 1: 'ki', 2: 'punch', 3: 'kick', 4: 'block', 5: 'dash', 6: 'descend', 7: 'charge',
+  10: 'l3', 11: 'r3', 12: 'up', 13: 'down', 14: 'left', 15: 'right',
+};
 
 export class GamepadController implements IController {
+  readonly device = 'pad';
   private prev: boolean[] = [];
+  private stickRested = true; // back in the middle since its last flick
   onAnyButton?: () => void;
 
   constructor(private slot = 0) {}
@@ -38,6 +47,13 @@ export class GamepadController implements IController {
     if (b[4]) it.block = true;      // L1
     if (b[7]) it.charge = true;     // R2
     if (edge(9)) it.start = true;   // Start
+    for (const [i, button] of Object.entries(TAPS)) if (edge(Number(i))) it.tapped.push(button);
+    const push = Math.hypot(ax, ay);
+    if (push < FLICK / 2) this.stickRested = true;
+    else if (push > FLICK && this.stickRested) {
+      this.stickRested = false;
+      it.tapped.push(Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 'right' : 'left') : ay > 0 ? 'down' : 'up');
+    }
     if (b.some((x, i) => x && !this.prev[i])) this.onAnyButton?.(); // newly pressed, not just held
     this.prev = b;
     return clampStick(it);

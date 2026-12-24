@@ -67,6 +67,7 @@ const sfx = {
   reversal: () => { noise(0.3, 600, 1, 0.5, 'bandpass', 4000); tone(300, 1200, 0.2, 0.15, 'sawtooth'); },
   teleport: () => { tone(2200, 300, 0.09, 0.16, 'square'); noise(0.12, 5000, 2, 0.4, 'bandpass', 1200); }, // "zip"
   blast: () => { tone(900, 200, 0.35, 0.25, 'sawtooth'); noise(0.3, 3000, 1, 0.3, 'highpass'); },
+  callSpecial: () => { noise(0.22, 700, 1, 0.45, 'bandpass', 4200); tone(240, 960, 0.2, 0.16, 'sawtooth'); },
   beamCharge: () => { tone(110, 880, 0.6, 0.22, 'sawtooth'); noise(0.6, 400, 2, 0.35, 'bandpass', 3500); },
   piupiu: () => { for (const at of [0, 0.13]) { tone(2300, 3900, 0.07, 0.16, 'sine', at); tone(3900, 2500, 0.05, 0.12, 'sine', at + 0.06); } }, // "piu-piu"
   arenaBlast: () => { noise(1.8, 1400, 0.7, 1, 'lowpass', 90); tone(95, 18, 1.6, 1, 'triangle'); for (const at of [0.15, 0.32, 0.5]) tone(130, 28, 0.4, 0.6, 'triangle', at); },
@@ -88,6 +89,9 @@ const sfx = {
   fieldHum: () => { noise(0.07, 2500 + Math.random() * 3000, 3, 0.1, 'bandpass'); tone(95 + Math.random() * 12, 80, 0.2, 0.05, 'sawtooth'); },
   fieldHit: () => { noise(0.1, 4200, 2, 0.5, 'bandpass', 1500); tone(1100, 180, 0.1, 0.16, 'square'); },
   beamFire: () => { noise(0.9, 1600, 0.7, 0.9, 'lowpass', 300); tone(420, 70, 0.9, 0.35, 'sawtooth'); tone(75, 30, 0.8, 0.8); },
+  clashPrompt: () => { tone(1320, 1320, 0.14, 0.2, 'square'); tone(1980, 1980, 0.14, 0.1, 'square'); },
+  clashMiss: () => tone(170, 110, 0.18, 0.22, 'square'),
+  clashHum: () => { noise(0.09, 1500 + Math.random() * 2500, 2, 0.3, 'bandpass'); tone(110 + Math.random() * 40, 90, 0.12, 0.14, 'sawtooth'); },
   explode: () => { noise(0.5, 800, 0.7, 1); tone(80, 25, 0.5, 0.8); },
   ko: () => { noise(0.8, 600, 0.7, 1); tone(60, 20, 1, 1, 'triangle'); },
   ringOut: () => { noise(0.4, 500, 0.8, 1); tone(75, 25, 0.5, 0.9, 'triangle'); for (const at of [0.12, 0.34]) tone(620, 600, 0.9, 0.2, 'triangle', at); noise(1.6, 1300, 0.5, 0.35, 'bandpass'); }, // thud, two strokes of a gong, the crowd
@@ -132,6 +136,10 @@ export class AudioView {
     events.on('takeoff', () => sfx.takeoff());
     events.on('quickRise', () => sfx.quickRise());
     events.on('swing', () => sfx.whoosh());
+    events.on('specialStart', () => sfx.callSpecial());
+    events.on('specialClash', () => sfx.clash());
+    events.on('specialRound', (e) => (e.clash.winner ? sfx.beamFire() : sfx.hitHeavy()));
+    events.on('specialClashDraw', () => sfx.explode());
     events.on('beamCharge', () => sfx.beamCharge());
     events.on('beamFire', () => sfx.beamFire());
     events.on('piupiu', () => sfx.piupiu());
@@ -153,11 +161,20 @@ export class AudioView {
     events.on('arenaBlast', () => sfx.arenaBlast());
     events.on('blastSpawn', () => sfx.blast());
     events.on('blastHit', () => sfx.explode());
+    events.on('blastClash', () => sfx.clash());
+    events.on('clashPrompt', () => sfx.clashPrompt());
+    events.on('clashMiss', () => sfx.clashMiss());
+    events.on('clashWon', () => sfx.beamFire());
+    events.on('clashDraw', () => sfx.explode());
   }
 
   /** Crackle while a fighter charges ki or the ring burns. simDt = simulation time (pauses in hit-stop). */
   update(simDt: number) {
     this.humTick -= simDt;
+    if (this.fighters[0].race) { // everything else stands still
+      if (this.humTick <= 0) { sfx.clashHum(); this.humTick = 0.07; }
+      return;
+    }
     if (this.fighters[0].field?.burning && this.humTick <= 0) { sfx.fieldHum(); this.humTick = 0.13; }
     this.fighters.forEach((f, i) => {
       if (f.drunk && !f.cinematic && !f.opponent.cinematic) {

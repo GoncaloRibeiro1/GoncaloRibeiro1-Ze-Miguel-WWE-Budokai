@@ -35,6 +35,8 @@ export const TECHNIQUES: Technique[] = [
   { name: 'Block', keys: 'I', pad: 'L1', note: 'hold (no use against specials)' },
   { name: 'Charge ki', keys: 'O', pad: 'R2', note: 'hold' },
   { name: 'Ki blast', keys: 'L', pad: '○', note: 'from any distance', ki: KI.blastCost },
+  { name: 'Blast clash', keys: 'on screen', pad: 'on screen', note: 'when two ki blasts meet: first to press it wins' },
+  { name: 'Special clash', keys: 'on screen', pad: 'on screen', note: 'both call their special at once: best of 3' },
   { name: 'Teleport', keys: 'I', pad: 'L1', note: 'tap just before a hit lands', ki: TELEPORT.ki },
   { name: 'Reversal', keys: 'J / K', pad: '□ / △', note: 'while hit, just before the next one', ki: COMBO.reversalKi },
   { name: 'Cancel', keys: 'Shift / L', pad: 'R1 / ○', note: 'cut a combo short after a hit lands' },

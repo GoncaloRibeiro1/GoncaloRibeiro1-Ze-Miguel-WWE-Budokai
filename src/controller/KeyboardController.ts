@@ -1,3 +1,4 @@
+import type { FightButton } from '../model/FighterInput';
 import { clampStick, emptyIntent, type IController, type Intent } from './IController';
 
 // Keyboard → Intent. WASD / arrows move.
@@ -12,7 +13,13 @@ const HOLD: Record<string, HoldKey> = {
   KeyI: 'block', KeyO: 'charge', Space: 'ascend', KeyC: 'descend',
 };
 
+const TAPS: Record<string, FightButton> = {
+  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyI: 'block', KeyO: 'charge', KeyC: 'descend',
+  KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+};
+
 export class KeyboardController implements IController {
+  readonly device = 'keyboard';
   private down = new Set<string>();
   private pressed = new Set<string>();
   onAnyKey?: () => void;
@@ -41,6 +48,7 @@ export class KeyboardController implements IController {
     it.y = (d.has('KeyW') || d.has('ArrowUp') ? 1 : 0) - (d.has('KeyS') || d.has('ArrowDown') ? 1 : 0);
     for (const [code, key] of Object.entries(PRESS)) if (this.pressed.has(code)) it[key] = true;
     for (const [code, key] of Object.entries(HOLD)) if (d.has(code)) it[key] = true;
+    for (const [code, button] of Object.entries(TAPS)) if (this.pressed.has(code)) it.tapped.push(button);
     this.pressed.clear();
     return clampStick(it);
   }

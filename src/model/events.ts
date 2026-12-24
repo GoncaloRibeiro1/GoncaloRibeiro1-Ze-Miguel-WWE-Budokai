@@ -1,6 +1,8 @@
 import type { Vector3 } from 'three';
 import type { HitKind } from '../data/attacks';
 import type { FighterModel } from './FighterModel';
+import type { BlastClashModel } from './BlastClashModel';
+import type { SpecialClashModel } from './SpecialClashModel';
 import type { KiBlastModel } from './KiBlastModel';
 import type { KiFieldModel } from './KiFieldModel';
 
@@ -29,7 +31,7 @@ export type MatchEvent =
   | { type: 'quickRise'; fighter: FighterModel }                 // got up early by pressing a button while down
   | { type: 'takeoff'; fighter: FighterModel }                  // a flyer left the ground
   | { type: 'swing'; fighter: FighterModel }                     // an attack's active frames start
-  | { type: 'specialStart'; fighter: FighterModel }              // started winding up the special
+  | { type: 'specialStart'; fighter: FighterModel }              // called the special; it starts after a beat (SPECIAL_CLASH.window)
   | { type: 'beamCharge'; fighter: FighterModel }
   | { type: 'beamFire'; fighter: FighterModel }
   | { type: 'piupiu'; fighter: FighterModel }                    // sent a picture from the phone
@@ -53,4 +55,12 @@ export type MatchEvent =
   | { type: 'fieldHit'; fighter: FighterModel }                  // `fighter` is in it and got hurt
   | { type: 'blastSpawn'; blast: KiBlastModel }
   | { type: 'blastHit'; blast: KiBlastModel }
-  | { type: 'blastFizzle'; blast: KiBlastModel };
+  | { type: 'blastFizzle'; blast: KiBlastModel }
+  | { type: 'blastClash'; clash: BlastClashModel }               // two ki blasts met: the fight stands still
+  | { type: 'clashPrompt' }                                      // the button to press is on screen now
+  | { type: 'clashMiss'; fighter: FighterModel }                 // pressed the wrong one
+  | { type: 'clashWon'; clash: BlastClashModel; winner: FighterModel }
+  | { type: 'clashDraw'; clash: BlastClashModel }                // nobody won: both blasts burst
+  | { type: 'specialClash'; clash: SpecialClashModel }           // both called their special together
+  | { type: 'specialRound'; clash: SpecialClashModel; winner: FighterModel } // won a race of it (the last one if clash.winner is set)
+  | { type: 'specialClashDraw' };                                // nobody won a race: both specials are off

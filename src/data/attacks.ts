@@ -1,4 +1,4 @@
-import { KI } from './config';
+import { BLAST_CLASH, KI } from './config';
 
 // ============================================================
 //  Normal attacks: timing, damage, reach, and the STRING table.
@@ -85,3 +85,6 @@ export const BLAST_HIT: AttackDef = {
   id: 'blast', startup: 0, active: 0, recovery: 0, chain: 0, damage: KI.blastDamage, range: 0, lunge: 0,
   hit: 'heavy', kiGain: 0,
 };
+
+/** The big blast that comes out of winning a blast clash. */
+export const CLASH_HIT: AttackDef = { ...BLAST_HIT, id: 'blastClash', damage: KI.blastDamage * BLAST_CLASH.damageTimes, unblockable: true };

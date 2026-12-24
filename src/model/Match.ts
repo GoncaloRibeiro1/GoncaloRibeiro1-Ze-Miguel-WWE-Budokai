@@ -1,15 +1,19 @@
 import * as THREE from 'three';
-import { KI, MOVE } from '../data/config';
-import { BLAST_HIT } from '../data/attacks';
+import { BLAST_CLASH, BUTTON_RACE, KI, MOVE, SPECIAL_CLASH } from '../data/config';
+import { BLAST_HIT, CLASH_HIT } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
-import type { FighterInput } from './FighterInput';
+import { PAD_BUTTONS, SHARED_BUTTONS, type FightButton, type FighterInput } from './FighterInput';
 import type { EventBus } from '../core/EventBus';
 import type { MatchEvent } from './events';
 import { FighterModel, type FighterHost } from './FighterModel';
+import { BlastClashModel } from './BlastClashModel';
+import { ButtonRace } from './ButtonRace';
+import { SpecialClashModel } from './SpecialClashModel';
 import { KiBlastModel } from './KiBlastModel';
 import { KiFieldModel } from './KiFieldModel';
 import type { FieldDef } from '../data/specials';
 import type { ArenaDef } from '../data/arenas';
+import { seededRandom } from './random';
 import { createArenaRules } from './arenas';
 import type { ArenaRules } from './arenas/ArenaRules';
 
@@ -24,19 +28,29 @@ export class Match implements FighterHost {
   readonly p2: FighterModel;
   blasts: KiBlastModel[] = [];
   field: KiFieldModel | null = null;
+  /** Two ki blasts pushing against each other: everything else waits. */
+  clash: BlastClashModel | null = null;
+  /** Both called their special together: everything waits for this one too. */
+  specialClash: SpecialClashModel | null = null;
+  private callT = 0; // seconds since a special was called
   over = false;
   winner: FighterModel | null = null;
   /** Won by throwing the other one out, not by knocking them out. */
   wonByRingOut = false;
   readonly arena: ArenaRules;
+  private readonly random: () => number;
 
-  constructor(def1: CharacterDef, def2: CharacterDef, arena: ArenaDef, readonly events: EventBus<MatchEvent>) {
+  /** `seed`: where the match's luck comes from (the same seed and inputs give the same match). */
+  constructor(def1: CharacterDef, def2: CharacterDef, arena: ArenaDef, readonly events: EventBus<MatchEvent>, seed: number) {
+    this.random = seededRandom(seed);
     this.arena = createArenaRules(arena);
     this.p1 = new FighterModel(def1, 0, this);
     this.p2 = new FighterModel(def2, 1, this);
     this.p1.opponent = this.p2; this.p2.opponent = this.p1;
     this.reset();
   }
+
+  get race() { return this.clash?.race ?? this.specialClash?.race ?? null; }
 
   get fighters() { return [this.p1, this.p2]; }
 
@@ -47,6 +61,8 @@ export class Match implements FighterHost {
     this.p1.reset(-2.2, 0.4);
     this.p2.reset(2.2, -0.4);
     this.blasts = [];
+    this.clash = this.specialClash = null;
+    this.callT = 0;
     this.putOutField();
     this.over = false;
     this.winner = null;
@@ -90,7 +106,125 @@ export class Match implements FighterHost {
     this.field = null;
   }
 
+  /** Do two opposing blasts touch? Not during a cutscene, nor when someone couldn't be hit by the outcome. */
+  private startClash(inputs: readonly [FighterInput, FighterInput]): boolean {
+    if (this.over || this.p1.invulnerable || this.p2.invulnerable) return false;
+    for (const a of this.blasts) {
+      if (a.owner !== this.p1) continue;
+      const b = this.blasts.find((o) => o.owner === this.p2 && o.pos.distanceTo(a.pos) < BLAST_CLASH.touchDist);
+      if (!b) continue;
+      this.clash = new BlastClashModel([a, b], this.newRace(inputs));
+      this.emit({ type: 'blastClash', clash: this.clash });
+      return true;
+    }
+    return false;
+  }
+
+  private newRace(inputs: readonly [FighterInput, FighterInput]) {
+    const [min, max] = BUTTON_RACE.promptDelay;
+    return new ButtonRace(this.pickButtons(inputs), min + this.random() * (max - min));
+  }
+
+  private stepRace(race: ButtonRace, dt: number, inputs: readonly [FighterInput, FighterInput]) {
+    const hidden = !race.prompting;
+    const { result, missed } = race.step(dt, inputs);
+    if (hidden && race.prompting) this.emit({ type: 'clashPrompt' });
+    for (const i of missed) this.emit({ type: 'clashMiss', fighter: this.fighters[i] });
+    return result;
+  }
+
+  /** A special was called: the fight stands still for a beat, then it starts, unless the other one calls theirs in that time.
+   *  Nothing of it has begun before that, whatever kind it is. Returns whether this took up the step. */
+  private stepCall(dt: number, inputs: readonly [FighterInput, FighterInput]): boolean {
+    const caller = this.fighters.find((f) => f.state === 'calling');
+    if (!caller) return false;
+    const other = caller.opponent;
+    if (other.state !== 'calling') other.answerCall(inputs[other.index]);
+    this.callT += dt;
+    if (other.state === 'calling') {
+      this.callT = 0;
+      this.specialClash = new SpecialClashModel(this.newRace(inputs));
+      this.emit({ type: 'specialClash', clash: this.specialClash });
+    } else if (this.callT >= SPECIAL_CLASH.window - 1e-6) {
+      this.callT = 0;
+      caller.beginSpecial();
+    }
+    return true;
+  }
+
+  private stepSpecialClash(clash: SpecialClashModel, dt: number, inputs: readonly [FighterInput, FighterInput]) {
+    if (clash.pause > 0) {
+      clash.pause -= dt;
+      if (clash.pause > 0) return;
+      if (!clash.winner) { clash.race = this.newRace(inputs); return; }
+      this.specialClash = null;
+      clash.winner.opponent.callOff();
+      clash.winner.beginSpecial();
+      return;
+    }
+    const result = this.stepRace(clash.race, dt, inputs);
+    if (result === 'running') return;
+    if (result === 'draw') {
+      this.specialClash = null;
+      for (const f of this.fighters) f.callOff();
+      this.emit({ type: 'specialClashDraw' });
+      return;
+    }
+    const i = clash.race.winner!, winner = this.fighters[i];
+    if (++clash.wins[i] >= SPECIAL_CLASH.wins) clash.winner = winner;
+    clash.pause = clash.winner ? SPECIAL_CLASH.endPause : SPECIAL_CLASH.roundPause;
+    this.emit({ type: 'specialRound', clash, winner });
+  }
+
+  /** The same button for both, unless it's one that somebody hasn't got: they get another. */
+  private pickButtons(inputs: readonly [FighterInput, FighterInput]): [FightButton, FightButton] {
+    const pick = <T>(from: readonly T[]) => from[Math.floor(this.random() * from.length)];
+    const shared = pick(SHARED_BUTTONS);
+    const any = inputs.some((i) => i.onPad) ? pick([...SHARED_BUTTONS, ...PAD_BUTTONS]) : shared;
+    const has = (i: FighterInput) => i.onPad || !(PAD_BUTTONS as readonly FightButton[]).includes(any);
+    return [has(inputs[0]) ? any : shared, has(inputs[1]) ? any : shared];
+  }
+
+  /** The race for the button, then the winner's blast on its way. The fighters stand still for all of it. */
+  private stepClash(clash: BlastClashModel, dt: number, i1: FighterInput, i2: FighterInput) {
+    if (clash.winner) { this.flyBack(clash, clash.winner, dt); return; }
+    if (this.stepRace(clash.race, dt, [i1, i2]) === 'running') return;
+    for (const b of clash.blasts) {
+      if (b.owner === clash.winner) { b.size = BLAST_CLASH.winSize; continue; }
+      b.dead = true;
+      this.emit({ type: 'blastFizzle', blast: b });
+    }
+    this.blasts = this.blasts.filter((b) => !b.dead);
+    if (clash.winner) { this.emit({ type: 'clashWon', clash, winner: clash.winner }); return; }
+    this.clash = null;
+    this.emit({ type: 'clashDraw', clash });
+  }
+
+  private flyBack(clash: BlastClashModel, winner: FighterModel, dt: number) {
+    const blast = clash.blasts[winner.index], loser = winner.opponent;
+    const to = loser.pos.clone().sub(blast.pos); to.y += 1.1;
+    const left = to.length(), stepLen = BLAST_CLASH.returnSpeed * dt;
+    if (left > stepLen + 0.5) { blast.pos.addScaledVector(to, stepLen / left); return; }
+    blast.dead = true;
+    this.blasts = this.blasts.filter((b) => b !== blast);
+    this.clash = null;
+    loser.receive(CLASH_HIT, winner);
+    this.emit({ type: 'blastHit', blast });
+    this.checkKo();
+  }
+
+  private checkKo() {
+    if (this.over || (this.p1.hp > 0 && this.p2.hp > 0)) return;
+    this.over = true;
+    this.putOutField();
+    this.winner = this.p1.hp > 0 ? this.p1 : this.p2;
+  }
+
   step(dt: number, i1: FighterInput, i2: FighterInput) {
+    if (this.clash) { this.stepClash(this.clash, dt, i1, i2); return; }
+    if (this.specialClash) { this.stepSpecialClash(this.specialClash, dt, [i1, i2]); return; }
+    if (this.stepCall(dt, [i1, i2])) return;
+
     // during a special's cutscene the other one can't do anything
     const watching1 = this.p2.cinematic, watching2 = this.p1.cinematic;
     if (watching2) this.p1.special.input?.(i1, i2);
@@ -110,6 +244,7 @@ export class Match implements FighterHost {
     }
 
     // ki blasts
+    if (this.startClash([i1, i2])) return;
     for (const b of this.blasts) {
       const target = b.owner.opponent;
       const aim = target.pos.clone(); aim.y += 1.1;
@@ -132,16 +267,11 @@ export class Match implements FighterHost {
       else if (now === 'out') this.putOutField();
     }
 
-    // KO
-    if (!this.over && (this.p1.hp <= 0 || this.p2.hp <= 0)) {
-      this.over = true;
-      this.putOutField();
-      this.winner = this.p1.hp > 0 ? this.p1 : this.p2;
-    }
+    this.checkKo();
   }
 }
 
 const NOTHING: FighterInput = {
   moveX: 0, moveZ: 0, punch: false, kick: false, ki: false, jump: false, dash: false,
-  block: false, charge: false, ascend: false, descend: false,
+  block: false, charge: false, ascend: false, descend: false, tapped: [], onPad: false,
 };

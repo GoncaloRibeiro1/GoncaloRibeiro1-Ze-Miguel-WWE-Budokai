@@ -29,7 +29,7 @@ const EVADE_LIFT = 0.12;  // evasive dash: a small hop
 const HOVER_BOB = 0.06;   // flying: gentle up/down drift
 
 /** States in which a drunk sways. */
-const UPRIGHT = new Set<State>(['idle', 'walk', 'fly', 'turn', 'attack', 'block', 'charge', 'blast', 'victory']);
+const UPRIGHT = new Set<State>(['idle', 'walk', 'fly', 'turn', 'attack', 'block', 'charge', 'calling', 'blast', 'victory']);
 
 const tmpV = new THREE.Vector3();
 
@@ -96,6 +96,8 @@ export class FighterView {
   private targetPose(): Pose {
     const P = POSES;
     const m = this.model;
+    // two ki blasts pushing against each other: both lean into it
+    if (m.blastClash && (m.canAct || m.state === 'blast')) return P.blastS;
     switch (m.state) {
       case 'vanish': // not drawn
       case 'turn':
@@ -124,6 +126,7 @@ export class FighterView {
       case 'getup': return P.getup;
       case 'charge': return lerpPose(P.charge, P.charge2, (Math.sin(this.clock * 30) + 1) / 2);
       case 'blast': return m.t < 0.16 ? P.blastW : P.blastS;
+      case 'calling': return lerpPose(P.charge, P.charge2, (Math.sin(this.clock * 40) + 1) / 2);
       case 'special': return this.special.pose(this.clock);
       case 'ko': return m.grounded && m.bounced > 0 || (m.grounded && m.t > 0.3) ? P.down : P.launched;
       case 'victory': return P.victory;
@@ -140,7 +143,7 @@ export class FighterView {
     this.flash = Math.max(0, this.flash - simDt * 7);
     if (m.state === 'idle' || m.state === 'walk') this.walkPhase += simDt * Math.hypot(m.vel.x, m.vel.z) * 2.4;
 
-    const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast' || m.state === 'special';
+    const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast' || m.state === 'calling' || m.state === 'special';
     const dashing = m.state === 'dash';
     const homing = dashing && m.dashKind === 'homing';
     const rate = fast || dashing ? 34 : 13;
@@ -177,7 +180,7 @@ export class FighterView {
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = ss;
 
     // aura: placed slightly behind the fighter so the body hides its centre
-    const target = m.state === 'charge' || m.state === 'special' ? (0.85 + Math.sin(this.clock * 25) * 0.15) * ((m.state === 'special' ? this.special.aura?.() : undefined) ?? 1) : homing ? 0.35 : 0;
+    const target = m.state === 'charge' || m.state === 'calling' || m.state === 'special' ? (0.85 + Math.sin(this.clock * 25) * 0.15) * ((m.state === 'special' ? this.special.aura?.() : undefined) ?? 1) : homing ? 0.35 : 0;
     const mat = this.aura.material;
     mat.opacity += (target - mat.opacity) * (1 - Math.exp(-12 * dt));
     const away = tmpV.subVectors(m.pos, cam.position).setY(0).normalize();

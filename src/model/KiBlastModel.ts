@@ -6,6 +6,8 @@ export class KiBlastModel {
   vel = new THREE.Vector3();
   life = 2.2;
   dead = false;
+  /** How big it is drawn; 1 = as fired. Grows in a blast clash. */
+  size = 1;
 
   constructor(readonly owner: FighterModel, public pos: THREE.Vector3, dir: THREE.Vector3, speed: number) {
     this.vel.copy(dir).multiplyScalar(speed);
