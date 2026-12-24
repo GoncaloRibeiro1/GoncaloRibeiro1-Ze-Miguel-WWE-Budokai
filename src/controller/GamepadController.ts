@@ -39,6 +39,7 @@ export class GamepadController implements IController {
     if (b[15]) it.x = 1; if (b[14]) it.x = -1; if (b[12]) it.y = 1; if (b[13]) it.y = -1; // d-pad
     if (edge(2)) it.punch = true;   // □ / X
     if (edge(3)) it.kick = true;    // △ / Y
+    if (b[3]) it.kickHeld = true;
     if (edge(1)) it.ki = true;      // ○ / B
     if (edge(0)) it.jump = true;    // ✕ / A (tap)
     if (b[0]) it.ascend = true;     // ✕ / A (hold: flyers rise)

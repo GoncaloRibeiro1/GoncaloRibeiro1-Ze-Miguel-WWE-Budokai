@@ -25,6 +25,7 @@ export type MatchEvent =
   | { type: 'rope'; fighter: FighterModel; speed: number }       // rebounded off the ropes
   | { type: 'wall'; fighter: FighterModel; speed: number }       // thrown against a wall or a piece of furniture
   | { type: 'ringOut'; fighter: FighterModel }                   // touched the grass outside the platform and lost
+  | { type: 'firstPunch'; fighter: FighterModel; victim: FighterModel } // MatchRules.firstPunch: `fighter` landed it and won
   | { type: 'land'; fighter: FighterModel; hard: boolean }       // landed after being launched / KO'd
   | { type: 'jump'; fighter: FighterModel }
   | { type: 'jumpLand'; fighter: FighterModel }

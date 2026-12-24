@@ -43,6 +43,7 @@ export interface AttackDef {
   rapid?: boolean;     // one of a stream of hits (a beam): pins the victim in place, even in the air, without freeze-frames
   unblockable?: boolean; // goes straight through a guard (every special)
   pins?: boolean;      // holds the victim flat on the mat until released
+  punch?: boolean;     // thrown with the hands (the story's first-punch fight)
   spares?: boolean;    // never knocks out: leaves at least 1 hp
 }
 
@@ -54,7 +55,7 @@ export const STRING_START = { P: 'jab', K: 'kick' } as const satisfies Record<'P
 type Mid = Omit<AttackDef, 'id' | 'damage' | 'next'>;
 const PUNCH: Mid = {
   startup: 0.06, active: 0.06, recovery: 0.18, chain: 0.2,  // recovery was 0.22
-  range: 1.35, lunge: 3, hit: 'light', stun: 0.4, push: 1.2, kiGain: 3,
+  range: 1.35, lunge: 3, hit: 'light', stun: 0.4, push: 1.2, kiGain: 3, punch: true,
 };
 const KICK: Mid = {
   startup: 0.08, active: 0.07, recovery: 0.2, chain: 0.24,  // recovery was 0.24
@@ -76,7 +77,7 @@ export const ATTACKS: Record<AttackId, AttackDef> = {
   breaker:  { id: 'breaker', startup: 0.1, active: 0.08, recovery: 0.26, chain: 0, damage: 7, range: 1.6, lunge: 2.8, hit: 'heavy', kiGain: 6 },
   slam:     { id: 'slam', startup: 0.2, active: 0.1, recovery: 0.34, chain: 0, damage: 14, range: 1.6, lunge: 2.6, hit: 'heavy', kiGain: 8 },
   stagger:  { ...PUNCH, id: 'stagger', damage: 5, stun: 0.3, push: 0.5 }, // stun ≈ our own recovery: pressure, not a free combo
-  upper:    { id: 'upper', startup: 0.1, active: 0.1, recovery: 0.28, chain: 0, damage: 9, range: 1.4, lunge: 3.4, hit: 'launch', kiGain: 8 },
+  upper:    { id: 'upper', startup: 0.1, active: 0.1, recovery: 0.28, chain: 0, damage: 9, range: 1.4, lunge: 3.4, hit: 'launch', kiGain: 8, punch: true },
   highKick: { id: 'highKick', startup: 0.12, active: 0.1, recovery: 0.28, chain: 0, damage: 10, range: 1.7, lunge: 2.6, hit: 'heavy', kiGain: 8 },
 };
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CharacterDef } from '../data/characters';
 import { EventBus } from '../core/EventBus';
 import type { Scene } from '../core/Scene';
-import { Match } from '../model/Match';
+import { Match, type MatchRules } from '../model/Match';
 import type { FighterModel } from '../model/FighterModel';
 import type { KiBlastModel } from '../model/KiBlastModel';
 import type { FighterInput } from '../model/FighterInput';
@@ -12,6 +12,7 @@ import { createArenaView } from '../view/arenas';
 import type { ArenaView } from '../view/arenas/ArenaView';
 import { disposeScene } from '../view/toon';
 import { FightCamera } from '../view/FightCamera';
+import { BystanderView, type Bystander } from '../view/BystanderView';
 import { FighterView } from '../view/FighterView';
 import { createSpecialView } from '../view/specials';
 import type { SpecialView } from '../view/specials/SpecialView';
@@ -33,6 +34,8 @@ import { emptyIntent, type IController, type Intent } from '../controller/IContr
 // ============================================================
 
 const STEP = 1 / 60;
+const SCUFFLE_END = 2.4; // seconds after the punch that ended a scuffle (MatchRules.firstPunch) until the story goes on
+const INTRO_TIME = 1; // seconds the intro text stays up; nobody moves until it's gone
 
 /** Builds the controller for fighter `me`. Gets model objects only, never the camera. */
 export type ControllerFactory = (me: FighterModel, opp: FighterModel) => IController;
@@ -48,6 +51,11 @@ export interface FightSetup {
   silent?: boolean;
   /** A fight that isn't repeated (tournament): called with the winner (0 or 1) instead of starting a rematch. */
   onFinished?: (winner: 0 | 1) => void;
+  rules?: MatchRules;
+  /** Shown big at the start of the fight. */
+  intro?: string;
+  /** People watching: only drawn. */
+  bystanders?: readonly Bystander[];
   /** `player` (0 or 1) pressed Start / Esc during the fight. */
   onPause?: (player: number) => void;
 }
@@ -71,7 +79,9 @@ export class FightScene implements Scene {
   p2: IController;
 
   private acc = 0;
+  private bystanders: BystanderView[];
   private overT = 0;
+  private introT = 0;
   /** Presses made during a frame with no simulation step (freeze-frame), per player. */
   private carry: [FighterInput | null, FighterInput | null] = [null, null];
 
@@ -80,9 +90,10 @@ export class FightScene implements Scene {
     this.fx = new EffectsView(this.scene);
     this.camera = new FightCamera(innerWidth / innerHeight, setup.arena);
 
-    this.match = new Match(setup.fighters[0], setup.fighters[1], setup.arena, this.events, Math.floor(Math.random() * 2 ** 32));
+    this.match = new Match(setup.fighters[0], setup.fighters[1], setup.arena, this.events, Math.floor(Math.random() * 2 ** 32), setup.rules);
     this.specialViews = this.match.fighters.map((f) => createSpecialView(f, this.scene));
     this.views = this.match.fighters.map((f, i) => new FighterView(f, this.specialViews[i], this.specialViews[1 - i], this.scene, this.events));
+    this.bystanders = (setup.bystanders ?? []).map((b) => new BystanderView(b, this.scene, this.match.arena));
     this.hud = new HudView(this.match.fighters);
     this.showdown = new ShowdownView(this.match.fighters);
     this.impact = new ImpactView(this.events, this.fx, this.camera, this.hud);
@@ -108,6 +119,8 @@ export class FightScene implements Scene {
     this.carry = [null, null];
     this.impact.reset();
     this.hud.hideBanner();
+    this.introT = this.setup.intro ? INTRO_TIME : 0;
+    if (this.setup.intro) this.hud.showIntro(this.setup.intro);
     this.camera.snap(this.match.p1.pos, this.match.p2.pos);
   }
 
@@ -156,25 +169,30 @@ export class FightScene implements Scene {
     const p2Raw = this.p2.read(dt);
     // the CPU thinks in world space, and mustn't ask for a rematch
     const again = [pIn, p2Raw].some((it) => it.space === 'camera' && (it.start || it.punch));
-    if (match.over && this.overT > 2 && (again || rematchKey)) {
+    if (match.over && !this.setup.rules?.firstPunch && this.overT > 2 && (again || rematchKey)) {
       if (this.setup.onFinished) { this.setup.onFinished(match.winner === match.p2 ? 1 : 0); return; }
       this.reset();
       return; // this press is used up: it mustn't also pause (or punch in) the new fight
     }
+    const scuffle = this.setup.rules?.firstPunch;
+    if (scuffle && this.overT > SCUFFLE_END && this.setup.onFinished) { this.setup.onFinished(match.winner === match.p2 ? 1 : 0); return; }
+    const waiting = this.introT > 0;
     const cIn = !match.over ? p2Raw : emptyIntent();
     if (!match.over && (pIn.start || cIn.start) && this.setup.onPause) {
       this.setup.onPause(pIn.start ? 0 : 1);
       return; // frozen from this very frame
     }
-    const p1In = withCarried(this.toWorld(match.over ? emptyIntent() : pIn, this.p1), this.carry[0]);
-    const p2In = withCarried(this.toWorld(cIn, this.p2), this.carry[1]);
+    const p1In = withCarried(this.toWorld(match.over || waiting ? emptyIntent() : pIn, this.p1), this.carry[0]);
+    const p2In = withCarried(this.toWorld(waiting ? emptyIntent() : cIn, this.p2), this.carry[1]);
+
+    if (waiting && (this.introT -= dt) <= 0) this.hud.hideBanner();
 
     // freeze-frames (hit-stop) and KO slow-mo come from ImpactView
     const sim = this.impact.simTime(dt);
     if (match.over) {
       this.overT += dt;
-      if (this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
-        this.hud.showWinner(match.winner.def.name, match.wonByRingOut, this.setup.onFinished ? 'to continue' : 'for a rematch');
+      if (!scuffle && this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
+        this.hud.showWinner(match.winner.def.name, match.wonByRingOut ? 'RING OUT!' : 'K.O.!', this.setup.onFinished ? 'to continue' : 'for a rematch');
         match.celebrate();
       }
     }
@@ -205,6 +223,7 @@ export class FightScene implements Scene {
     this.fx.update(dt * this.impact.effectsScale);
     this.arena.update(dt, this.camera.cam.position, [match.p1.pos, match.p2.pos], shot?.look);
     for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.viewRight);
+    for (const b of this.bystanders) b.update(simDt, this.camera.cam, this.camera.viewRight, this.camera.mid);
     for (const v of this.specialViews) v.update(dt, simDt, this.camera.cam, this.fx);
     for (const v of this.blastViews.values()) v.update(simDt, this.fx);
     this.audio?.update(simDt);

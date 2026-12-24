@@ -12,6 +12,7 @@ const VIEWS: Record<ArenaId, new (scene: THREE.Scene, events: EventBus<MatchEven
   ring: RingArenaView,
   tournament: TournamentArenaView,
   house: HouseArenaView,
+  basement: HouseArenaView,
 };
 
 /** Builds the arena in `scene`, with its lights, sky and fog. */

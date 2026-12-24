@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { RING } from '../../data/config';
 import type { ArenaDef } from '../../data/arenas';
-import { DOOR_HEIGHT, groundAt, levelAt, WALL_THICKNESS, type DoorDef, type FloorDef, type FloorPlan, type FurnitureDef, type WallDef } from '../../data/floorPlan';
+import { DOOR_HEIGHT, groundAt, levelAt, WALL_THICKNESS, type DoorDef, type FloorDef, type FloorPlan, type FurnitureDef, type FurnitureKind, type WallDef } from '../../data/floorPlan';
 import type { EventBus } from '../../core/EventBus';
 import type { MatchEvent } from '../../model/events';
 import { toon } from '../toon';
 import type { ArenaView } from './ArenaView';
 import { CraterMarks } from './CraterMarks';
 import { FadingPiece } from './FadingPiece';
-import { darkPlanks, gardenTexture, marbleTexture, MARBLE_SIZE, oakPlanks, paintingTexture, PLANKS_SIZE, softShadowTexture } from './houseArt';
+import { darkPlanks, gardenTexture, marbleTexture, MARBLE_SIZE, oakPlanks, paintingTexture, PLANKS_SIZE, softShadowTexture, tileTexture, TILE_SIZE } from './houseArt';
 import { DARK_WOOD, drawFurniture, PLASTER } from './houseFurniture';
 
 // ============================================================
-//  Inside a building, built from its floor plan (data/house.ts).
+//  Inside a building, built from its floor plan (data/house.ts, data/basement.ts).
 //  Whatever stands between the camera and the fighters fades out,
 //  so the camera can go round them in the smallest room. Ceilings
 //  only show from below.
@@ -31,6 +31,7 @@ export class HouseArenaView implements ArenaView {
   private marks: CraterMarks;
   private pieces: FadingPiece[] = [];
   private plan: FloorPlan;
+  private furniture = new Map<FurnitureKind, FadingPiece[]>();
   private garden = gardenTexture();
   private shadow = new THREE.MeshBasicMaterial({ map: softShadowTexture(), transparent: true, opacity: 0.45, depthWrite: false });
   private targets: THREE.Vector3[] = [];
@@ -56,6 +57,10 @@ export class HouseArenaView implements ArenaView {
   }
 
   reset() { this.marks.reset(); }
+
+  take(kind: FurnitureKind) {
+    for (const p of this.furniture.get(kind) ?? []) this.group.remove(p.group);
+  }
 
   update(dt: number, eye: THREE.Vector3, subjects: readonly THREE.Vector3[], focus?: THREE.Vector3) {
     // head, chest and feet of each, and a bit to both sides
@@ -89,7 +94,7 @@ export class HouseArenaView implements ArenaView {
   }
 
   private floors() {
-    const dark = toon(0xffffff, { map: darkPlanks() }), oak = toon(0xffffff, { map: oakPlanks() }), marble = toon(0xffffff, { map: marbleTexture() });
+    const dark = toon(0xffffff, { map: darkPlanks() }), oak = toon(0xffffff, { map: oakPlanks() }), marble = toon(0xffffff, { map: marbleTexture() }), tile = toon(0xffffff, { map: tileTexture() });
     const edge = toon(DARK_WOOD);
     const flat = (f: FloorDef, y: number, m: THREE.Material, size: number) => {
       const g = new THREE.BufferGeometry(), { x0, x1, z0, z1 } = f;
@@ -107,15 +112,18 @@ export class HouseArenaView implements ArenaView {
       const { x0, x1, z0, z1, level } = f;
       switch (f.kind) {
         case 'marble': flat(f, level, marble, MARBLE_SIZE); break;
+        case 'tile': flat(f, level, tile, TILE_SIZE); break;
         case 'wood': flat(f, level, oak, PLANKS_SIZE); break;
         case 'darkWood':
           flat(f, level + (level > 0 ? 0.001 : 0), dark, PLANKS_SIZE);
           if (level > 0) box(x0, x1, 0, level, z0, z1);
           break;
         case 'stairs': for (let i = 0; i < STAIRS; i++) {
-          const w = (x1 - x0) / STAIRS, x = x0 + w * i;
-          box(x, x + w, 0, levelAt(f, x + w / 2, z0) - 0.03, z0, z1);
-          box(x - 0.03, x + w, levelAt(f, x + w / 2, z0) - 0.03, levelAt(f, x + w / 2, z0), z0, z1);
+          // each tread sticks out a bit on its lower side
+          const alongX = f.rise!.axis === 'x', up = f.rise!.to > level, from = alongX ? x0 : z0, w = ((alongX ? x1 : z1) - from) / STAIRS, a = from + w * i;
+          const y = alongX ? levelAt(f, a + w / 2, z0) : levelAt(f, x0, a + w / 2), low = a - (up ? 0.03 : 0), high = a + w + (up ? 0 : 0.03);
+          if (alongX) { box(a, a + w, 0, y - 0.03, z0, z1); box(low, high, y - 0.03, y, z0, z1); }
+          else { box(x0, x1, 0, y - 0.03, a, a + w); box(x0, x1, y - 0.03, y, low, high); }
         } break;
         case 'step': { // one step half way, and the edge of the floor above it
           const to = f.rise!.to;
@@ -231,6 +239,7 @@ export class HouseArenaView implements ArenaView {
   private furnish(f: FurnitureDef) {
     const p = new FadingPiece(f.kind === 'stairwell' ? 0 : FURNITURE_LEFT), y = groundAt(this.plan, f.x, f.z) ?? 0;
     drawFurniture(p, f);
+    this.furniture.set(f.kind, [...(this.furniture.get(f.kind) ?? []), p]);
     p.group.position.set(f.x, f.kind === 'stairwell' || f.kind === 'railing' ? 0 : y, f.z);
     this.group.add(p.group);
     if (f.kind !== 'rug' && f.kind !== 'doormat') this.pieces.push(p);

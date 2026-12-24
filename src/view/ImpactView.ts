@@ -97,6 +97,14 @@ export class ImpactView {
       hud.flash(0.6);
       this.timeScale = FEEL.koSlowMo; this.slowMoT = FEEL.koSlowMoTime;
     });
+    events.on('firstPunch', (e) => {
+      // that one punch was the whole fight: as big as a KO
+      this.hitStop = 0.25;
+      fx.shock(this.hitPoint(e.fighter, e.victim), 0xffe14a, 1.8);
+      camera.shake(0.8); camera.punch(0.9);
+      hud.flash(0.6);
+      this.timeScale = FEEL.koSlowMo; this.slowMoT = FEEL.koSlowMoTime;
+    });
     events.on('land', (e) => {
       fx.dust(e.fighter.pos, e.hard ? 10 : 6, e.hard ? 1.3 : 0.9);
       if (e.hard) camera.shake(0.35);

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="790" viewBox="18 0 164 214" stroke-linejoin="round" stroke-linecap="round">
+  <!-- neck -->
+  <path d="M68 136L64 218L136 218L132 136Z" fill="#b57a5b" stroke="#0b0b12" stroke-width="5" />
+  <!-- ears -->
+  <path d="M46 98C32 88 23 98 27 114C29 128 34 138 48 136ZM154 98C168 88 177 98 173 114C171 128 166 138 152 136Z" fill="#dd9474" stroke="#0b0b12" stroke-width="4.5" />
+  <!-- hair -->
+  <path d="M100 4C62 4 36 28 35 64C34 84 38 104 46 122C52 138 58 150 66 160L74 154L82 164L92 157L101 166L110 157L119 164L126 154L134 160C142 150 148 138 154 122C162 104 166 84 165 64C164 28 138 4 100 4Z" fill="#1c181c" stroke="#0b0b12" stroke-width="5" />
+  <path d="M104 40C96 34 86 38 86 47C86 57 98 62 108 56M112 36C98 22 76 26 70 42M66 52C58 66 56 82 58 98M80 66C74 84 74 102 78 120M100 70C98 92 98 112 100 134M118 64C124 84 126 102 122 122M132 48C142 64 146 82 143 100M122 28C134 32 142 40 147 50" fill="none" stroke="#544b57" stroke-width="2.4" />
+  <!-- shirt collar -->
+  <path d="M50 220C54 200 76 190 100 190C124 190 146 200 150 220Z" fill="#fff" stroke="#0b0b12" stroke-width="4.5" />
+</svg>

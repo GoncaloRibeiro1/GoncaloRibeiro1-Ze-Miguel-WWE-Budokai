@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import type { FurnitureDef, FurnitureKind } from '../../data/floorPlan';
+import { toon } from '../toon';
+import { snookerLegs, type FurnitureDef, type FurnitureKind } from '../../data/floorPlan';
 import type { FadingPiece } from './FadingPiece';
 import { booksTexture, chessTexture, darkStairsTexture, rugTexture, worktopTexture } from './houseArt';
 
 // ============================================================
 //  How each piece of furniture is drawn. All of them stand at
 //  (0, 0, 0) with their front towards +z; W = their width, D =
-//  their depth, H = height (data/house.ts). A new kind: a function here.
+//  their depth, H = height (data/house.ts, data/basement.ts). A new kind: a function here.
 // ============================================================
 
 type Draw = (p: FadingPiece, W: number, D: number, H: number) => void;
@@ -213,8 +214,96 @@ const stairwell: Draw = (p, W, D, H) => {
   p.add(new THREE.PlaneGeometry(W - 0.2, 2.3), p.mat(0xffffff, darkStairsTexture(), true), 0, 1 + 1.15, D / 2 + 0.005);
 };
 
+const sideTable: Draw = (p, W, D, H) => table(p, W, D, H, 0.05);
+
+const glassTable: Draw = (p, W, D, H) => {
+  for (const x of [-1, 1]) for (const z of [-1, 1]) p.block(0.03, H - 0.02, 0.03, STEEL, x * (W / 2 - 0.04), 0, z * (D / 2 - 0.04));
+  p.add(new THREE.BoxGeometry(W, 0.02, D), p.glass(0x9fd0cf, 0.45), 0, H - 0.01, 0);
+};
+
+const snookerTable: Draw = (p, W, D, H) => {
+  const rail = 0.13, cloth = H - 0.03;
+  p.block(W - 0.1, 0.2, D - 0.1, DARKER, 0, H - 0.27, 0);
+  p.block(W - rail, 0.06, D - rail, 0x1f7a46, 0, cloth - 0.06, 0);
+  for (const s of [-1, 1]) { // wooden rails, with the cushions inside them
+    p.block(rail, 0.1, D, DARK_WOOD, s * (W - rail) / 2, H - 0.08, 0);
+    p.block(W - rail * 2, 0.1, rail, DARK_WOOD, 0, H - 0.08, s * (D - rail) / 2);
+    p.block(0.05, 0.04, D - rail * 2, 0x18653a, s * (W / 2 - rail - 0.025), cloth, 0);
+    p.block(W - rail * 2, 0.04, 0.05, 0x18653a, 0, cloth, s * (D / 2 - rail - 0.025));
+    for (const k of [-1, 0, 1]) {
+      const x = s * (W / 2 - (k ? 0.15 : 0.12)), z = k * (D / 2 - 0.15);
+      p.add(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 20), p.mat(BRASS), x, H + 0.018, z);
+      p.add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 20), p.mat(0x08080a), x, H + 0.022, z);
+    }
+  }
+  const legs = toon(DARK_WOOD); // not one of the piece's own: they stay when the table fades, because the ball of Futebol de Cave hits them
+  for (const { x, z } of snookerLegs(W, D)) p.add(new THREE.CylinderGeometry(0.075, 0.05, H - 0.2, 12), legs, x, (H - 0.2) / 2, z);
+  const R = 0.032, ball = new THREE.SphereGeometry(R, 14, 10), put = (color: number, x: number, z: number) => p.add(ball, p.mat(color), x, cloth + R, z);
+  p.block(W - rail * 2 - 0.1, 0.002, 0.012, 0xd9e8dc, 0, cloth, -D * 0.27); // the baulk line and its three colours
+  put(0xe2c22c, 0.22, -D * 0.27); put(0x7a4523, 0, -D * 0.27); put(0x1f7d3c, -0.22, -D * 0.27);
+  put(0x2451b5, 0, 0); put(0xe58aa6, 0, D * 0.22); put(0x141416, 0, D * 0.4); put(0xf8f4e8, 0.1, -D * 0.33);
+  for (let row = 0; row < 5; row++) for (let i = 0; i <= row; i++) put(0xb3191f, (i - row / 2) * R * 2.05, D * 0.22 + R * 2.1 + row * R * 1.8);
+  p.add(new THREE.CylinderGeometry(0.006, 0.014, 1.4, 8).rotateX(Math.PI / 2 - 0.02), p.mat(0xc99a5c), 0.5, cloth + 0.05, -D * 0.12).rotation.y = 0.12;
+};
+
+/** Matraquilhos: goals on the left and right, rods from front to back. */
+const tableFootball: Draw = (p, W, D, H) => {
+  const side = 0.05, pitch = H - 0.16, rods = H - 0.05;
+  p.block(W - 0.02, 0.2, D - 0.02, DARK_WOOD, 0, pitch - 0.2, 0);
+  p.block(W - side * 2, 0.01, D - side * 2, 0x2f8a4a, 0, pitch, 0);
+  for (const s of [-1, 1]) {
+    p.block(W, 0.2, side, LIGHTER, 0, H - 0.2, s * (D - side) / 2);
+    p.block(side, 0.2, D, LIGHTER, s * (W - side) / 2, H - 0.2, 0);
+    p.block(0.01, 0.1, 0.24, 0x0c0c0e, s * (W / 2 - side - 0.004), pitch + 0.01, 0); // goal
+    p.block(0.012, 0.002, D - side * 2, 0xf2f2ee, s * W * 0.28, pitch + 0.01, 0);
+    for (const z of [-1, 1]) p.block(0.09, H - 0.3, 0.09, DARKER, s * (W / 2 - 0.07), 0, z * (D / 2 - 0.07));
+  }
+  p.block(0.012, 0.002, D - side * 2, 0xf2f2ee, 0, pitch + 0.01, 0);
+  p.add(new THREE.SphereGeometry(0.018, 10, 8), p.mat(WHITE), 0.03, pitch + 0.028, 0.06);
+  const body = new THREE.BoxGeometry(0.03, 0.075, 0.036), legs = new THREE.BoxGeometry(0.02, 0.05, 0.028), head = new THREE.SphereGeometry(0.017, 8, 6);
+  [1, 2, 3, 5, 5, 3, 2, 1].forEach((men, i) => {
+    const team = [0, 0, 1, 0, 1, 0, 1, 1][i], x = ((i - 3.5) / 8) * (W - side * 2), out = team ? 1 : -1; // each team holds its rods on its own side
+    p.add(lying(0.008, D + 0.24, 8).rotateX(Math.PI / 2), p.mat(STEEL), x, rods, out * 0.08);
+    p.add(lying(0.018, 0.12, 10).rotateX(Math.PI / 2), p.mat(0x17171a), x, rods, out * (D / 2 + 0.2));
+    for (let k = 0; k < men; k++) {
+      const z = (k - (men - 1) / 2) * ((D - 0.2) / Math.max(men, 3));
+      p.add(body, p.mat(team ? 0x2450a8 : 0xc22a2a), x, rods - 0.005, z); p.add(legs, p.mat(WHITE), x, rods - 0.065, z); p.add(head, p.mat(0xe3b48c), x, rods + 0.047, z);
+    }
+  });
+};
+
+/** The TV from upstairs, with a PS2 standing next to it and its two controllers. */
+const tvPs2: Draw = (p, W, D, H) => {
+  tv(p, W, D, H);
+  const x = W / 2 - 0.14, black = 0x15161b;
+  p.block(0.13, 0.02, 0.2, 0x2a4fb0, x, H, -0.05); // its blue stand
+  p.block(0.08, 0.3, 0.2, black, x, H + 0.02, -0.05);
+  for (const k of [-0.018, 0.004, 0.026]) p.block(0.004, 0.28, 0.004, 0x3a3d47, x + k, H + 0.03, 0.05);
+  p.block(0.012, 0.05, 0.004, 0x4f86ff, x - 0.028, H + 0.24, 0.051);
+  for (const px of [x - 0.14, x - 0.36]) {
+    p.block(0.1, 0.025, 0.05, black, px, H, 0.15);
+    for (const s of [-1, 1]) {
+      p.add(new THREE.SphereGeometry(0.026, 10, 8), p.mat(black), px + s * 0.05, H + 0.018, 0.155);
+      p.add(new THREE.CylinderGeometry(0.011, 0.011, 0.02, 10), p.mat(0x33353e), px + s * 0.022, H + 0.032, 0.17);
+    }
+  }
+};
+
+/** A wooden roller hockey stick on two hooks, its curved end to the right. */
+const hockeyStick: Draw = (p, W) => {
+  const y = 1.75, r = 0.13, bend = W / 2 - r;
+  p.block(W - r, 0.04, 0.024, 0xc8975a, -r / 2, y - 0.02, 0.05);
+  p.block(W * 0.24, 0.048, 0.032, 0x1c1c20, -W * 0.38, y - 0.024, 0.05); // grip
+  const hook = new THREE.Shape(); // bends down and back a little
+  hook.absarc(0, 0, r + 0.02, Math.PI / 2, -Math.PI / 3, true); hook.absarc(0, 0, r - 0.045, -Math.PI / 3, Math.PI / 2, false);
+  p.add(new THREE.ExtrudeGeometry(hook, { depth: 0.03, bevelEnabled: false, curveSegments: 20 }), p.mat(0xb9864a), bend, y - r, 0.035);
+  p.block(0.06, 0.044, 0.028, 0xb3191f, W * 0.2, y - 0.022, 0.05);
+  for (const x of [-W * 0.18, W * 0.27]) p.block(0.025, 0.05, 0.09, BRASS, x, y - 0.06, 0.03);
+};
+
 const DRAW: Record<FurnitureKind, Draw> = {
   sofa, chessTable, dresser, diningTable, chair, shelf, tv, rifle, rug, counter, sinkCounter, hobCounter, toilet, basin, railing, stairwell, doormat, lamp,
+  snookerTable, tableFootball, tvPs2, hockeyStick, glassTable, sideTable,
 };
 
 const TURN = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 };

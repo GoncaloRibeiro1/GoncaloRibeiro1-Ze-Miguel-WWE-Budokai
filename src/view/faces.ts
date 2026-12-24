@@ -12,7 +12,7 @@ const images = new Map<string, HTMLImageElement | HTMLCanvasElement>();
 /** Resolves when every picture has loaded or failed; never rejects. */
 export async function preloadFaces() {
   const looks = ROSTER.flatMap((c) => [c.look, ...(c.versions ?? []).map((v) => v.look)]);
-  const files = new Set(looks.flatMap((l) => [l?.face?.side, l?.face?.front, l?.face?.asleep]).filter((f) => f !== undefined));
+  const files = new Set(looks.flatMap((l) => [l?.face?.side, l?.face?.front, l?.face?.asleep, l?.face?.back]).filter((f) => f !== undefined));
   await Promise.all([...files].map(async (file) => {
     const img = new Image();
     img.src = `${import.meta.env.BASE_URL}faces/${file}`;

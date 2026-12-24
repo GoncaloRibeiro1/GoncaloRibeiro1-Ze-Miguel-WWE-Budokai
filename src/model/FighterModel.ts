@@ -688,6 +688,16 @@ export class FighterModel {
     this.host.emit({ type: 'hit', attacker: this.opponent, victim: this, kind: 'ko', combo: 1, comboDamage: damage, counter: false, rapid: false });
   }
 
+  /** Sent flying by `from`, whatever kind of hit it was (a first punch that decides the fight). */
+  knockDown(from: FighterModel) {
+    const out = this.pos.clone().sub(from.pos).setY(0);
+    if (out.lengthSq() < 1e-6) out.set(1, 0, 0);
+    out.normalize();
+    this.vel.set(out.x * 5, 6, out.z * 5);
+    this.bounced = 0;
+    this.setState('launched');
+  }
+
   /** Called by the attacker (or a ki blast, or a special) when a hit connects. */
   receive(a: AttackDef, from: FighterModel): 'miss' | 'block' | 'hit' | 'reversed' | 'dodged' {
     if (this.invulnerable) return 'miss';

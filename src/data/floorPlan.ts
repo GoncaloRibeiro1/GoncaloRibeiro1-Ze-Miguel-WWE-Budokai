@@ -8,7 +8,7 @@
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 
-export type FloorKind = 'darkWood' | 'wood' | 'marble' | 'stairs' | 'step';
+export type FloorKind = 'darkWood' | 'wood' | 'marble' | 'tile' | 'stairs' | 'step';
 
 /** A piece of floor. `rise`: it climbs along that axis, from `level` at the low end of the axis to `to` at the high end. */
 export interface FloorDef extends Rect {
@@ -38,7 +38,8 @@ export type Facing = 'n' | 's' | 'e' | 'w';
 
 export type FurnitureKind =
   | 'sofa' | 'chessTable' | 'dresser' | 'diningTable' | 'chair' | 'shelf' | 'tv' | 'rifle' | 'rug'
-  | 'counter' | 'sinkCounter' | 'hobCounter' | 'toilet' | 'basin' | 'railing' | 'stairwell' | 'doormat' | 'lamp';
+  | 'counter' | 'sinkCounter' | 'hobCounter' | 'toilet' | 'basin' | 'railing' | 'stairwell' | 'doormat' | 'lamp'
+  | 'snookerTable' | 'tableFootball' | 'tvPs2' | 'hockeyStick' | 'glassTable' | 'sideTable';
 
 export interface FurnitureDef {
   kind: FurnitureKind;
@@ -49,6 +50,9 @@ export interface FurnitureDef {
   /** Hanging or lying flat: drawn, but nobody bumps into it. */
   ghost?: boolean;
 }
+
+/** The legs of the snooker table (their middles, seen from the middle of a table of w × d): what a ball under it bumps into. */
+export const snookerLegs = (w: number, d: number) => [-1, 1].flatMap((s) => [-1, 0, 1].map((k) => ({ x: s * (w / 2 - 0.16), z: k * (d / 2 - 0.2) })));
 
 /** A ceiling, at `y0` on its x0 side and `y1` on its x1 side. */
 export interface CeilingDef extends Rect { y0: number; y1: number }

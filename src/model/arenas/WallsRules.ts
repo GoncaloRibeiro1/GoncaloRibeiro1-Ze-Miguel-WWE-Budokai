@@ -1,9 +1,10 @@
 import type { Vector3 } from 'three';
 import { RING } from '../../data/config';
 import type { ArenaDef } from '../../data/arenas';
-import { groundAt, WALL_THICKNESS, within, type FloorPlan, type Rect } from '../../data/floorPlan';
+import { groundAt, within, type FloorPlan } from '../../data/floorPlan';
 import type { FighterHost, FighterModel } from '../FighterModel';
 import type { ArenaRules } from './ArenaRules';
+import { solidsOf, wayOut, type Solid } from './solids';
 
 const BODY = 0.3;        // half a body's width
 const HEAD = 1.8;        // a body's height, for the ceiling
@@ -14,9 +15,6 @@ const STEP = 0.4;        // on foot, a drop up to this is walked down, not falle
 const THROWN_AT = 4;     // m/s into a wall that count as being thrown at it
 const BOUNCE = 0.35;     // …and what is left of that speed on the way back
 const SEARCH = 8;        // metres: how far it looks for a free spot
-
-/** Something you can't walk through. `top`: its height in the world. */
-interface Solid extends Rect { top: number }
 
 /**
  * Inside a building (data/floorPlan.ts): walls and furniture stop fighters, blasts and beams. You can jump onto
@@ -29,7 +27,7 @@ export class WallsRules implements ArenaRules {
   constructor(readonly def: ArenaDef) {
     if (!def.plan) throw new Error(`Arena "${def.id}" has walls but no plan`);
     this.plan = def.plan;
-    this.solids = [...wallSolids(def.plan), ...furnitureSolids(def.plan)];
+    this.solids = solidsOf(def.plan);
   }
 
   floorAt(pos: Vector3) {
@@ -58,15 +56,9 @@ export class WallsRules implements ArenaRules {
   /** Out of a solid they overlap, the shortest way. */
   private pushOut(f: FighterModel, s: Solid, host: FighterHost): boolean {
     const { pos, vel } = f;
-    let nx = pos.x - Math.min(s.x1, Math.max(s.x0, pos.x)), nz = pos.z - Math.min(s.z1, Math.max(s.z0, pos.z)), by: number;
-    const d = Math.hypot(nx, nz);
-    if (d >= BODY - 1e-6) return false;
-    if (d > 1e-6) { nx /= d; nz /= d; by = BODY - d; } else {
-      // right inside it: through the nearest side
-      const sides = [[pos.x - s.x0, -1, 0], [s.x1 - pos.x, 1, 0], [pos.z - s.z0, 0, -1], [s.z1 - pos.z, 0, 1]];
-      const [depth, x, z] = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
-      nx = x; nz = z; by = depth + BODY;
-    }
+    const out = wayOut(s, pos.x, pos.z, BODY);
+    if (!out) return false;
+    const { nx, nz, by } = out;
     pos.x += nx * by; pos.z += nz * by;
     const into = -(vel.x * nx + vel.z * nz);
     if (into <= 0) return true;
@@ -124,26 +116,4 @@ export class WallsRules implements ArenaRules {
     }
     return best;
   }
-}
-
-/** Every wall, minus its open doorways. */
-function wallSolids(plan: FloorPlan): Solid[] {
-  const half = WALL_THICKNESS / 2, solids: Solid[] = [];
-  for (const w of plan.walls) {
-    const gaps = (w.doors ?? []).filter((d) => d.kind === 'open').sort((a, b) => a.at - b.at);
-    let start = w.from - half;
-    for (const end of [...gaps.map((g) => [g.at - g.width / 2, g.at + g.width / 2]), [w.to + half, 0]]) {
-      solids.push(w.along === 'x' ? { x0: start, x1: end[0], z0: w.at - half, z1: w.at + half, top: Infinity }
-        : { x0: w.at - half, x1: w.at + half, z0: start, z1: end[0], top: Infinity });
-      start = end[1];
-    }
-  }
-  return solids;
-}
-
-function furnitureSolids(plan: FloorPlan): Solid[] {
-  return plan.furniture.filter((f) => !f.ghost).map((f) => ({
-    x0: f.x - f.w / 2, x1: f.x + f.w / 2, z0: f.z - f.d / 2, z1: f.z + f.d / 2,
-    top: f.h > 2 ? Infinity : RING.matY + (groundAt(plan, f.x, f.z) ?? 0) + f.h, // shelves reach too close to the ceiling to stand on
-  }));
 }

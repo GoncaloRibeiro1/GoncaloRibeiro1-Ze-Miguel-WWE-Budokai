@@ -107,6 +107,35 @@ export const menuSfx = {
   fanfare: () => { for (const [f, at] of [[523, 0], [523, 0.14], [523, 0.28], [784, 0.42], [659, 0.72], [784, 0.88], [1047, 1.04]]) { tone(f, f, 0.32, 0.16, 'square', at); tone(f / 2, f / 2, 0.32, 0.14, 'triangle', at); } noise(2.4, 1300, 0.5, 0.35, 'bandpass'); }, // tournament won
 };
 
+/** Cutscenes of the story: no match behind them either. */
+export const storySfx = {
+  failed: () => { [[392, 0], [370, 0.22], [349, 0.44]].forEach(([f, at]) => tone(f, f, 0.2, 0.16, 'square', at)); tone(330, 220, 0.9, 0.18, 'square', 0.66); tone(110, 55, 1, 0.4, 'triangle', 0.66); },
+  talk: (pitch: number) => tone(pitch, pitch * 0.92, 0.045, 0.06, 'square'),
+  tvHit: () => { noise(0.07, 1500, 1, 0.12); tone(150, 60, 0.07, 0.08); },
+  tvKo: () => { noise(0.6, 600, 0.7, 0.3); tone(70, 25, 0.6, 0.3, 'triangle'); noise(1.6, 1300, 0.5, 0.16, 'bandpass'); }, // the crowd
+};
+
+/** Fetching something in the story. `signal`: 0..1, how near it is. */
+export const errandSfx = {
+  beep: (signal: number) => { const f = 1250 + signal * 750; tone(f, f, 0.05 + 0.02 * (1 - signal), 0.05 + signal * 0.17, 'square'); if (signal > 0.6) tone(f * 1.5, f * 1.5, 0.045, 0.09 * signal, 'sine'); },
+  found: () => { for (const [i, f] of [784, 988, 1175, 1568].entries()) { tone(f, f, i === 3 ? 0.7 : 0.16, 0.17, 'square', i * 0.12); tone(f / 2, f / 2, i === 3 ? 0.7 : 0.16, 0.12, 'triangle', i * 0.12); } },
+};
+
+export const footballSfx = {
+  whistle: () => { tone(2500, 2450, 0.3, 0.18, 'square'); tone(2650, 2600, 0.3, 0.1, 'square'); },
+  foot: () => { noise(0.07, 700, 1, 0.8); tone(150, 60, 0.1, 0.6); },
+  swing: () => noise(0.14, 1500, 0.9, 0.22, 'bandpass', 3200),
+  stick: () => { noise(0.05, 2600, 3, 0.9, 'bandpass'); tone(620, 260, 0.07, 0.4, 'triangle'); tone(130, 55, 0.1, 0.5); }, // "clac"
+  charging: (power: number) => tone(260 + power * 620, 300 + power * 680, 0.07, 0.05 + power * 0.06, 'triangle'),
+  charged: () => { tone(1400, 1400, 0.1, 0.13, 'square'); tone(2100, 2100, 0.16, 0.08, 'square', 0.05); },
+  hard: (power: number) => { noise(0.22, 900, 0.9, 0.7 * power, 'lowpass', 160); tone(110, 35, 0.22, 0.7 * power, 'triangle'); },
+  bounce: (speed: number) => { const k = Math.min(1, speed / 8); noise(0.06, 500, 1, 0.25 + 0.5 * k); tone(190, 80, 0.09, 0.15 + 0.35 * k); },
+  slide: () => noise(0.45, 2600, 0.8, 0.5, 'bandpass', 700),
+  tackled: () => { noise(0.16, 1100, 1, 0.9); tone(140, 45, 0.18, 0.8, 'triangle'); noise(0.2, 300, 1, 0.9); tone(700, 180, 0.4, 0.1, 'sine', 0.05); }, // and down they go
+  post: () => { tone(980, 930, 0.35, 0.22, 'triangle'); tone(1730, 1690, 0.25, 0.1); noise(0.05, 1500, 2, 0.5, 'bandpass'); },
+  goal: () => { for (const [f, at] of [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3]]) tone(f, f, 0.3, 0.16, 'square', at); noise(1.8, 1300, 0.5, 0.45, 'bandpass'); },
+};
+
 export class AudioView {
   private chargeTick: number[];
   private humTick = 0;
@@ -129,6 +158,7 @@ export class AudioView {
     events.on('teleport', () => sfx.teleport());
     events.on('rope', () => sfx.rope());
     events.on('wall', () => sfx.land());
+    events.on('firstPunch', () => sfx.ko());
     events.on('ringOut', () => sfx.ringOut());
     events.on('land', (e) => { if (e.hard) sfx.land(); });
     events.on('jump', () => sfx.jump());

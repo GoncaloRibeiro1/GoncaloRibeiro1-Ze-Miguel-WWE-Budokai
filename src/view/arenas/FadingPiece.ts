@@ -8,6 +8,7 @@ export class FadingPiece {
   readonly group = new THREE.Group();
   private readonly box = new THREE.Box3();
   private readonly mats = new Map<string, THREE.Material>();
+  private readonly clear = new Map<THREE.Material, number>(); // the glass ones, and how solid they look
   private opacity = 1;
 
   /** `faded`: how much of it is left when it's in the way. */
@@ -19,6 +20,18 @@ export class FadingPiece {
     let m = this.mats.get(key);
     if (!m) {
       m = flat ? new THREE.MeshBasicMaterial({ color, map }) : toon(color, map ? { map } : {});
+      this.mats.set(key, m);
+    }
+    return m;
+  }
+
+  /** See-through even when nothing makes it fade. `opacity`: how solid it looks. */
+  glass(color: THREE.ColorRepresentation, opacity: number) {
+    const key = `glass|${color}|${opacity}`;
+    let m = this.mats.get(key);
+    if (!m) {
+      m = toon(color, { transparent: true, opacity, depthWrite: false });
+      this.clear.set(m, opacity);
       this.mats.set(key, m);
     }
     return m;
@@ -50,8 +63,9 @@ export class FadingPiece {
     this.opacity = o;
     this.group.visible = o > 0;
     for (const m of this.mats.values()) {
-      m.opacity = o;
-      if (turned) { m.transparent = o < 1; m.depthWrite = o === 1; m.needsUpdate = true; }
+      const glass = this.clear.get(m);
+      m.opacity = o * (glass ?? 1);
+      if (turned && glass === undefined) { m.transparent = o < 1; m.depthWrite = o === 1; m.needsUpdate = true; }
     }
   }
 }

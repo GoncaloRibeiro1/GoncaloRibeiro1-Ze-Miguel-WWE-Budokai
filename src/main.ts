@@ -25,6 +25,10 @@ import { GamepadController } from './controller/GamepadController';
 import { CombinedController } from './controller/CombinedController';
 import { MenuInput } from './controller/MenuInput';
 import { CpuController } from './controller/CpuController';
+import { describe, StoryMode } from './scenes/StoryMode';
+import { LocalStorageSaveRepository, SAVE_SLOTS } from './persistence/SaveRepository';
+import { MISSIONS } from './data/story';
+import { placeOf } from './model/StoryProgress';
 
 // ============================================================
 //  Composition root: the only place concrete classes are chosen.
@@ -52,6 +56,8 @@ const playerDevices = (): PlayerDevice[] => [
 ];
 
 const scenes = new SceneManager();
+const saves = new LocalStorageSaveRepository();
+const story = new StoryMode({ scenes, saves, menuInput, player: () => anyDevice, enterPressed: () => keyboard.wasPressed('Enter'), showFight, leave: () => showTitle(true) });
 let title: TitleScene | null = null;
 // remembered between screens
 let lastLevel: CpuLevelId = 'normal';
@@ -79,6 +85,12 @@ function showTitle(skipPress: boolean) {
     rematchPressed: () => true,
   });
   title = new TitleScene(demo, menuInput(), {
+    storySlots: () => Array.from({ length: SAVE_SLOTS }, (_, i) => {
+      const save = saves.load(i);
+      return save && { hint: describe(save), savedAt: save.savedAt, canContinue: placeOf(save) !== null, done: MISSIONS.filter((m) => save.done.includes(m.id)) };
+    }),
+    playStory: (slot, mission) => { title = null; story.play(slot, mission); },
+    eraseStory: (slot) => saves.erase(slot),
     startVsCpu: (level) => {
       lastLevel = level;
       showSelect({
@@ -212,6 +224,8 @@ keyboard.onAnyKey = anyInput;
 for (const p of pads) p.onAnyButton = anyInput;
 addEventListener('pointerdown', anyInput);
 addEventListener('keydown', (e) => { if (e.code === 'KeyH') document.getElementById('controls')!.classList.toggle('hidden'); });
+
+if (import.meta.env.DEV) (window as unknown as { scenes: SceneManager }).scenes = scenes; // the story's scenes, from the console
 
 await preloadFaces();
 loadPiuPius(); // no need to wait for them

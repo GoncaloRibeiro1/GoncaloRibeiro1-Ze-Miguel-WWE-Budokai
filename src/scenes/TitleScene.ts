@@ -10,11 +10,20 @@ import { TitleView } from '../view/TitleView';
 //  Title screen (over a CPU vs CPU demo fight) and main menu. Pages: press any button → main menu →
 //  difficulty (1 player). 2 players opens SidesOverlay on top of the menu.
 //  Tournament → full or players only → how many players → (full) difficulty.
-//  A new mode (Story...) is a new option in `mainPage`.
+//  Story → save slot → (used) go on, a mission again, or delete.
+//  A new mode is a new option in `mainPage`.
 // ============================================================
+
+/** A used save slot. `hint`: how far it is and when. */
+export interface StorySlot { hint: string; savedAt: number; canContinue: boolean; done: { id: string; title: string }[] }
 
 /** What the menu needs from main.ts, which knows the devices and the other scenes. */
 export interface TitleActions {
+  /** The story's save slots; null = empty. */
+  storySlots(): (StorySlot | null)[];
+  /** Go on in a slot (or start in an empty one). `mission`: that one again. */
+  playStory(slot: number, mission?: string): void;
+  eraseStory(slot: number): void;
   startVsCpu(level: CpuLevelId): void;
   /** 2 players: choose sides first. */
   chooseSides(): void;
@@ -84,11 +93,51 @@ export class TitleScene implements Scene {
     return {
       title: 'Main Menu',
       options: [
+        { label: 'Story', hint: 'It all began in a basement,\nwith a PS2 and a sofa...', run: () => this.openStory() },
         { label: '1 Player', hint: 'Fight against the computer.\nHow strong should it be?', run: () => this.openLevels((id) => this.actions.startVsCpu(id), () => this.open(this.mainPage())) },
         { label: '2 Players', hint: 'Grab a controller and settle it\nwith someone on the same couch!', run: () => this.actions.chooseSides() },
         { label: 'Tournament', hint: 'Up to 16 fighters, one bracket,\none champion!', run: () => this.open(this.tournamentPage()) },
         { label: 'Controls', hint: 'Every button, combo\nand technique.', run: () => { this.inMoves = true; this.view.showMoves(this.showcase); } },
       ],
+    };
+  }
+
+  /** The save slots, the last one played highlighted. */
+  private openStory(index?: number) {
+    const slots = this.actions.storySlots();
+    const last = slots.reduce((best, s, i) => (s && s.savedAt > (slots[best]?.savedAt ?? 0) ? i : best), 0);
+    this.open({
+      title: 'Story',
+      options: slots.map((s, i) => ({
+        label: s ? `Slot ${i + 1}` : `Slot ${i + 1}: New`,
+        hint: s?.hint ?? 'Empty.\nStart the story here!',
+        run: () => (s ? this.open(this.slotPage(i, s)) : this.actions.playStory(i)),
+      })),
+      back: () => this.open(this.mainPage()),
+    }, index ?? last);
+  }
+
+  private slotPage(i: number, slot: StorySlot): Page {
+    return {
+      title: `Slot ${i + 1}`,
+      options: [
+        ...(slot.canContinue ? [{ label: 'Continue', hint: slot.hint, run: () => this.actions.playStory(i) }] : []),
+        ...slot.done.map((m, k) => ({ label: `Mission ${k + 1}`, hint: `Play it again:\n${m.title}`, run: () => this.actions.playStory(i, m.id) })),
+        { label: 'Delete', hint: 'Erase this save.', run: () => this.open(this.erasePage(i, slot)) },
+      ],
+      back: () => this.openStory(i),
+    };
+  }
+
+  private erasePage(i: number, slot: StorySlot): Page {
+    const back = () => this.open(this.slotPage(i, slot));
+    return {
+      title: 'Delete?',
+      options: [
+        { label: 'No', hint: 'Keep it.', run: back },
+        { label: 'Yes', hint: 'It cannot be brought back!', run: () => { this.actions.eraseStory(i); this.openStory(i); } },
+      ],
+      back,
     };
   }
 

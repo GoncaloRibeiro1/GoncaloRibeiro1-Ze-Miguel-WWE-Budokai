@@ -23,6 +23,16 @@ import type { ArenaRules } from './arenas/ArenaRules';
 //  Must stay deterministic (same inputs → same result).
 // ============================================================
 
+/** What makes this fight different from a normal one. */
+export interface MatchRules {
+  /** The first punch that lands (not blocked) wins. Kicks still hurt. */
+  firstPunch?: boolean;
+  /** Where P1 and P2 start (x, z). */
+  start?: readonly [readonly [number, number], readonly [number, number]];
+}
+
+const START: NonNullable<MatchRules['start']> = [[-2.2, 0.4], [2.2, -0.4]];
+
 export class Match implements FighterHost {
   readonly p1: FighterModel;
   readonly p2: FighterModel;
@@ -42,7 +52,7 @@ export class Match implements FighterHost {
   private readonly random: () => number;
 
   /** `seed`: where the match's luck comes from (the same seed and inputs give the same match). */
-  constructor(def1: CharacterDef, def2: CharacterDef, arena: ArenaDef, readonly events: EventBus<MatchEvent>, seed: number) {
+  constructor(def1: CharacterDef, def2: CharacterDef, arena: ArenaDef, readonly events: EventBus<MatchEvent>, seed: number, private readonly rules: MatchRules = {}) {
     this.random = seededRandom(seed);
     this.arena = createArenaRules(arena);
     this.p1 = new FighterModel(def1, 0, this);
@@ -56,11 +66,22 @@ export class Match implements FighterHost {
   get fighters() { return [this.p1, this.p2]; }
 
   /** FighterHost: fighters report through the match's event bus. */
-  emit(e: MatchEvent) { this.events.emit(e); }
+  emit(e: MatchEvent) {
+    this.events.emit(e);
+    if (this.rules.firstPunch && !this.over && e.type === 'hit' && e.kind !== 'block' && e.attacker.attack?.punch) this.winByPunch(e.attacker, e.victim);
+  }
+
+  private winByPunch(winner: FighterModel, victim: FighterModel) {
+    this.over = true;
+    this.winner = winner;
+    victim.knockDown(winner);
+    this.emit({ type: 'firstPunch', fighter: winner, victim });
+  }
 
   reset() {
-    this.p1.reset(-2.2, 0.4);
-    this.p2.reset(2.2, -0.4);
+    const [a, b] = this.rules.start ?? START;
+    this.p1.reset(a[0], a[1]);
+    this.p2.reset(b[0], b[1]);
     this.blasts = [];
     this.clash = this.specialClash = null;
     this.callT = 0;

@@ -83,6 +83,14 @@ export class CpuController implements IController {
     this.nav = me.arena.def.plan ? new Navigator(me.arena) : null;
   }
 
+  /** Go for them right away, instead of sizing them up first. */
+  rush() {
+    this.startPlan('attack');
+    this.careful = false;
+    this.thinkT = 1.2;
+    return this;
+  }
+
   read(dt: number): Intent {
     const { me, opp } = this;
     const it = emptyIntent('world');

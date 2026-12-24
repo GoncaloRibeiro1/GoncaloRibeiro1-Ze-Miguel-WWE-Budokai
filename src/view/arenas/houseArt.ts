@@ -12,7 +12,7 @@ function dice(seed: number) {
 const tiled = (t: THREE.CanvasTexture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 
 /** Metres one copy of each floor covers. */
-export const PLANKS_SIZE = 2.4, MARBLE_SIZE = 2.4;
+export const PLANKS_SIZE = 2.4, MARBLE_SIZE = 2.4, TILE_SIZE = 2.4;
 
 /** Floor boards. One copy covers PLANKS_SIZE metres. */
 export function planksTexture(tones: readonly string[], line: string, seed: number) {
@@ -51,6 +51,23 @@ export function marbleTexture() {
       veins(c, r, x, y, s, 5);
       c.restore();
       c.strokeStyle = '#bdb8b0'; c.lineWidth = 3; c.strokeRect(x, y, s, s);
+    }
+  }));
+}
+
+/** Terracotta tiles, 30 cm. */
+export function tileTexture() {
+  const r = dice(41), N = 1024, n = 8, s = N / n, tones = ['#b5643f', '#ad5c39', '#bd6d47', '#a65636', '#b86840'];
+  return tiled(canvasTex(N, N, (c) => {
+    c.fillStyle = '#8d7663'; c.fillRect(0, 0, N, N); // the joints
+    for (let i = 0; i < n * n; i++) {
+      const x = (i % n) * s + 3, y = Math.floor(i / n) * s + 3, w = s - 6;
+      c.fillStyle = tones[Math.floor(r() * tones.length)]; c.beginPath(); c.roundRect(x, y, w, w, 7); c.fill();
+      for (let k = 0; k < 9; k++) { // baked unevenly
+        c.fillStyle = r() < 0.5 ? 'rgba(70,25,10,0.09)' : 'rgba(255,205,160,0.09)';
+        const a = 6 + r() * 16, b = 4 + r() * 10;
+        c.beginPath(); c.ellipse(x + a + r() * (w - a * 2), y + a + r() * (w - a * 2), a, b, r() * 3, 0, Math.PI * 2); c.fill();
+      }
     }
   }));
 }

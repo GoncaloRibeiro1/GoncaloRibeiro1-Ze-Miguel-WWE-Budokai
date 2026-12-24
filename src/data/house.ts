@@ -38,7 +38,7 @@ export const HOUSE: FloorPlan = {
     { along: 'x', at: -5.24, from: 3, to: 7 },
     { along: 'x', at: 0.36, from: 1.76, to: 6.26, doors: [{ at: 2.4, width: 1, kind: 'open' }, { at: 4.2, width: 1, kind: 'locked' }] }, // locked: down to the basement
     { along: 'z', at: 1.76, from: 0.36, to: 5.26, pictures: [{ at: 2.9, side: -1 }] },
-    { along: 'x', at: 5.26, from: 1.76, to: 6.26 },
+    { along: 'x', at: 5.26, from: 1.76, to: 6.26, doors: [{ at: 2.4, width: 1, kind: 'open' }] }, // beside the hob: through to the TV sofas
     { along: 'z', at: 6.26, from: 0.36, to: 9.86, windows: [2.1] },
     { along: 'x', at: 9.86, from: -3, to: 6.26, windows: [-0.6], pictures: [{ at: 3.1, side: -1 }] },
   ],

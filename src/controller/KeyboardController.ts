@@ -5,12 +5,12 @@ import { clampStick, emptyIntent, type IController, type Intent } from './IContr
 // A key can be in both maps: Space jumps when pressed and, held, makes flyers ascend.
 // Descend is C, not Ctrl: Ctrl+W (descend while moving up) would close the browser tab.
 type PressKey = 'punch' | 'kick' | 'ki' | 'jump' | 'dash' | 'start';
-type HoldKey = 'block' | 'charge' | 'ascend' | 'descend';
+type HoldKey = 'block' | 'charge' | 'ascend' | 'descend' | 'kickHeld';
 const PRESS: Record<string, PressKey> = {
   KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', Escape: 'start',
 };
 const HOLD: Record<string, HoldKey> = {
-  KeyI: 'block', KeyO: 'charge', Space: 'ascend', KeyC: 'descend',
+  KeyI: 'block', KeyO: 'charge', Space: 'ascend', KeyC: 'descend', KeyK: 'kickHeld',
 };
 
 const TAPS: Record<string, FightButton> = {

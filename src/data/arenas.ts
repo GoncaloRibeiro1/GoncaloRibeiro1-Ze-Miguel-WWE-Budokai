@@ -5,6 +5,7 @@
 // ============================================================
 
 import type { FloorPlan } from './floorPlan';
+import { BASEMENT } from './basement';
 import { HOUSE } from './house';
 
 /** ropes: they throw you back in. ringOut: touch the grass outside and you lose. walls: a building, see `plan`. */
@@ -40,6 +41,11 @@ export const ARENAS = [
     id: 'house', name: 'Casa, Piso 0', hint: 'Walls, doors and furniture. You can jump on the table!',
     edge: 'walls', half: 2.4, inner: 2.4, flyOut: 0, cameraMaxDist: 18, cameraRadius: 100, // the walls in the way fade out instead
     plan: HOUSE, preview: { x: 2, z: -1.6, radius: 16, height: 19 },
+  },
+  {
+    id: 'basement', name: 'Casa, Cave', hint: 'Snooker, matraquilhos and the PS2. You can jump on the tables!',
+    edge: 'walls', half: 2, inner: 2, flyOut: 0, cameraMaxDist: 18, cameraRadius: 100,
+    plan: BASEMENT, preview: { x: -2.2, z: 1.6, radius: 13.5, height: 18 },
   },
 ] as const satisfies readonly ArenaDef[];
 
