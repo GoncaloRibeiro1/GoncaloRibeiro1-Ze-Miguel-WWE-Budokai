@@ -37,6 +37,8 @@ export class WarmupSpecial implements SpecialMove {
   }
 
   get cinematic() { return this.t < this.cutsceneEnd; }
+  readonly takesOver = true;
+  get pending() { return this.cinematic || this.beam.pending; }
   /** The window: a hit now calls off the beam. */
   get windingUp() { return !this.cinematic && this.beam.windingUp; }
   get dodgeNow() { return !this.cinematic && this.beam.dodgeNow; }

@@ -23,6 +23,7 @@ export type MatchEvent =
   | { type: 'reversal'; fighter: FighterModel; attacker: FighterModel } // `fighter` turned the string around
   | { type: 'teleport'; fighter: FighterModel; from: Vector3 }   // dodged a hit by vanishing; `fighter` is already at the new spot
   | { type: 'rope'; fighter: FighterModel; speed: number }       // rebounded off the ropes
+  | { type: 'wall'; fighter: FighterModel; speed: number }       // thrown against a wall or a piece of furniture
   | { type: 'ringOut'; fighter: FighterModel }                   // touched the grass outside the platform and lost
   | { type: 'land'; fighter: FighterModel; hard: boolean }       // landed after being launched / KO'd
   | { type: 'jump'; fighter: FighterModel }

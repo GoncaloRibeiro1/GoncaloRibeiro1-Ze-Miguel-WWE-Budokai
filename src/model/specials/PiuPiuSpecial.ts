@@ -47,6 +47,8 @@ export class PiuPiuSpecial implements SpecialMove {
   landsAt(i: number) { return this.cutAt + this.def.landDelay + i * this.def.landInterval; }
 
   get cinematic() { return this.t < this.cutsceneEnd; }
+  readonly takesOver = true;
+  get pending() { return !this.exploded; }
   /** The window: a hit now calls off the explosion. */
   get windingUp() { return !this.cinematic && !this.exploded; }
 

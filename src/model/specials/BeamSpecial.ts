@@ -37,6 +37,8 @@ export class BeamSpecial implements SpecialMove {
   }
 
   readonly cinematic = false;
+  readonly takesOver = false;
+  get pending() { return this.windingUp || this.firing; }
   get windingUp() { return this.t < this.def.chargeTime; }
   get firing() { return !this.windingUp && this.t < this.def.chargeTime + this.def.fireTime; }
 
@@ -59,6 +61,8 @@ export class BeamSpecial implements SpecialMove {
       this.aim(me); // locked from here on
       // shot downwards, it stops at the mat
       this.maxLength = this.dir.y < 0 ? Math.min(MAX_LENGTH, (this.origin.y - RING.matY) / -this.dir.y) : MAX_LENGTH;
+      const body = this.origin.clone().addScaledVector(this.dir, -REACH), tip = this.origin.clone().addScaledVector(this.dir, this.maxLength);
+      this.maxLength = Math.max(0, me.arena.reach(body, tip) * (this.maxLength + REACH) - REACH); // …or at a wall
       host.emit({ type: 'beamFire', fighter: me });
     }
 

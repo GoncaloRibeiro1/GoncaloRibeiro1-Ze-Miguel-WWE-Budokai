@@ -5,7 +5,7 @@ import type { CharacterDef } from '../data/characters';
 import { PAD_BUTTONS, SHARED_BUTTONS, type FightButton, type FighterInput } from './FighterInput';
 import type { EventBus } from '../core/EventBus';
 import type { MatchEvent } from './events';
-import { FighterModel, type FighterHost } from './FighterModel';
+import { chest, FighterModel, type FighterHost } from './FighterModel';
 import { BlastClashModel } from './BlastClashModel';
 import { ButtonRace } from './ButtonRace';
 import { SpecialClashModel } from './SpecialClashModel';
@@ -33,6 +33,7 @@ export class Match implements FighterHost {
   /** Both called their special together: everything waits for this one too. */
   specialClash: SpecialClashModel | null = null;
   private callT = 0; // seconds since a special was called
+  private callKi = false; // the other one has pressed ki blast since then
   over = false;
   winner: FighterModel | null = null;
   /** Won by throwing the other one out, not by knocking them out. */
@@ -63,6 +64,7 @@ export class Match implements FighterHost {
     this.blasts = [];
     this.clash = this.specialClash = null;
     this.callT = 0;
+    this.callKi = false;
     this.putOutField();
     this.over = false;
     this.winner = null;
@@ -76,7 +78,8 @@ export class Match implements FighterHost {
     const from = owner.pos.clone(); from.y += 1.3;
     const target = owner.opponent.pos.clone(); target.y += 1.1;
     const dir = target.sub(from).normalize();
-    from.addScaledVector(dir, 0.7);
+    const hands = from.clone().addScaledVector(dir, 0.7);
+    if (this.arena.reach(from, hands) === 1) from.copy(hands); // right up against a wall: it goes off in their hands
     const b = new KiBlastModel(owner, from, dir, KI.blastSpeed);
     this.blasts.push(b);
     this.emit({ type: 'blastSpawn', blast: b });
@@ -139,14 +142,21 @@ export class Match implements FighterHost {
     const caller = this.fighters.find((f) => f.state === 'calling');
     if (!caller) return false;
     const other = caller.opponent;
-    if (other.state !== 'calling') other.answerCall(inputs[other.index]);
+    if (other.justCalled) other.recallSpecial(); // theirs came first, by a hair
+    if (other.state !== 'calling') { // charge and ki blast needn't land in the same step: nobody is that exact
+      const inp = inputs[other.index];
+      this.callKi ||= inp.ki;
+      other.answerCall({ ...inp, ki: this.callKi });
+    }
     this.callT += dt;
     if (other.state === 'calling') {
       this.callT = 0;
+      this.callKi = false;
       this.specialClash = new SpecialClashModel(this.newRace(inputs));
       this.emit({ type: 'specialClash', clash: this.specialClash });
     } else if (this.callT >= SPECIAL_CLASH.window - 1e-6) {
       this.callT = 0;
+      this.callKi = false;
       caller.beginSpecial();
     }
     return true;
@@ -248,12 +258,13 @@ export class Match implements FighterHost {
     for (const b of this.blasts) {
       const target = b.owner.opponent;
       const aim = target.pos.clone(); aim.y += 1.1;
+      const was = b.pos.clone();
       b.update(dt, aim);
       if (b.pos.distanceTo(aim) < 0.6 && !target.invulnerable) {
         target.receive(BLAST_HIT, b.owner);
         b.dead = true;
         this.emit({ type: 'blastHit', blast: b });
-      } else if (b.life <= 0 || Math.max(Math.abs(b.pos.x), Math.abs(b.pos.z)) > this.arena.def.half + 9 || b.pos.y < this.arena.floorAt(b.pos)) {
+      } else if (b.life <= 0 || this.arena.reach(was, b.pos) < 1 || Math.max(Math.abs(b.pos.x), Math.abs(b.pos.z)) > this.arena.def.half + 9 || b.pos.y < this.arena.floorAt(b.pos)) {
         b.dead = true;
         this.emit({ type: 'blastFizzle', blast: b });
       }

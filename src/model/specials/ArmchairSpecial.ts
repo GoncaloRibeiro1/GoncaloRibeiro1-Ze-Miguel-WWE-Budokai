@@ -4,7 +4,7 @@ import type { AttackDef } from '../../data/attacks';
 import type { ArmchairDef } from '../../data/specials';
 import type { FighterHost, FighterModel } from '../FighterModel';
 import type { SpecialMove } from './SpecialMove';
-import { clampInside } from '../arenas/ArenaRules';
+import { placeBeside } from '../arenas/ArenaRules';
 
 const BESIDE = 1.15; // metres from the chair where he stops walking
 
@@ -45,6 +45,8 @@ export class ArmchairSpecial implements SpecialMove {
   get windingUp() { return this.t < this.def.callTime; }
   get untouchable() { return !this.landed && !this.windingUp; }
   get cinematic() { return this.caught && !this.over; }
+  readonly takesOver = false;
+  get pending() { return !this.landed || this.cinematic; }
   get dodgeNow() { return !this.landed && this.t >= this.def.dropTime - 0.3; }
 
   start(me: FighterModel, host: FighterHost) {
@@ -65,7 +67,7 @@ export class ArmchairSpecial implements SpecialMove {
   private fall(dt: number, me: FighterModel, host: FighterHost) {
     const opp = me.opponent, to = opp.pos.clone().sub(this.chair).setY(0), d = to.length();
     if (this.t < this.def.dropTime - this.def.lockTime) this.chair.addScaledVector(to, d > 1e-6 ? Math.min(1, (this.def.followSpeed * dt) / d) : 0);
-    clampInside(me.arena.def, this.chair); // it needs a floor to land on
+    me.arena.clampInside(this.chair); // it needs a floor to land on
     if (this.t < this.def.dropTime) return;
 
     this.landed = true;
@@ -75,6 +77,7 @@ export class ArmchairSpecial implements SpecialMove {
     this.caught = true;
     opp.pos.copy(this.chair);
     me.standInArena(); // he walks there
+    if (!me.arena.canWalk(me.pos, this.chair)) placeBeside(me.arena, this.chair, me.pos.clone().sub(this.chair), 2.2, me.pos); // from the next room: he's already at the door
     this.dir.subVectors(this.chair, me.pos).setY(0);
     const dist = this.dir.length();
     if (dist > 1e-6) this.dir.divideScalar(dist); else this.dir.set(1, 0, 0);

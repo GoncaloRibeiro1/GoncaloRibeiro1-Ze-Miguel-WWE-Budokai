@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RING } from '../../data/config';
 import type { Look } from '../../data/characters';
 import type { FighterModel } from '../../model/FighterModel';
 import type { ToastSpecial } from '../../model/specials/ToastSpecial';
@@ -108,7 +107,7 @@ export class ToastSpecialView implements SpecialView {
   private feet(i: number) {
     const { model: m } = this, sizes = [m, m.opponent].map((f) => f.def.look.height ?? 1), size = sizes[i];
     const lift = (Math.max(...sizes) - size) * SHOULDER;
-    return m.pos.clone().lerp(m.opponent.pos, 0.5).addScaledVector(this.toOpp, (i ? 1 : -1) * (0.3 + 0.45 * size)).setY(RING.matY + (lift > 0.1 ? lift : 0));
+    return m.pos.clone().lerp(m.opponent.pos, 0.5).addScaledVector(this.toOpp, (i ? 1 : -1) * (0.3 + 0.45 * size)).setY(m.pos.y + (lift > 0.1 ? lift : 0));
   }
 
   pose() { return this.act(0).pose; }
@@ -136,7 +135,7 @@ export class ToastSpecialView implements SpecialView {
       this.toHim.copy(this.toOpp).negate();
     }
     const mid = m.pos.clone().lerp(m.opponent.pos, 0.5), near = s.t < s.readyAt ? 0.9 * smooth((s.t - s.toastAt) / 0.5) : 0.35 * clamp((s.t - s.raceAt) / 5);
-    const y = RING.matY + (s.t < s.readyAt ? 1.4 : 1.74);
+    const y = m.pos.y + (s.t < s.readyAt ? 1.4 : 1.74);
     return { pos: mid.clone().addScaledVector(this.side, (s.t < s.readyAt ? 4.5 : 4.8) - near).setY(y + 0.12), look: mid.setY(y), fov: 40, hide: [] };
   }
 
@@ -148,7 +147,7 @@ export class ToastSpecialView implements SpecialView {
     if (this.front.update(cam, m.cinematic && !this.together)) { this.pick(); drawBarScene(this.front.ctx, m.def.look, s, this.drinks); }
     if (!this.together) { bar.hide(); board.hide(); this.shown.fill(0); return; }
 
-    const mid = m.pos.clone().lerp(opp.pos, 0.5).setY(RING.matY);
+    const mid = m.pos.clone().lerp(opp.pos, 0.5).setY(m.pos.y);
     bar.show(mid, this.side, [this.feet(0), this.feet(1)], s.t < s.toastAt + SHOT_DOWN * s.def.toastTime, this.drinks);
     this.shown.forEach((x, i) => { this.shown[i] += (Math.min(1, s.gulps[i] / s.def.presses) - x) * (1 - Math.exp(-16 * dt)); });
     if (s.t < s.readyAt) { board.hide(); return; }

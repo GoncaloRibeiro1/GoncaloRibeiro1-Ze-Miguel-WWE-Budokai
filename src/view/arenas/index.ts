@@ -3,6 +3,7 @@ import type { EventBus } from '../../core/EventBus';
 import type { ArenaDef, ArenaId } from '../../data/arenas';
 import type { MatchEvent } from '../../model/events';
 import type { ArenaView } from './ArenaView';
+import { HouseArenaView } from './HouseArenaView';
 import { RingArenaView } from './RingArenaView';
 import { TournamentArenaView } from './TournamentArenaView';
 
@@ -10,6 +11,7 @@ import { TournamentArenaView } from './TournamentArenaView';
 const VIEWS: Record<ArenaId, new (scene: THREE.Scene, events: EventBus<MatchEvent>, def: ArenaDef) => ArenaView> = {
   ring: RingArenaView,
   tournament: TournamentArenaView,
+  house: HouseArenaView,
 };
 
 /** Builds the arena in `scene`, with its lights, sky and fog. */

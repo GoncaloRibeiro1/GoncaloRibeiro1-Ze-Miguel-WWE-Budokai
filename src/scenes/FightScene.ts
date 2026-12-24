@@ -19,6 +19,7 @@ import { KiBlastView } from '../view/KiBlastView';
 import { EffectsView } from '../view/EffectsView';
 import { HudView } from '../view/HudView';
 import { ImpactView } from '../view/ImpactView';
+import { ShowdownView } from '../view/ShowdownView';
 import { ClashPromptView } from '../view/ClashPromptView';
 import { AudioView } from '../view/AudioView';
 import { emptyIntent, type IController, type Intent } from '../controller/IController';
@@ -61,6 +62,7 @@ export class FightScene implements Scene {
   impact: ImpactView;
   audio: AudioView | null;
   clashPrompt = new ClashPromptView();
+  showdown: ShowdownView;
   match: Match;
   views: FighterView[];
   specialViews: SpecialView[];
@@ -82,6 +84,7 @@ export class FightScene implements Scene {
     this.specialViews = this.match.fighters.map((f) => createSpecialView(f, this.scene));
     this.views = this.match.fighters.map((f, i) => new FighterView(f, this.specialViews[i], this.specialViews[1 - i], this.scene, this.events));
     this.hud = new HudView(this.match.fighters);
+    this.showdown = new ShowdownView(this.match.fighters);
     this.impact = new ImpactView(this.events, this.fx, this.camera, this.hud);
     this.audio = setup.silent ? null : new AudioView(this.events, this.match.fighters);
     this.p1 = setup.p1(this.match.p1, this.match.p2);
@@ -117,6 +120,7 @@ export class FightScene implements Scene {
   exit() {
     this.hud.letterbox(false);
     this.clashPrompt.hide();
+    this.showdown.hide();
     disposeScene(this.scene);
   }
 
@@ -193,13 +197,13 @@ export class FightScene implements Scene {
     // a special's cutscene takes over the camera
     const shot = this.specialViews.map((v) => v.shot?.(this.camera.cam) ?? null).find((s) => s !== null);
     if (shot) this.camera.film(shot);
-    this.hud.letterbox(!!shot);
+    this.hud.letterbox(!!shot || !!match.specialClash);
     for (const v of this.views) v.hidden = shot?.hide.includes(v.model) ?? false;
     if (match.clash) this.impact.struggle(match.clash, simDt);
-    if (match.specialClash) this.impact.showdown(match.specialClash, simDt);
+    this.showdown.update(dt, match.specialClash);
     this.clashPrompt.update(match.race, match.specialClash?.wins ?? null, [this.p1.device, this.p2.device]);
     this.fx.update(dt * this.impact.effectsScale);
-    this.arena.update(dt);
+    this.arena.update(dt, this.camera.cam.position, [match.p1.pos, match.p2.pos], shot?.look);
     for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.viewRight);
     for (const v of this.specialViews) v.update(dt, simDt, this.camera.cam, this.fx);
     for (const v of this.blastViews.values()) v.update(simDt, this.fx);
@@ -208,7 +212,7 @@ export class FightScene implements Scene {
   }
 
   render(renderer: THREE.WebGLRenderer) {
-    renderer.render(this.scene, this.camera.cam);
+    if (!this.showdown.covers) renderer.render(this.scene, this.camera.cam);
   }
 }
 

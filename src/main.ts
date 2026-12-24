@@ -17,6 +17,7 @@ import { Tournament } from './model/Tournament';
 import { PauseOverlay } from './scenes/PauseOverlay';
 import { SidesOverlay, type SideDevice } from './scenes/SidesOverlay';
 import { preloadFaces } from './view/faces';
+import { loadPiuPius } from './view/specials/piuPius';
 import { initAudio } from './view/AudioView';
 import type { IController } from './controller/IController';
 import { KeyboardController } from './controller/KeyboardController';
@@ -213,6 +214,7 @@ addEventListener('pointerdown', anyInput);
 addEventListener('keydown', (e) => { if (e.code === 'KeyH') document.getElementById('controls')!.classList.toggle('hidden'); });
 
 await preloadFaces();
+loadPiuPius(); // no need to wait for them
 showTitle(false);
 new GameLoop((dt) => {
   scenes.update(dt);

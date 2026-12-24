@@ -21,7 +21,7 @@ export class HudView {
   private hpLag = [100, 100];
   private flashA = 0;
 
-  constructor(readonly fighters: FighterModel[]) {
+  constructor(private fighters: FighterModel[]) {
     fighters.forEach((f, i) => {
       drawPortrait(this.roots[i].querySelector('canvas')!, f.def.look, i === 0 ? 1 : -1);
       this.roots[i].querySelector('.name')!.textContent = f.def.name;

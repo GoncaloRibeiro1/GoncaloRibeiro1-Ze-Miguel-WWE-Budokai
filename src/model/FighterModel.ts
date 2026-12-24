@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBO, FLY, KI, MOVE, RECOVER, RING, TELEPORT } from '../data/config';
+import { COMBO, FLY, KI, MOVE, RECOVER, RING, SPECIAL_CLASH, TELEPORT } from '../data/config';
 import { ATTACKS, STRING_START, type AttackDef, type AttackId, type HitKind } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
@@ -10,7 +10,7 @@ import type { ButtonRace } from './ButtonRace';
 import type { KiFieldModel } from './KiFieldModel';
 import type { DrunkDef, FieldDef } from '../data/specials';
 import { createSpecial } from './specials';
-import { clampInside, standable, type ArenaRules } from './arenas/ArenaRules';
+import { placeBeside, type ArenaRules } from './arenas/ArenaRules';
 import type { SpecialMove } from './specials/SpecialMove';
 
 // ============================================================
@@ -56,6 +56,9 @@ type AfterTurn = AttackId | 'dash' | 'ki' | 'special' | null;
 
 const tmpV = new THREE.Vector3();
 const tmpTo = new THREE.Vector3();
+
+/** Where hits, blasts and beams land. */
+export const chest = (f: FighterModel) => new THREE.Vector3(f.pos.x, f.pos.y + 1.1, f.pos.z);
 
 export class FighterModel {
   pos = new THREE.Vector3();
@@ -272,7 +275,7 @@ export class FighterModel {
       case 'charge':
         this.friction(14, dt);
         this.ki = Math.min(KI.max, this.ki + st.kiChargeRate * dt);
-        if (inp.ki && this.ki >= this.special.kiCost) this.startSpecial();
+        if (inp.ki && this.canCallSpecial) this.startSpecial();
         else if (!inp.charge) this.settle();
         break;
       case 'blast':
@@ -304,7 +307,7 @@ export class FighterModel {
         this.settle();
         if (then === 'dash') this.startDash(wish, dirOpp);
         else if (then === 'ki') { if (this.ki >= KI.blastCost) this.startBlast(); }
-        else if (then === 'special') { if (this.ki >= this.special.kiCost) this.startSpecial(); }
+        else if (then === 'special') { if (this.canCallSpecial) this.startSpecial(); }
         else if (then) this.startAttack(then);
         break;
       }
@@ -363,7 +366,7 @@ export class FighterModel {
   private land() {
     const impact = -this.vel.y;
     this.pos.y = this.floor;
-    if (this.pos.y < RING.matY) this.host.ringOut(this);
+    if (this.arena.isOut(this.pos)) this.host.ringOut(this);
     if (this.state === 'launched' || this.state === 'ko') {
       if (impact > 5 && this.bounced < 1) {
         this.vel.y = impact * 0.32;
@@ -386,7 +389,7 @@ export class FighterModel {
   private tryAct(inp: FighterInput, wish: THREE.Vector3, dirOpp: THREE.Vector3): boolean {
     if (inp.punch) { this.startAttack(STRING_START.P); return true; }
     if (inp.kick) { this.startAttack(STRING_START.K); return true; }
-    if (inp.charge && inp.ki && this.ki >= this.special.kiCost) { this.startSpecial(); return true; }
+    if (inp.charge && inp.ki && this.canCallSpecial) { this.startSpecial(); return true; }
     if (inp.ki && !inp.charge && this.ki >= KI.blastCost) { this.startBlast(); return true; }
     if (inp.dash) { this.startDash(wish, dirOpp); return true; }
     if (inp.block) { this.setState('block'); return true; }
@@ -439,6 +442,9 @@ export class FighterModel {
     if (b) this.startAttack(STRING_START[b]); else this.settle();
   }
 
+  /** No wall between us. */
+  canReach(f: FighterModel) { return this.arena.reach(chest(this), chest(f)) === 1; }
+
   /** `onFeet`: standing on the ground before this move (see ArenaRules). */
   keepInArena(onFeet: boolean) { this.arena.contain(this, onFeet, this.host); }
 
@@ -446,8 +452,7 @@ export class FighterModel {
   standInArena() {
     this.flying = false;
     this.vel.set(0, 0, 0);
-    this.pos.y = RING.matY;
-    clampInside(this.arena.def, this.pos);
+    this.arena.clampInside(this.pos);
   }
 
   /** Out of the match with hp left: stay where we fell. */
@@ -478,7 +483,7 @@ export class FighterModel {
     // hit check during active frames
     const opp = this.opponent;
     if (!this.attackHit && !this.awayDir && t >= a.startup && t < a.startup + a.active) {
-      if (dist < a.range && Math.abs(opp.pos.y - this.pos.y) < 1.2) {
+      if (dist < a.range && Math.abs(opp.pos.y - this.pos.y) < 1.2 && this.canReach(opp)) {
         if (this.clashesWith(opp, dist, dt)) { this.clash(); return; }
         const r = opp.receive(a, this);
         if (r === 'block' || r === 'hit') { this.attackHit = true; this.ki = Math.min(KI.max, this.ki + a.kiGain); }
@@ -533,6 +538,19 @@ export class FighterModel {
     this.setState('calling');
     this.host.emit({ type: 'specialStart', fighter: this });
   }
+
+  /** Enough ki, and it wouldn't wipe out a special of the opponent's that is already on its way. */
+  get canCallSpecial() {
+    if (this.ki < this.special.kiCost) return false;
+    const { state, special } = this.opponent;
+    return !this.special.takesOver || state !== 'special' || !special.pending || this.opponent.justCalled;
+  }
+
+  /** Our special has only just started, with no cutscene: a call from the opponent still counts as "together". */
+  get justCalled() { return this.state === 'special' && !this.special.cinematic && this.special.windingUp && this.t <= SPECIAL_CLASH.grace + 1e-6; }
+
+  /** Back to before it started: the opponent called theirs together with ours. It costs no more ki. */
+  recallSpecial() { this.setState('calling'); }
 
   /** The opponent has just called theirs and everything stands still: only our own call counts. */
   answerCall(inp: FighterInput) {
@@ -629,15 +647,8 @@ export class FighterModel {
     const old = this.pos.clone();
     const through = tmpTo.subVectors(from.pos, this.pos).setY(0);
     if (through.lengthSq() < 1e-6) through.set(1, 0, 0);
-    const straight = Math.atan2(through.z, through.x);
-    // straight behind them; if that's outside the arena, the nearest angle that is inside
-    for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) {
-      const a = straight + turn * Math.PI;
-      const x = from.pos.x + Math.cos(a) * TELEPORT.behind, z = from.pos.z + Math.sin(a) * TELEPORT.behind;
-      if (!standable(this.arena.def, x, z)) continue;
-      this.pos.x = x; this.pos.z = z;
-      break;
-    }
+    placeBeside(this.arena, from.pos, through, TELEPORT.behind, this.pos); // straight behind them, or as near to it as there's room
+    this.pos.y = Math.max(this.pos.y, this.floor); // up a step
     this.vel.set(0, 0, 0);
     from.awayDir = through.clone().negate().normalize(); // still looking at where we were
     from.buffer.length = 0;                              // presses made before this don't count as reacting
@@ -734,7 +745,7 @@ export class FighterModel {
     }
 
     if (a.pins) {
-      this.pos.y = RING.matY;
+      this.pos.y = this.floor;
       this.vel.set(0, 0, 0);
       this.setState('pinned');
       this.host.emit({ type: 'hit', attacker: from, victim: this, kind: 'heavy', ...info });

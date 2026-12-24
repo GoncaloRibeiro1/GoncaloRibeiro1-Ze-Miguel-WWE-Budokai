@@ -38,7 +38,7 @@ export class ClashPromptView {
       const button = race!.buttons[i];
       const device = LABELS[devices[i]!][button] ? devices[i]! : 'pad'; // a lone player may touch the other device after the draw
       const label = LABELS[device][button]!;
-      el.className = `${device} ${button}${label.length > 3 ? ' word' : ''}${race!.locked[i] > 0 ? ' locked' : ''}`;
+      el.className = `${device} on-${button}${label.length > 3 ? ' word' : ''}${race!.locked[i] > 0 ? ' locked' : ''}`;
       if (el.textContent !== label) el.textContent = label;
     });
   }

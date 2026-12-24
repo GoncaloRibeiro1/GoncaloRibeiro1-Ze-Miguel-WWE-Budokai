@@ -5,6 +5,7 @@ import type { FighterInput } from '../FighterInput';
 import type { FighterHost, FighterModel } from '../FighterModel';
 import type { MatchEvent } from '../events';
 import type { SpecialMove } from './SpecialMove';
+import { placeBeside } from '../arenas/ArenaRules';
 
 const APART = 1.5; // metres between them, with the bar in the middle
 
@@ -72,6 +73,8 @@ export class ToastSpecial implements SpecialMove {
   }
 
   get cinematic() { return !this.over; }
+  readonly takesOver = true;
+  get pending() { return !this.over; }
   get racing() { return this.t >= this.raceAt && this.raceEnd === Infinity; }
   get mashing() { return this.racing; }
 
@@ -125,11 +128,7 @@ export class ToastSpecial implements SpecialMove {
     if (dir.lengthSq() < 1e-6) dir.set(1, 0, 0);
     this.stand(me); this.stand(opp);
     opp.setState('idle');
-    opp.pos.copy(me.pos).addScaledVector(dir.normalize(), APART);
-    const { inner } = me.arena.def;
-    for (const axis of ['x', 'z'] as const) { // both inside the arena
-      const out = opp.pos[axis] - THREE.MathUtils.clamp(opp.pos[axis], -inner, inner);
-      me.pos[axis] -= out; opp.pos[axis] -= out;
-    }
+    placeBeside(me.arena, me.pos, dir, APART, opp.pos);
+    opp.pos.y = opp.floor;
   }
 }

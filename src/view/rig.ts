@@ -374,3 +374,19 @@ export function drawPortrait(canvas: HTMLCanvasElement, L: Look, facing: number)
   const cx = facing > 0 ? j.head.x : 256 - j.head.x;
   ctx.drawImage(tmp, cx - 42, j.head.y - 40, 84, 84, 0, 0, canvas.width, canvas.height);
 }
+
+/** Head and shoulders, in the middle of a canvas at least as wide as it is high (special clash).
+ *  Every head comes out the same size. Drawn big, not enlarged, so it stays sharp. */
+export function drawBust(canvas: HTMLCanvasElement, L: Look, facing: number) {
+  const look = { ...L, height: 1 }, p = stance(L).idle[0], neck = solve(p, L.bulk).shoulder;
+  const head = faceImage(L.face?.side) ? FACE_H * (L.face!.size ?? 1) : S.headR * 3.1; // the drawn heads are smaller, hair included
+  const px = (canvas.height * 0.7) / head; // canvas pixels per rig unit
+  const ctx = canvas.getContext('2d')!, own = canvas.width / RIG_SIZE; // …and what drawFighter would use
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  if (facing < 0) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  ctx.translate(canvas.width * 0.5 - neck.x * px, canvas.height * 0.83 - neck.y * px);
+  ctx.scale(px / own, px / own);
+  drawFighter(ctx, p, look, 1);
+  ctx.restore();
+}

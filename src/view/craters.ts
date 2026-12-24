@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RING } from '../data/config';
 
 const SIZE = 5.2, PX = 1024; // the drawing: metres, pixels
 
@@ -43,7 +42,7 @@ export function createCrater(at: THREE.Vector3, edge: number, toon: (color: numb
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const group = new THREE.Group();
-  group.position.set(at.x, RING.matY, at.z);
+  group.position.copy(at);
   const decal = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   decal.rotation.x = -Math.PI / 2; decal.position.y = 0.007;
   group.add(decal);

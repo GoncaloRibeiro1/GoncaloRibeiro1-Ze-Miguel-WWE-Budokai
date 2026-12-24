@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { MenuInput } from '../controller/MenuInput';
 import { EventBus } from '../core/EventBus';
 import type { Scene } from '../core/Scene';
+import { RING } from '../data/config';
 import { ARENAS, type ArenaDef } from '../data/arenas';
 import type { MatchEvent } from '../model/events';
 import { ArenaSelectView } from '../view/ArenaSelectView';
@@ -21,6 +22,7 @@ export interface ArenaSelectActions {
   back(): void;
 }
 
+const MIDDLE = new THREE.Vector3(0, RING.matY, 0);
 const TURN = 0.12; // camera, radians per second
 
 export class ArenaSelectScene implements Scene {
@@ -47,10 +49,10 @@ export class ArenaSelectScene implements Scene {
       if (side || move) this.turn(side || move);
     }
     this.angle += TURN * dt;
-    const r = ARENAS[this.index].cameraRadius;
-    this.camera.position.set(Math.cos(this.angle) * r, 6.5, Math.sin(this.angle) * r);
-    this.camera.lookAt(0, 1.6, 0);
-    this.current().arena.update(dt);
+    const def: ArenaDef = ARENAS[this.index], { x, z, radius, height } = def.preview ?? { x: 0, z: 0, radius: def.cameraRadius, height: 6.5 };
+    this.camera.position.set(x + Math.cos(this.angle) * radius, height, z + Math.sin(this.angle) * radius);
+    this.camera.lookAt(x, 1.6, z);
+    this.current().arena.update(dt, this.camera.position, [MIDDLE]);
   }
 
   render(renderer: THREE.WebGLRenderer) { renderer.render(this.current().scene, this.camera); }

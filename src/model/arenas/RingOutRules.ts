@@ -1,8 +1,7 @@
 import type { Vector3 } from 'three';
 import { RING } from '../../data/config';
-import type { ArenaDef } from '../../data/arenas';
 import type { FighterModel, State } from '../FighterModel';
-import type { ArenaRules } from './ArenaRules';
+import { OpenArena } from './ArenaRules';
 
 const LEDGE = 0.3; // fallen less than this below the top: you still make it back onto the platform
 const BODY = 0.3;  // how far from the platform's side a falling body stays
@@ -15,12 +14,12 @@ const CAN_LEAVE = new Set<State>(['idle', 'walk', 'dash', 'launched', 'ko']);
  * You go over the edge by walking, dashing or jumping off, or when a hit throws you. A flyer can still come back.
  * Small hits, guarding and everything else done standing still never push you off.
  */
-export class RingOutRules implements ArenaRules {
-  constructor(readonly def: ArenaDef) {}
-
+export class RingOutRules extends OpenArena {
   private above(pos: Vector3) { return Math.abs(pos.x) <= this.def.half && Math.abs(pos.z) <= this.def.half; }
 
   floorAt(pos: Vector3) { return this.above(pos) && pos.y > RING.matY - LEDGE ? RING.matY : 0; }
+
+  isOut(pos: Vector3) { return pos.y < RING.matY; }
 
   contain(f: FighterModel, onFeet: boolean) {
     const { half, flyOut } = this.def;

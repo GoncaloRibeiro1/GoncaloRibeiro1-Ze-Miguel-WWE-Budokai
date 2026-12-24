@@ -25,6 +25,8 @@ export class FieldSpecial implements SpecialMove {
   }
 
   readonly cinematic = true;
+  readonly takesOver = true;
+  readonly pending = true;
 
   start() { this.t = 0; }
 

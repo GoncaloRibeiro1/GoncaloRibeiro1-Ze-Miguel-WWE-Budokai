@@ -1,12 +1,9 @@
 import { RING } from '../../data/config';
-import type { ArenaDef } from '../../data/arenas';
 import type { FighterHost, FighterModel } from '../FighterModel';
-import type { ArenaRules } from './ArenaRules';
+import { OpenArena } from './ArenaRules';
 
 /** Wrestling ring: nobody leaves it, and whoever is thrown into the ropes comes flying back. */
-export class RopesRules implements ArenaRules {
-  constructor(readonly def: ArenaDef) {}
-
+export class RopesRules extends OpenArena {
   floorAt() { return RING.matY; }
 
   contain(f: FighterModel, _onFeet: boolean, host: FighterHost) {

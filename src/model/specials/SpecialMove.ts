@@ -15,6 +15,10 @@ export interface SpecialMove {
   readonly windingUp: boolean;
   /** Playing a cutscene: this fighter can't be touched and the opponent can't do anything (see Match.step). */
   readonly cinematic: boolean;
+  /** It opens with a cutscene, so whatever the opponent was doing would be ignored: it can't be called while theirs is `pending`. */
+  readonly takesOver: boolean;
+  /** Under way and still able to hurt the opponent (not just recovering). */
+  readonly pending: boolean;
   /** Can't be hit right now, though the opponent is free to move. */
   readonly untouchable?: boolean;
   /** The moment to dash away from it (for the CPU). Leave out if it can't be dodged. */

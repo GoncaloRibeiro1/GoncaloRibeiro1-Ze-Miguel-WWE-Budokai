@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RING } from '../../data/config';
 import type { FighterModel } from '../../model/FighterModel';
 import type { ArmchairSpecial } from '../../model/specials/ArmchairSpecial';
 import { TEX, type EffectsView } from '../EffectsView';
@@ -72,7 +71,7 @@ export class ArmchairSpecialView implements SpecialView {
   stage() {
     const { special: s, model: m } = this;
     if (!s.cinematic || s.t < s.lieAt) return null;
-    const k = this.lying, seat = s.chair.clone().addScaledVector(this.front, -LIE_BACK).setY(RING.matY + LIE_Y);
+    const k = this.lying, seat = s.chair.clone().addScaledVector(this.front, -LIE_BACK).setY(s.chair.y + LIE_Y);
     const pos = m.pos.clone().lerp(seat, k);
     pos.y += Math.sin(k * Math.PI) * 0.25; // hops in
     return { pos, facing: this.front }; // his back to the chair
@@ -85,7 +84,7 @@ export class ArmchairSpecialView implements SpecialView {
     if (!m.cinematic) { this.filming = false; return null; }
     if (!this.filming) { this.filming = true; setAxes(this.toOpp, this.side, m.pos, s.chair, cam); }
     const from = (at: THREE.Vector3, back: number, along: number, y: number) =>
-      at.clone().addScaledVector(this.side, back).addScaledVector(this.toOpp, along).setY(RING.matY + y);
+      at.clone().addScaledVector(this.side, back).addScaledVector(this.toOpp, along).setY(s.chair.y + y);
     const show = (pos: THREE.Vector3, look: THREE.Vector3, fov = 36): Shot => ({ pos, look, fov, hide: [] });
     const { t, chair } = s;
 
@@ -97,7 +96,7 @@ export class ArmchairSpecialView implements SpecialView {
     const asleep = t - s.sleepAt, third = s.def.sleepTime / 3;
     if (asleep > third && asleep < third * 2) { // his face
       const k = asleep / third - 1, head = from(chair, 0, 0.85, 1.15);
-      return show(head.clone().addScaledVector(this.side, 2.6 - 0.3 * k).setY(RING.matY + 1.5), head.clone().setY(RING.matY + 1.62), 36);
+      return show(head.clone().addScaledVector(this.side, 2.6 - 0.3 * k).setY(s.chair.y + 1.5), head.clone().setY(s.chair.y + 1.62), 36);
     }
     if (asleep >= third * 2 && t < s.wakeAt) { // a whole arena, waiting
       const k = asleep / third - 2;
@@ -126,7 +125,7 @@ export class ArmchairSpecialView implements SpecialView {
 
     const visible = active && (s.landed || left < FALL);
     if (chair.group.visible && !visible) { // called off, or done with: gone in a cloud of dust
-      const at = chair.group.position.clone(); at.y = Math.max(at.y, RING.matY);
+      const at = chair.group.position.clone(); at.y = Math.max(at.y, s.chair.y);
       fx.dust(at, 16, 1.6);
     }
     chair.group.visible = visible;
@@ -141,7 +140,7 @@ export class ArmchairSpecialView implements SpecialView {
 
   /** Zs drift up from his head, one after the other. */
   private drawZs() {
-    const { special: s } = this, t = s.t - s.sleepAt, head = s.chair.clone().addScaledVector(this.front, -0.95).setY(RING.matY + 1.45);
+    const { special: s } = this, t = s.t - s.sleepAt, head = s.chair.clone().addScaledVector(this.front, -0.95).setY(s.chair.y + 1.45);
     this.zs.forEach((z, i) => {
       const age = t - (i * Z_LIFE) / Z_COUNT, k = (age % Z_LIFE) / Z_LIFE;
       z.visible = this.asleep && age >= 0;

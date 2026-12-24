@@ -4,6 +4,7 @@ import { ATTACKS, STRING_START, type AttackId } from '../data/attacks';
 import type { CpuLevel } from '../data/cpu';
 import type { ButtonRace } from '../model/ButtonRace';
 import type { FighterModel, State } from '../model/FighterModel';
+import { Navigator } from './Navigator';
 import { emptyIntent, type IController, type Intent } from './IController';
 
 // ============================================================
@@ -75,7 +76,12 @@ export class CpuController implements IController {
   private dy = 0;             // opponent's height above me
   private dir = new THREE.Vector3(1, 0, 0);
 
-  constructor(private me: FighterModel, private opp: FighterModel, private level: CpuLevel) {}
+  /** Knows the way round a building (arenas with a floor plan). */
+  private readonly nav: Navigator | null;
+
+  constructor(private me: FighterModel, private opp: FighterModel, private level: CpuLevel) {
+    this.nav = me.arena.def.plan ? new Navigator(me.arena) : null;
+  }
 
   read(dt: number): Intent {
     const { me, opp } = this;
@@ -125,6 +131,7 @@ export class CpuController implements IController {
     this.avoidField(it);
     this.avoidGrass(it);
     this.mindTheEdge(it);
+    if (this.nav) this.walkRound(it, this.nav);
     this.stagger(it, dt);
     return it;
   }
@@ -229,6 +236,32 @@ export class CpuController implements IController {
     this.steer(it, new THREE.Vector3(-me.pos.x, 0, -me.pos.z).normalize());
     if (me.state === 'jump') it.jump = me.def.canFly && me.vel.y < 0; // take off instead of falling
     it.ascend = me.pos.y < RING.matY + 0.6;
+  }
+
+  /** Indoors: a wall or a piece of furniture between us, so go round it (or jump on it) instead of straight at them. */
+  private walkRound(it: Intent, nav: Navigator) {
+    const { me, opp, dir } = this, { arena } = me;
+    const above = opp.grounded && this.dy > 0.3 && this.dist < 2.2 && me.canReach(opp); // standing on something, right here
+    if (me.state === 'jump' && above && !it.punch && !it.kick) { this.steer(it, dir); return; }
+    if (!me.canAct || it.block || opp.state === 'special') return;
+    if (me.field && Math.hypot(me.pos.x, me.pos.z) < me.field.radius + 0.8) return; // getting out of that comes first
+    if (arena.canWalk(me.pos, opp.pos)) {
+      // side-stepping into something: go round the other way
+      if (this.plan === 'circle' && !arena.standable(me.pos.x + it.x * 0.5, me.pos.z + it.y * 0.5)) this.circleDir *= -1;
+      return;
+    }
+    const sees = me.canReach(opp);
+    if (sees && (this.plan !== 'attack' || this.dist < REACH || it.ki)) return; // over a table it can still shoot, wait or hit
+    Object.assign(it, emptyIntent('world'));
+    if (me.flying && sees) { this.steer(it, dir); it.ascend = this.dy > -0.4; return; } // over it
+    if (above) {
+      this.steer(it, dir);
+      const speed = Math.hypot(me.vel.x, me.vel.z);
+      it.jump = speed < 1 || (me.vel.x * dir.x + me.vel.z * dir.z) / speed > 0.9; // facing them first, or it flies past
+      return;
+    }
+    this.steer(it, nav.towards(me.pos, opp.pos) ?? dir);
+    if (me.flying) it.descend = true; // through a door, on foot
   }
 
   // ---------------- noticing ----------------
@@ -451,7 +484,7 @@ export class CpuController implements IController {
     if (this.plan === 'charge' && this.planT < 0.7 && me.ki < KI.max && dist > 2) return;
 
     const resting = this.breatherT > 0 || opp.invulnerable || opp.state === 'launched';
-    if (!resting && !me.field && dist > 2.2 && me.ki >= me.special.kiCost && chance(level.special)) { this.startPlan('special'); return; }
+    if (!resting && !me.field && dist > 2.2 && me.canCallSpecial && chance(level.special)) { this.startPlan('special'); return; }
     if (!resting && chance(level.aggression)) { this.startPlan('attack', chance(level.dashIn)); return; }
     if (dist > 2.5 && me.ki < me.special.kiCost && chance(0.6)) { this.startPlan('charge'); return; }
     if (!resting && dist < 2 && chance(level.guess)) { this.startPlan('circle'); this.guard(0.3); return; }

@@ -128,6 +128,7 @@ export class AudioView {
     events.on('reversal', () => sfx.reversal());
     events.on('teleport', () => sfx.teleport());
     events.on('rope', () => sfx.rope());
+    events.on('wall', () => sfx.land());
     events.on('ringOut', () => sfx.ringOut());
     events.on('land', (e) => { if (e.hard) sfx.land(); });
     events.on('jump', () => sfx.jump());

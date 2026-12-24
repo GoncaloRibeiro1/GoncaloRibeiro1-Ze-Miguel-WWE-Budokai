@@ -145,6 +145,8 @@ export const BLAST_CLASH = {
 /** SPECIAL CLASH: both players happen to call their special together; best of 3 races, and only the winner's comes out. */
 export const SPECIAL_CLASH = {
   window: 0.2,           // seconds everything stands still when a special is called: the other's call counts as "together" in here
+  grace: 0.15,           // …and this much longer once it has started, while it's only winding up. After that a special with a
+                         // cutscene has to wait for the other to be over: it would make its user untouchable, and theirs would hit nothing
   wins: 2,
   roundPause: 0.7,       // between one race and the next
   endPause: 0.7,         // from the last one to the winner's special
