@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="-14 -8 228 228" stroke-linejoin="round" stroke-linecap="round">
+  <!-- clothes -->
+  <path d="M-22 240L-12 208C14 194 42 190 60 182L140 182C158 190 186 194 212 208L222 240Z" fill="#4a4fa6" stroke="#0b0b12" stroke-width="6" />
+  <!-- neck -->
+  <path d="M71 166L69 200L131 200L129 166Z" fill="#a66c50" stroke="#0b0b12" stroke-width="5" />
+  <!-- t-shirt collar -->
+  <path d="M60 182C74 206 126 206 140 182L146 189C132 216 68 216 54 189Z" fill="#3b4090" stroke="#0b0b12" stroke-width="3.5" />
+  <!-- ears --><g transform="translate(0 10)">
+  <path d="M50 98C37 89 31 98 34 112C36 126 40 137 51 135ZM150 98C163 89 169 98 166 112C164 126 160 137 149 135Z" fill="#dd9474" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M40 104C41 112 42 120 45 127M160 104C159 112 158 120 155 127" fill="none" stroke="#b06650" stroke-width="2.4" /></g>
+  <!-- face -->
+  <defs><path id="h" d="M47 84C47 56 68 40 100 40C132 40 153 56 153 84C154 102 154 116 151 130C147 150 138 168 124 181C115 188 108 191 100 191C92 191 85 188 76 181C62 168 53 150 49 130C46 116 46 102 47 84Z"/><clipPath id="c"><use href="#h"/></clipPath></defs>
+  <use href="#h" fill="#dda687" stroke="#0b0b12" stroke-width="5"/>
+  <g clip-path="url(#c)">
+  <path d="M144 70C148 100 150 122 141 146C133 168 118 178 98 180L102 200L170 190L168 70Z" fill="#c08565" />
+  <path d="M36 40L164 40L158 92C140 76 90 72 46 98Z" fill="#c08565" />
+  <path d="M54 120C64 112 80 116 85 125C80 137 64 139 55 132ZM115 125C120 116 136 112 146 120C144 133 130 139 118 134ZM94 94C97 91 103 91 106 94L109 126C105 133 95 133 91 126ZM87 177C94 173 106 173 113 177C108 185 92 185 87 177Z" fill="#f1c3a5" /></g><use href="#h" fill="none" stroke="#0b0b12" stroke-width="5"/>
+  <!-- hair -->
+  <path d="M50 136C40 136 32 130 28 120C34 113 33 101 32 88C28 50 48 14 94 7C136 4 164 30 168 66C169 84 172 98 178 107C174 117 164 123 154 123C153 112 152 101 149 90L144 97C141 86 135 78 127 73L123 82C118 74 111 69 103 67L97 75C93 69 88 68 83 70L77 80C71 82 65 86 59 92C53 104 51 120 50 136Z" fill="#2f231d" stroke="#0b0b12" stroke-width="4.5" />
+  <!-- light strands -->
+  <path d="M116 16C84 14 56 32 46 62M124 24C94 24 66 40 54 70M130 34C106 34 82 44 66 68M134 46C116 46 100 50 88 60M136 22C150 34 158 52 160 74M144 40C152 54 156 72 158 92M40 80C42 98 40 110 38 118M48 86C46 102 46 116 45 126M162 84C163 98 166 106 168 110" fill="none" stroke="#6f5546" stroke-width="2.4" />
+  <!-- eyes -->
+  <clipPath id="e73"><path d="M59 103C65 95 79 95 86 103C80 109 66 109 59 103Z"/></clipPath>
+  <path d="M59 103C65 95 79 95 86 103C80 109 66 109 59 103Z" fill="#fbf6f2" />
+  <g clip-path="url(#e73)"><circle cx="73" cy="101" r="5.6" fill="#5b4a30"/><circle cx="73" cy="101" r="2.8" fill="#120a08"/></g><circle cx="75.0" cy="99.0" r="1.6" fill="#fff"/>
+  <path d="M58 103C65 94 80 94 87 103" fill="none" stroke="#1c100e" stroke-width="2.7" />
+  <clipPath id="e127"><path d="M114 103C121 95 135 95 141 103C134 109 120 109 114 103Z"/></clipPath>
+  <path d="M114 103C121 95 135 95 141 103C134 109 120 109 114 103Z" fill="#fbf6f2" />
+  <g clip-path="url(#e127)"><circle cx="127" cy="101" r="5.6" fill="#5b4a30"/><circle cx="127" cy="101" r="2.8" fill="#120a08"/></g><circle cx="129.0" cy="99.0" r="1.6" fill="#fff"/>
+  <path d="M113 103C120 94 135 94 142 103" fill="none" stroke="#1c100e" stroke-width="2.7" />
+  <path d="M63 111C69 114 78 114 83 110M117 110C122 114 131 114 137 111" fill="none" stroke="#b8765a" stroke-width="2" />
+  <!-- brows -->
+  <path d="M55 88C63 82 76 83 88 89M112 89C124 83 137 82 145 88" fill="none" stroke="#2f211b" stroke-width="5" />
+  <!-- mouth -->
+  <path d="M78 157C86 155 93 153 97 154C100 155 102 155 104 154C108 153 115 155 123 157C117 167 109 170 100 170C91 170 84 167 78 157Z" fill="#c98a76" />
+  <path d="M84 158C94 156.500 107 156.500 117 158C112 162 107 163 100 163C94 163 89 162 84 158Z" fill="#fff" stroke="#5a241f" stroke-width="2" />
+  <path d="M75 156C79 158 83 158 87 157.500M126 156C122 158 118 158 114 157.500" fill="none" stroke="#4a1f1a" stroke-width="2.6" />
+  <!-- nose -->
+  <path d="M89 121C85 128 86 135 91 136C95 135 97 139 100 139C104 139 106 135 109 136C114 135 115 128 111 121" fill="none" stroke="#9c5a42" stroke-width="2.8" />
+  <path d="M91 136C95 134 97 139 100 139C104 139 106 134 109 136" fill="none" stroke="#4f261b" stroke-width="2.7" /></svg>

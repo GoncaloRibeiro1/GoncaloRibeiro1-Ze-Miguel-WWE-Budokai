@@ -262,7 +262,7 @@ html, body {
 /* tag, name and version, stacked at the top of the disc's visible half, clear of the faces */
 #select .tag { top: calc(-256 * var(--u)); height: calc(30 * var(--u)); padding: 0 calc(14 * var(--u)); line-height: calc(27 * var(--u)); font-size: calc(20 * var(--u)); white-space: nowrap;
   background: var(--c2); border: calc(2 * var(--u)) solid #fff; border-radius: calc(8 * var(--u)) calc(8 * var(--u)) 0 0; }
-#select .plate { top: calc(-228 * var(--u)); width: calc(220 * var(--u)); height: calc(44 * var(--u)); line-height: calc(38 * var(--u)); font-size: calc(27 * var(--u)); text-align: center; white-space: nowrap;
+#select .plate { top: calc(-228 * var(--u)); width: calc(220 * var(--u)); height: calc(44 * var(--u)); line-height: calc(38 * var(--u)); font-size: calc(27 * var(--fit, 1) * var(--u)); text-align: center; white-space: nowrap;
   text-shadow: 0 0 calc(4 * var(--u)) #000, calc(2 * var(--u)) calc(2 * var(--u)) 0 #000a; background: linear-gradient(var(--c), var(--c2)); border: calc(3 * var(--u)) solid #fff; box-shadow: 0 0 0 calc(2 * var(--u)) #2a2466; }
 #select .p1 :is(.tag, .plate) { left: calc(-54 * var(--u)); } #select .p2 :is(.tag, .plate) { right: calc(-54 * var(--u)); }
 #select .version { top: calc(-174 * var(--u)); left: calc((var(--mid) - 95) * var(--u)); width: calc(190 * var(--u)); height: calc(36 * var(--u)); display: flex; justify-content: space-between; align-items: center; padding: 0 calc(10 * var(--u));

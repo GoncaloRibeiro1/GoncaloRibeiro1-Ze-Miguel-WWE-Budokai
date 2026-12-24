@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 2 200 200" stroke-linejoin="round" stroke-linecap="round">
+  <defs><clipPath id="c"><path d="M48 60C52 40 74 30 102 30C132 30 152 40 156 62C160 82 160 106 157 126C154 146 146 160 134 169C124 178 112 182 100 182C86 182 72 176 62 166C52 156 47 142 45 126C42 104 44 80 48 60Z"/></clipPath></defs>
+  <!-- jacket, shirt -->
+  <path d="M-10 210L2 182C16 168 36 160 52 152L148 150C166 158 186 166 198 180L210 210Z" fill="#22345f" stroke="#0b0b12" stroke-width="6"/>
+  <path d="M56 160L70 210L136 210L150 156Z" fill="#1650b8"/><path d="M84 176L86 210L118 210L120 176Z" fill="#fff"/>
+  <path d="M54 158C66 184 84 194 101 195C120 194 138 182 148 156L154 164C144 190 124 206 101 206C80 206 60 192 50 168Z" fill="#fff" stroke="#0b0b12" stroke-width="3"/>
+  <path d="M50 150C48 170 54 194 60 210M150 148C156 166 160 190 156 210" fill="none" stroke="#0b0b12" stroke-width="11"/>
+  <path d="M50 150C48 170 54 194 60 210M150 148C156 166 160 190 156 210" fill="none" stroke="#cfae62" stroke-width="6"/>
+  <!-- ears -->
+  <path d="M46 90C36 86 33 96 36 108C37 122 40 132 48 132ZM156 90C165 86 168 96 165 108C164 122 160 130 154 131Z" fill="#cf8a6c" stroke="#0b0b12" stroke-width="4.500"/>
+  <path d="M40 98C42 104 43 114 43 124M161 98C159 104 158 114 158 122" fill="none" stroke="#9a5a43" stroke-width="2.500"/>
+  <!-- white hair behind -->
+  <path d="M44 100C34 88 34 68 40 50C44 36 58 26 76 20C92 13 112 9 126 14C142 20 154 32 159 48C166 62 168 80 160 98L150 96L146 60L60 60L52 98Z" fill="#dcdcd8" stroke="#0b0b12" stroke-width="6"/>
+  <!-- face -->
+  <path d="M48 60C52 40 74 30 102 30C132 30 152 40 156 62C160 82 160 106 157 126C154 146 146 160 134 169C124 178 112 182 100 182C86 182 72 176 62 166C52 156 47 142 45 126C42 104 44 80 48 60Z" fill="#e0a081" stroke="#0b0b12" stroke-width="5"/>
+  <g clip-path="url(#c)">
+    <path d="M136 40C146 70 146 110 140 136C134 158 120 170 98 176L100 190L170 180L170 40Z" fill="#bf7d60"/>
+    <path d="M44 130C54 154 74 166 98 168C114 168 128 164 138 154L134 186L60 186Z" fill="#c98a6b"/>
+    <path d="M66 52C80 44 104 46 116 52C116 64 104 68 92 68C78 68 68 62 66 52ZM54 104C64 100 76 106 80 114C76 124 62 126 54 120ZM94 92C98 88 106 88 108 94L110 116C104 122 96 120 94 114ZM84 156C94 152 108 152 116 156C112 164 92 166 84 156Z" fill="#f0bd9f"/>
+    <!-- temples -->
+    <path d="M40 40L70 34C58 44 54 60 56 78C54 88 52 94 48 100L38 98ZM166 40L138 34C150 46 152 62 150 80C152 90 154 96 158 100L170 98Z" fill="#dcdcd8"/>
+  </g>
+  <!-- combed fringe -->
+  <path d="M46 58C50 38 64 28 82 22C100 14 118 12 130 18C146 26 154 40 157 54C150 42 140 33 128 31C112 34 98 40 82 42C66 44 54 50 46 58Z" fill="#ecece8" stroke="#0b0b12" stroke-width="3"/>
+  <path d="M56 44C70 34 90 32 108 24M66 42C84 38 102 34 118 26M50 52C44 64 42 78 44 90M156 60C160 70 160 82 158 90" fill="none" stroke="#a5a6ab" stroke-width="2.500"/>
+  <!-- cheeks, wrinkles -->
+  <path d="M88 116C80 124 72 134 68 146C66 152 66 156 67 160M117 114C124 124 134 130 137 140C138 146 136 150 135 153" fill="none" stroke="#8f4f38" stroke-width="3.500"/>
+  <path d="M74 54C86 50 98 52 106 55M72 62C82 59 96 60 104 62M100 74V84M107 74V83M52 88C48 90 46 94 46 98M150 86C154 88 156 92 156 96M68 170C76 176 86 178 92 178M118 176C126 174 132 170 136 164" fill="none" stroke="#b06e52" stroke-width="2.200"/>
+  <path d="M62 101C70 106 80 106 88 100M117 98C124 103 134 102 141 95" fill="none" stroke="#a8604a" stroke-width="2.800"/>
+  <circle cx="58" cy="122" r="1.700" fill="#a8644a"/><circle cx="64" cy="104" r="1.500" fill="#a8644a"/><circle cx="142" cy="112" r="1.700" fill="#8f523c"/><circle cx="146" cy="120" r="1.400" fill="#8f523c"/><circle cx="76" cy="58" r="1.500" fill="#b9775c"/><path d="M52 66C55 65 56 72 53 75C50 74 50 69 52 66Z" fill="#9b7a78"/>
+  <!-- eyes -->
+  <path d="M64 95C70 87 82 87 88 94C82 98 70 99 64 95Z" fill="#fff" stroke="#1c100e" stroke-width="2.500"/>
+  <path d="M118 91C124 84 134 83 141 88C136 93 124 95 118 91Z" fill="#fff" stroke="#1c100e" stroke-width="2.500"/>
+  <circle cx="76" cy="92.500" r="4" fill="#2e211c"/><circle cx="131" cy="88.500" r="3.700" fill="#2e211c"/><circle cx="77.500" cy="91" r="1.200" fill="#fff"/><circle cx="132.300" cy="87.200" r="1.100" fill="#fff"/>
+  <path d="M61 92C68 83 82 82 90 91M116 88C122 79 136 78 143 85" fill="none" stroke="#1c100e" stroke-width="3"/>
+  <!-- bushy white brows -->
+  <path d="M57 84C60 72 72 67 82 70L88 80C80 76 70 77 64 82L58 90ZM120 74C124 65 138 60 146 68L150 82C144 76 132 72 124 76Z" fill="#f4f4f0" stroke="#7a6a66" stroke-width="2"/>
+  <!-- nose -->
+  <path d="M90 104C86 112 85 120 90 124C94 122 97 129 103 129C109 129 112 124 117 124C121 120 120 112 116 106" fill="none" stroke="#8f4f38" stroke-width="3"/>
+  <path d="M90 124C94 122 97 129 103 129C109 129 112 124 116 124" fill="none" stroke="#3a1a14" stroke-width="3.500"/>
+  <!-- half smile -->
+  <path d="M84 146C94 149 112 145 128 139C122 149 110 152 100 151C94 151 88 149 84 146Z" fill="#c67a72"/>
+  <path d="M78 145C86 146 90 142 98 142C104 143 116 141 131 138" fill="none" stroke="#3a1a14" stroke-width="3.500"/>
+</svg>

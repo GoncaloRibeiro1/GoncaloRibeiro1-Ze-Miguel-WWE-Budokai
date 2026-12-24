@@ -34,14 +34,8 @@ function placeholder() {
   for (const m of CAST) {
     const one = document.createElement('canvas'); // drawFighter clears its canvas, so one each
     one.width = one.height = m.size;
-    const o = one.getContext('2d')!;
-    o.scale(m.size / 256, m.size / 256);
-    drawFighter(o, m.pose, ROSTER[m.who].look, 1);
-    c.save();
-    c.translate(m.x, m.y - m.size * 0.96);
-    c.scale(m.facing, 1); // mirrored here: drawFighter's own flip assumes a 256 px canvas
-    c.drawImage(one, -m.size / 2, 0);
-    c.restore();
+    drawFighter(one.getContext('2d')!, m.pose, ROSTER[m.who].look, m.facing);
+    c.drawImage(one, m.x - m.size / 2, m.y - m.size * 0.96);
   }
   return cv;
 }

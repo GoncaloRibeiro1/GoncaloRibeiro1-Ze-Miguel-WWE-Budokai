@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="583"
+   height="761"
+   viewBox="12 4 164 214"
+   stroke-linejoin="round"
+   stroke-linecap="round"
+   version="1.1"
+   id="svg77"
+   sodipodi:docname="leo-kid-side.svg"
+   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview79"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.1064389"
+     inkscape:cx="291.92755"
+     inkscape:cy="381.8557"
+     inkscape:window-width="1854"
+     inkscape:window-height="1011"
+     inkscape:window-x="66"
+     inkscape:window-y="32"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg77" />
+  <defs
+     id="defs9">
+    <linearGradient
+       id="g"
+       gradientUnits="userSpaceOnUse"
+       x1="0"
+       y1="0"
+       x2="0"
+       y2="130">
+      <stop
+         offset="0"
+         stop-color="#c79c66"
+         id="stop2" />
+      <stop
+         offset=".5"
+         stop-color="#a67a49"
+         id="stop4" />
+      <stop
+         offset="1"
+         stop-color="#7f5a35"
+         id="stop6" />
+    </linearGradient>
+  </defs>
+  <!-- face -->
+  <defs
+     id="defs15">
+    <path
+       id="h"
+       d="M66 218L62 146L70 80L154 70C160 82 160 92 157 103C159 109 164 115 168 121C171 127 167 132 161 131.500C161 135 164.500 138 164.500 142C164 144.500 162 146 161 147C163.500 149 163 153 160 154.500C159.500 158 162 162 161 166C159 174 151 179 141 178C131 178 122 176 114 172C112 186 114 200 120 218Z" />
+    <clipPath
+       id="c">
+      <use
+         href="#h"
+         id="use12" />
+    </clipPath>
+  </defs>
+  <use
+     href="#h"
+     fill="#f0b796"
+     stroke="#0b0b12"
+     stroke-width="5.5"
+     id="use17" />
+  <g
+     clip-path="url(#c)"
+     id="g29">
+    <path
+       d="M56 130C74 156 94 170 118 173L138 180L122 190L126 222L60 222Z"
+       fill="#d3906d"
+       id="path19" />
+    <path
+       d="M78 140C90 160 108 170 130 176L142 180C114 180 88 168 72 148Z"
+       fill="#d3906d"
+       opacity=".55"
+       id="path21" />
+    <path
+       d="M70 70L166 66L160 104C150 98 142 102 128 101C114 106 106 112 96 126L72 124Z"
+       fill="#d3906d"
+       opacity=".55"
+       id="path23" />
+    <path
+       d="M108 135C118 125 134 127 139 138C134 153 118 155 109 147ZM160 113L167 123C165 129 159 127 156 120ZM144 166C149 162 156 163 158 167C155 173 146 173 144 166Z"
+       fill="#fedcc2"
+       id="path25" />
+    <path
+       d="M109 140C119 131 133 133 138 142C131 153 118 154 110 148Z"
+       fill="#ea8068"
+       opacity=".42"
+       id="path27" />
+  </g>
+  <use
+     href="#h"
+     fill="none"
+     stroke="#0b0b12"
+     stroke-width="5.5"
+     id="use31" />
+  <!-- blue V neck -->
+  <path
+     d="M54 219L60 196L108 214L126 204L130 219Z"
+     fill="#f6f7fb"
+     stroke="#0b0b12"
+     stroke-width="4.5"
+     id="path33" />
+  <path
+     d="M58 195L63 186C78 198 96 204 110 206L121 194L127 202L112 216C94 214 74 208 58 195Z"
+     fill="#2d3a9c"
+     stroke="#0b0b12"
+     stroke-width="3.5"
+     id="path35" />
+  <!-- hair -->
+  <clipPath
+     id="hc">
+    <path
+       d="M161 92C165 78 162 62 152 49C143 34 126 24 107 22C102 17 95 18 92 21C68 22 48 34 38 54C29 70 28 92 34 112C37 126 43 138 51 146C58 147 65 143 69 136C73 130 74 124 74 118C77 113 84 111 91 113L95 122C99 118 101 113 102 107C106 109 109 111 112 111C116 107 118 102 118 96C124 99 130 101 135 101C137 98 138 95 138 91C146 95 154 95 161 92Z"
+       id="path37" />
+  </clipPath>
+  <path
+     d="M 161,92 C 165,78 162,62 152,49 143,34 126,24 107,22 102,17 95,18 92,21 68,22 48,34 38,54 29,70 28,92 34,112 37,126 50.895944,141.43755 58.895944,149.43755 65.895944,150.43755 65,143 69,136 c 4,-6 5,-12 5,-18 3,-5 10,-7 17,-5 l 4,9 c 4,-4 6,-9 7,-15 4,2 7,4 10,4 4,-4 6,-9 6,-15 6,3 12,5 17,5 2,-3 3,-6 3,-10 8,4 16,4 23,1 z"
+     fill="url(#g)"
+     stroke="#0b0b12"
+     stroke-width="4.5"
+     id="path40"
+     sodipodi:nodetypes="ccccccccccccccccc" />
+  <g
+     clip-path="url(#hc)"
+     id="g46">
+    <path
+       d="M98 28C120 32 138 46 146 68C149 78 150 84 150 90C140 84 134 74 126 64C116 52 104 42 98 28ZM86 30C94 48 108 62 112 82C113 92 113 98 111 104C102 98 98 88 92 78C84 62 82 46 86 30ZM74 32C54 44 42 66 42 94C44 106 46 114 50 122C54 108 62 98 66 84C72 66 76 50 74 32Z"
+       fill="#dcb27c"
+       id="path42" />
+    <path
+       d="M108 28C132 34 150 50 156 78M96 36C112 50 126 64 130 90M80 34C76 54 80 78 94 102M66 36C48 50 38 70 38 96M70 74C66 88 62 100 62 118M44 116C48 126 52 132 56 138"
+       fill="none"
+       stroke="#6b4a2c"
+       stroke-width="2.2"
+       id="path44" />
+  </g>
+  <path
+     d="M 161,92 C 165,78 162,62 152,49 143,34 126,24 107,22 102,17 95,18 92,21 68,22 48,34 38,54 29,70 28,92 34,112 37,126 51.762732,144.3524 59.762732,152.3524 66.762732,153.3524 65,143 69,136 c 4,-6 5,-12 5,-18 3,-5 10,-7 17,-5 l 4,9 c 4,-4 6,-9 7,-15 4,2 7,4 10,4 4,-4 6,-9 6,-15 6,3 12,5 17,5 2,-3 3,-6 3,-10 8,4 16,4 23,1 z"
+     fill="none"
+     stroke="#0b0b12"
+     stroke-width="4.5"
+     id="path48"
+     sodipodi:nodetypes="ccccccccccccccccc" />
+  <!-- ear, half under the hair -->
+  <path
+     d="M76 121C82 113 91 116 92 124C93 131 95 136 91 141C86 146 79 143 76 136C73 130 73 125 76 121Z"
+     fill="#e5a283"
+     stroke="#0b0b12"
+     stroke-width="4"
+     id="path50" />
+  <path
+     d="M82 125C87 125 87 130 84 133C83 136 85 137 86 139"
+     fill="none"
+     stroke="#b8704f"
+     stroke-width="2.2"
+     id="path52" />
+  <clipPath
+     id="e1">
+    <path
+       d="M130 114C135 105 147 104 153.500 112C150 118 137 119 130 114Z"
+       id="path54" />
+  </clipPath>
+  <path
+     d="M130 114C135 105 147 104 153.500 112C150 118 137 119 130 114Z"
+     fill="#fbf6f2"
+     id="path57" />
+  <g
+     clip-path="url(#e1)"
+     id="g63">
+    <circle
+       cx="145"
+       cy="111"
+       r="5.6"
+       fill="#7793a0"
+       id="circle59" />
+    <circle
+       cx="145"
+       cy="111"
+       r="2.8"
+       fill="#120a08"
+       id="circle61" />
+  </g>
+  <circle
+     cx="146.8"
+     cy="109.2"
+     r="1.4"
+     fill="#fff"
+     id="circle65" />
+  <path
+     d="M128 113.500C134 102.500 147 102 155 111"
+     fill="none"
+     stroke="#1c100e"
+     stroke-width="2.8"
+     id="path67" />
+  <path
+     d="M129 104C136 98.500 146 98 156 102"
+     fill="none"
+     stroke="#7d5a38"
+     stroke-width="3.6"
+     id="path69" />
+  <path
+     d="M154 123C150 127 152 132 156 131.500C158.500 130.500 160 132 162 131.500"
+     fill="none"
+     stroke="#9c5638"
+     stroke-width="2.4"
+     id="path71" />
+  <!-- closed smile -->
+  <path
+     d="M146 149C152 148 158 146 163 146C164.500 149 162.500 152 161 153.500C155 155 149 153 146 149Z"
+     fill="#d8837c"
+     id="path73" />
+  <path
+     d="M141 146.500C147 150.500 155 150.500 161.500 148.500"
+     fill="none"
+     stroke="#6a2a26"
+     stroke-width="2.6"
+     id="path75" />
+</svg>

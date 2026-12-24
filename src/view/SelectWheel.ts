@@ -1,5 +1,5 @@
 import { ROSTER, type CharacterDef } from '../data/characters';
-import { clonePose, drawFighter, drawPortrait, lerpPose, POSES } from './rig';
+import { clonePose, drawFighter, drawPortrait, lerpPose, POSES, stance } from './rig';
 
 // ============================================================
 //  One player's half of the character select screen: the wheel of
@@ -21,7 +21,7 @@ export interface WheelState {
 const FACES = 16;                       // faces around the wheel
 const RADIUS = 300;                     // wheel centre to face centre, in stage pixels
 const SPIN_RATE = 16;                   // how fast the wheel catches up (higher = snappier)
-const BODY = 768;                       // fighter canvas size (the rig draws on 256)
+const BODY = 768;                       // fighter canvas size
 
 export class SelectWheel {
   readonly el = document.createElement('div');
@@ -46,7 +46,6 @@ export class SelectWheel {
       <div class="ready">Ready!</div>`;
     this.$('.tag').textContent = tag;
     this.body = this.$<HTMLCanvasElement>('.body').getContext('2d')!;
-    this.body.scale(BODY / 256, BODY / 256);
 
     for (let i = 0; i < FACES; i++) {
       const el = document.createElement('div');
@@ -76,7 +75,9 @@ export class SelectWheel {
     this.el.classList.toggle('waiting', s.waiting);
     this.el.classList.toggle('random', !def);
     this.el.style.setProperty('--aura', `#${(def?.aura ?? 0x8d86c9).toString(16).padStart(6, '0')}`);
-    this.$('.plate').textContent = def?.name ?? 'RANDOM';
+    const name = def?.name ?? 'RANDOM';
+    this.$('.plate').textContent = name;
+    this.$('.plate').style.setProperty('--fit', String(Math.min(1, 9 / name.length))); // long names get smaller letters
     this.$('.version').hidden = s.versions.length < 2;
     this.$('.version span').textContent = s.versions[s.version] ?? '';
     this.placeFaces();
@@ -91,10 +92,11 @@ export class SelectWheel {
       if (Math.abs(s.turn - this.pos) < 0.002) this.pos = s.turn;
       this.placeFaces();
     }
-    const idle = lerpPose(POSES.idle, POSES.idle2, (Math.sin(this.clock * 3.2) + 1) / 2);
+    const look = (this.defAt(s.slot) ?? ROSTER[0]).look;
+    const idle = lerpPose(...stance(look).idle, (Math.sin(this.clock * 3.2) + 1) / 2);
     this.pose = lerpPose(this.pose, s.ready ? POSES.victory : idle, 1 - Math.exp(-13 * dt));
-    // P2 is mirrored in CSS: drawFighter's own flip assumes a 256 px canvas. "?" is a black silhouette.
-    drawFighter(this.body, this.pose, (this.defAt(s.slot) ?? ROSTER[0]).look, 1);
+    // P2 is mirrored in CSS. "?" is a black silhouette.
+    drawFighter(this.body, this.pose, look, 1);
   }
 
   /** Which turn face `i` stands for: of all the ones it could be, the nearest to `near`. */

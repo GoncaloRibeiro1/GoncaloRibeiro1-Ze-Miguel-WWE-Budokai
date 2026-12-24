@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="752" viewBox="4 2 184 213" stroke-linejoin="round" stroke-linecap="round">
+  <!-- face -->
+  <defs><path id="h" d="M54 222C60 198 61 176 57 152C38 140 25 116 24 88C23 48 54 16 98 14C134 13 156 34 162 62C165 72 166 82 165 92C164 97 164 101 165 105C168 112 176 119 180 127C182.500 134 176 138.500 168 138C166 140.500 166.500 143 168 145.500C169 149 167.500 151 165.500 152.500C167.500 154.500 167.500 158.500 164.500 161C162.500 164 163.500 167 166 170C168 176 166 183 161 186.500C154 190.500 144 190.500 136 188.500C130 194 126 204 128 222Z"/><clipPath id="c"><use href="#h"/></clipPath></defs>
+  <use href="#h" fill="#e2a685" stroke="#0b0b12" stroke-width="5.5"/>
+  <g clip-path="url(#c)">
+    <path d="M54 146C72 162 96 186 138 188L130 222L46 222Z" fill="#b97658" />
+    <path d="M90 128C96 156 114 174 144 184L150 190C118 190 94 172 84 146Z" fill="#b97658" opacity=".55"/>
+  <!-- very short grey hair round the back -->
+    <path d="M20 66C40 64 58 74 74 88C86 92 98 88 108 86C112 98 110 110 106 118L74 130C74 144 66 154 54 158L16 130Z" fill="#aaa199" opacity=".9"/>
+    <path d="M32 80L38 86M46 78L52 84M38 98L43 105M54 94L59 101M46 114L50 121M62 108L65 115M56 128L60 135M88 96L92 101M100 92L102 99M66 88L71 93M32 104L36 112M50 138L54 144" fill="none" stroke="#7d746d" stroke-width="1.9" />
+    <path d="M40 72L46 77M58 82L64 87M30 92L34 98M52 104L56 111" fill="none" stroke="#d9d3cc" stroke-width="1.9" />
+    <path d="M88 26C108 18 136 26 146 44C150 60 138 66 122 62C104 60 84 44 88 26ZM112 124C121 114 134 117 139 127C135 140 121 143 113 135ZM167 108L177 125C174 132 168 129 165 121ZM148 174C153 169 160 170 163 174C161 182 152 183 148 179Z" fill="#f7ceb0" />
+    <path d="M112 130C121 122 132 124 138 131C132 142 120 143 113 137Z" fill="#d0644c" opacity=".26"/>
+    <path d="M98 124C102 146 118 160 134 164L170 160L170 196L132 196C108 186 94 158 94 130Z" fill="#7d746d" opacity=".2"/>
+  </g>
+  <use href="#h" fill="none" stroke="#0b0b12" stroke-width="5.5"/>
+  <!-- navy blazer, burgundy jumper, white collar -->
+  <path d="M96 226L106 206C118 208 128 205 136 200L146 226Z" fill="#8e1f2b" stroke="#0b0b12" stroke-width="4" />
+  <path d="M32 224L44 200C66 212 90 217 108 216L114 226Z" fill="#1d2c44" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M50 184C70 200 100 206 131 194L138 209C126 212 116 214 108 216C82 216 58 210 42 200Z" fill="#f7f7fa" stroke="#0b0b12" stroke-width="4" />
+  <path d="M138 71C146 68 154 69 160 72M136 80C144 77 154 77 161 80" fill="none" stroke="#c98464" stroke-width="1.8" />
+  <clipPath id="e1"><path d="M133 106C139 99.500 148.500 99 154 104.500C149.500 109 139.500 110 133 106Z"/></clipPath>
+  <path d="M133 106C139 99.500 148.500 99 154 104.500C149.500 109 139.500 110 133 106Z" fill="#fbf6f2" />
+  <g clip-path="url(#e1)"><circle cx="147" cy="103.6" r="4.6" fill="#4f3a2c"/><circle cx="147" cy="103.6" r="2.3" fill="#120a08"/></g><circle cx="148.8" cy="101.8" r="1.4" fill="#fff"/>
+  <path d="M130.500 106.500C137 96.500 149.500 96 156.500 104" fill="none" stroke="#1c100e" stroke-width="2.8" />
+  <path d="M131 100C138 93 150 92.500 157 99M135 113.500C142 118.500 149 117 153.500 113M128 105L122 102M128 109.500L122 111" fill="none" stroke="#a5644a" stroke-width="2" />
+  <!-- brow -->
+  <path d="M132 92C139 85 151 85 161 90" fill="none" stroke="#8a7a6e" stroke-width="5" />
+  <path d="M150 136C142 139 136 146 134 156" fill="none" stroke="#a5644a" stroke-width="2.5" />
+  <!-- closed half smile -->
+  <path d="M148 154C155 152.500 161 152 166 151C168 154 166.500 157 164.500 159.500C158 161 151 159.500 148 154Z" fill="#c27a6c" />
+  <path d="M143 152C149 155.500 158 155.500 165.500 153" fill="none" stroke="#6b2f28" stroke-width="2.7" />
+  <!-- strong nose -->
+  <path d="M160 123C154 129 155 137.500 162 138C166.500 136.500 170 139.500 175 138" fill="none" stroke="#542a1a" stroke-width="2.7" />
+  <!-- big ear -->
+  <path d="M72 116C71 100 84 93 93 100C102 109 106 125 105 142C101 153 91 151 86 144C77 136 72 128 72 116Z" fill="#d48e6f" stroke="#0b0b12" stroke-width="4" />
+  <path d="M80 115C82 104 92 107 96 117C92 121 92 130 97 137" fill="none" stroke="#a5644a" stroke-width="2.6" />
+</svg>

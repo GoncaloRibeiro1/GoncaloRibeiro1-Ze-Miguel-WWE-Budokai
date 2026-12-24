@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="-22 -14 244 244" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M62 150L59 200L100 226L141 200L138 150Z" fill="#e8a68c" stroke="#0b0b12" stroke-width="5" />
+  <path d="M63 154C80 190 120 190 137 154L140 194C120 210 80 210 60 194Z" fill="#c0785f" />
+  <!-- grey puffer jacket -->
+  <path d="M-14 242L-6 214C12 201 38 196 58 188L100 232L142 188C162 196 188 201 206 214L214 242Z" fill="#62616e" stroke="#0b0b12" stroke-width="5.5" />
+  <path d="M-4 226C6 222 14 220 22 220M204 226C194 222 186 220 178 220" fill="none" stroke="#42414c" stroke-width="2.4" />
+  <!-- neon vest, purple collar, green lanyard -->
+  <path d="M24 242L30 206C40 202 48 198 54 194L82 242ZM176 242L170 206C160 202 152 198 146 194L118 242Z" fill="#c4f21c" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M44 210L62 240M156 210L138 240" fill="none" stroke="#8fb80c" stroke-width="2.4" />
+  <path d="M58 184C50 190 47 198 48 206L88 242L112 242L152 206C153 198 150 190 142 184L100 226Z" fill="#3f3180" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M57 200L92 236M143 200L108 236" fill="none" stroke="#6f60b8" stroke-width="2.4" />
+  <path d="M52 102C41 93 33 101 36 115C37 130 44 144 54 144Z" fill="#d98c72" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M148 102C159 93 167 101 164 115C163 130 156 144 146 144Z" fill="#d98c72" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M43 109C47 116 44 125 49 133M157 109C153 116 156 125 151 133" fill="none" stroke="#ad674f" stroke-width="2.3" />
+  <!-- face -->
+  <defs><path id="h" d="M49 84C50 56 72 38 100 38C128 38 150 56 151 84C153 104 153 122 151 139C149 158 141 171 129 180C120 186.500 110 189 100 189C90 189 80 186.500 71 180C59 171 51 158 49 139C47 122 47 104 49 84Z"/><clipPath id="c"><use href="#h"/></clipPath></defs>
+  <use href="#h" fill="#ecb091" stroke="#0b0b12" stroke-width="5.5"/>
+  <g clip-path="url(#c)">
+    <path d="M160 60C153 100 153 136 145 156C135 176 118 187 98 193L104 208L176 198L172 50Z" fill="#c0785f" opacity=".45"/>
+  <!-- shadow of the hat, grey hair at the temples -->
+    <path d="M36 30H164L160 92C146 78 124 70 100 70C76 70 54 78 40 92Z" fill="#c0785f" opacity=".8"/>
+    <path d="M44 60L62 66C60 82 58 96 58 112L50 122L42 120ZM156 60L138 66C140 82 142 96 142 112L150 122L158 120Z" fill="#c9c6c0" stroke="#8f8b85" stroke-width="1.8" />
+    <path d="M56 124C65 115 79 118 84 127C80 140 66 143 57 135ZM116 127C121 118 135 115 144 124C143 135 134 143 120 140ZM93 92H107L110 124C106 131 94 131 90 124ZM86 174C92 169 108 169 114 174C109 182 91 182 86 174Z" fill="#fad0ba" />
+    <path d="M54 129C64 120 78 122 84 130C78 142 64 144 55 137ZM116 130C122 122 136 120 146 129C145 137 136 144 122 142Z" fill="#d9654c" opacity=".3"/>
+  <!-- white stubble -->
+    <path d="M46 138C52 156 60 164 72 166C72 154 78 144 90 141L110 141C122 144 128 154 128 166C140 164 148 156 154 138L160 170L130 200L70 200L40 170Z" fill="#d6d1ca" opacity=".5"/>
+    <path d="M72 166C82 178 118 178 128 166L126 192H74Z" fill="#d6d1ca" opacity=".35"/>
+  </g>
+  <use href="#h" fill="none" stroke="#0b0b12" stroke-width="5.5"/>
+  <!-- small brown eyes under heavy lids -->
+  <clipPath id="e1"><path d="M62 105C68 98.500 79 98.500 87 106C79 109.500 69 109.500 62 105Z"/></clipPath>
+  <path d="M62 105C68 98.500 79 98.500 87 106C79 109.500 69 109.500 62 105Z" fill="#fbf6f2" />
+  <g clip-path="url(#e1)"><circle cx="75" cy="103.5" r="4.8" fill="#5a4636"/><circle cx="75" cy="103.5" r="2.4" fill="#120a08"/></g><circle cx="76.8" cy="101.7" r="1.4" fill="#fff"/>
+  <path d="M59 106.500C66 96 80 96 89 107.500" fill="none" stroke="#1c100e" stroke-width="2.8" />
+  <clipPath id="e2"><path d="M113 106C121 98.500 132 98.500 138 105C131 109.500 121 109.500 113 106Z"/></clipPath>
+  <path d="M113 106C121 98.500 132 98.500 138 105C131 109.500 121 109.500 113 106Z" fill="#fbf6f2" />
+  <g clip-path="url(#e2)"><circle cx="125" cy="103.5" r="4.8" fill="#5a4636"/><circle cx="125" cy="103.5" r="2.4" fill="#120a08"/></g><circle cx="126.8" cy="101.7" r="1.4" fill="#fff"/>
+  <path d="M111 107.500C120 96 134 96 141 106.500" fill="none" stroke="#1c100e" stroke-width="2.8" />
+  <path d="M60 100C67 92 80 91 88 98M112 98C120 91 133 92 140 100M63 113C70 118 79 117 85 113M115 113C121 117 130 118 137 113M56 106L51 104M56 110L51 112M144 106L149 104M144 110L149 112" fill="none" stroke="#ad674f" stroke-width="1.9" />
+  <!-- pale brows -->
+  <path d="M58 91C66 84 78 84 88 89M112 89C122 84 134 84 142 91" fill="none" stroke="#8b8078" stroke-width="4.6" />
+  <path d="M80 133C71 138 66 146 65 156M120 133C129 138 134 146 135 156" fill="none" stroke="#ad674f" stroke-width="2.5" />
+  <!-- long broad nose -->
+  <path d="M88 116C81 124 81 134 88 135.500C93 134.500 95 140 100 140C105 140 107 134.500 112 135.500C119 134 119 124 112 116" fill="none" stroke="#9c5238" stroke-width="2.8" />
+  <path d="M88 135.500C93 134.500 95 140 100 140C105 140 107 134.500 112 135.500" fill="none" stroke="#57281c" stroke-width="2.7" />
+  <!-- gentle smile -->
+  <path d="M79 152C88 152.500 112 152.500 121 152C117 161 110 164.500 100 164.500C90 164.500 83 161 79 152Z" fill="#c4716a" stroke="#6b2a28" stroke-width="2.3" />
+  <path d="M83.500 153.800C91 154.300 109 154.300 116.500 153.800C112.500 158 108 159.200 100 159.200C92 159.200 87.500 158 83.500 153.800Z" fill="#fff" />
+  <!-- chin cord -->
+  <path d="M50 84C49 130 60 176 97 204M150 84C151 130 140 176 103 204M100 204V222" fill="none" stroke="#0b0b12" stroke-width="4.4" />
+  <path d="M50 84C49 130 60 176 97 204M150 84C151 130 140 176 103 204M100 204V222" fill="none" stroke="#2a3f2c" stroke-width="2" />
+  <path d="M95 200H105V212H95Z" fill="#24242c" stroke="#0b0b12" stroke-width="2.5" />
+  <!-- neon sun hat -->
+  <clipPath id="k"><path d="M44 56C44 22 60 -7 100 -8C140 -7 156 22 156 56C140 44 122 39 100 39C78 39 60 44 44 56Z"/></clipPath>
+  <path d="M44 56C44 22 60 -7 100 -8C140 -7 156 22 156 56C140 44 122 39 100 39C78 39 60 44 44 56Z" fill="#c4f21c" stroke="#0b0b12" stroke-width="5" />
+  <g clip-path="url(#k)">
+    <path d="M124 -10C140 12 144 34 138 60L166 60V-10Z" fill="#8fb80c" opacity=".6"/>
+    <path d="M62 34C64 16 72 6 84 1" fill="none" stroke="#ecff9a" stroke-width="4" />
+  </g>
+  <path d="M44 56C44 22 60 -7 100 -8C140 -7 156 22 156 56C140 44 122 39 100 39C78 39 60 44 44 56Z" fill="none" stroke="#0b0b12" stroke-width="5" />
+  <path d="M94 10C88 14 88 24 94 28C100 31 107 27 107 19C107 12 100 7 94 10ZM100 9L104 3M94 16C98 18 101 22 101 27" fill="none" stroke="#4f7a14" stroke-width="2" />
+  <path d="M100 36C74 36 54 44 42 60C32 72 22 76 8 74C10 88 20 98 32 98C46 97 52 84 66 76C76 71 88 69 100 69C112 69 124 71 134 76C148 84 154 97 168 98C180 98 190 88 192 74C178 76 168 72 158 60C146 44 126 36 100 36Z" fill="#c4f21c" stroke="#0b0b12" stroke-width="5" />
+  <path d="M26 86C40 86 48 74 62 65C74 59 86 57 100 57C114 57 126 59 138 65C152 74 160 86 174 86" fill="none" stroke="#8fb80c" stroke-width="3" />
+  <path d="M58 56C70 48 84 45 98 45" fill="none" stroke="#ecff9a" stroke-width="3" />
+</svg>

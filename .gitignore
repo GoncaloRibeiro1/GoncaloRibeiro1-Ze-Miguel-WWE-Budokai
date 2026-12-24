@@ -19,3 +19,6 @@ Thumbs.db
 # editor (keep shared extension recommendations)
 .vscode/*
 !.vscode/extensions.json
+
+#images to create custom characters
+art/

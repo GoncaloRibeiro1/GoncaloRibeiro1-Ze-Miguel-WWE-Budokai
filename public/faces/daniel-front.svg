@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="-14 -8 228 228" stroke-linejoin="round" stroke-linecap="round">
+  <defs><linearGradient id="bd" gradientUnits="userSpaceOnUse" x1="0" y1="156" x2="0" y2="184"><stop offset="0" stop-color="#2b2526"/><stop offset="1" stop-color="#8b857f"/></linearGradient></defs>
+  <!-- neck -->
+  <path d="M62 156L60 194C80 216 120 216 140 194L138 156Z" fill="#dfa27d" stroke="#0b0b12" stroke-width="5" />
+  <path d="M62 160C80 190 120 190 138 160L141 188C122 206 78 206 59 188Z" fill="#b97653" />
+  <!-- dark green jumper with white spots -->
+  <path d="M-14 240L-4 212C14 200 40 194 58 184C72 212 128 212 142 184C160 194 186 200 204 212L214 240Z" fill="#14443a" stroke="#0b0b12" stroke-width="6" />
+  <g fill="#f4f4ef"><circle cx="14" cy="212" r="4"/><circle cx="34" cy="205" r="3"/><circle cx="30" cy="222" r="4.5"/><circle cx="166" cy="205" r="3"/><circle cx="186" cy="213" r="4"/><circle cx="172" cy="222" r="4.5"/><circle cx="2" cy="226" r="3"/><circle cx="199" cy="227" r="3"/></g>
+  <path d="M57 182C71 209 129 209 143 182L150 189C134 222 66 222 50 189Z" fill="#0c2f28" stroke="#0b0b12" stroke-width="4" />
+  <!-- ears -->
+  <path d="M50 100C39 90 33 98 35 112C37 128 43 140 54 137ZM150 100C161 90 167 98 165 112C163 128 157 140 146 137Z" fill="#cf8763" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M41 106C42 114 44 122 48 129M159 106C158 114 156 122 152 129" fill="none" stroke="#96502f" stroke-width="2.4" />
+  <!-- face -->
+  <defs><path id="h" d="M49 84C49 54 70 34 100 34C130 34 151 54 151 84C153 102 153 122 150 138C147 156 139 169 127 177C118 182.500 109 185 100 185C91 185 82 182.500 73 177C61 169 53 156 50 138C47 122 47 102 49 84Z"/><clipPath id="c"><use href="#h"/></clipPath></defs>
+  <use href="#h" fill="#dfa27d" stroke="#0b0b12" stroke-width="5"/>
+  <g clip-path="url(#c)">
+  <path d="M146 56C151 104 150 134 141 154C131 172 114 180 98 182L104 200L174 190L172 56Z" fill="#b97653" opacity=".6"/>
+  <path d="M36 28L164 28L156 88C150 64 138 58 122 56C104 53 84 54 70 60C60 66 54 78 48 98Z" fill="#b97653" opacity=".7"/>
+  <path d="M76 66C88 60 112 60 124 66C121 79 111 83 100 83C89 83 79 79 76 66ZM54 122C63 113 78 116 84 126C80 138 62 140 54 133ZM116 126C122 116 137 113 146 122C145 133 138 140 120 138ZM94.500 96C97 94 103 94 105.500 96L108 122C104 129 96 129 92 122Z" fill="#f4c5a2" />
+  <path d="M53 126C62 118 76 121 82 129C76 139 61 140 54 134ZM118 129C124 121 138 118 147 126C146 134 139 139 124 138Z" fill="#d9694d" opacity=".28"/>
+  <!-- short beard: light on the jaw -->
+  <path d="M46 116C50 132 56 142 66 146L134 146C144 142 150 132 154 116L160 204L40 204Z" fill="#2b2526" opacity=".28"/>
+  </g>
+  <use href="#h" fill="none" stroke="#0b0b12" stroke-width="5"/>
+  <!-- goatee, going grey at the chin -->
+  <clipPath id="g1"><path d="M68 142C75 133 90 131 100 134.500C110 131 125 133 132 142C138 151 138 163 133 171C126 180 113 184 100 184C87 184 74 180 67 171C62 163 62 151 68 142Z"/></clipPath>
+  <g clip-path="url(#g1)">
+  <path d="M50 126L150 126L150 190L50 190Z" fill="url(#bd)" />
+  <path d="M71 158L73 163M76 165L79 171M84 169L86 176M93 173L94 179M104 174L103 180M113 171L111 177M121 167L118 173M128 160L126 166M80 158L82 162M119 159L117 163" fill="none" stroke="#c9c4bd" stroke-width="1.3" />
+  <path d="M80 168L82 173M89 172L90 178M99 175L99 181M108 173L107 179M117 170L115 175" fill="none" stroke="#4a4343" stroke-width="1.3" />
+  </g>
+  <!-- narrow brown eyes -->
+  <clipPath id="e1"><path d="M62 103C68 95 80 95 87 104C79 108 69 108 62 103Z"/></clipPath>
+  <path d="M62 103C68 95 80 95 87 104C79 108 69 108 62 103Z" fill="#fbf6f2" />
+  <g clip-path="url(#e1)"><circle cx="75.5" cy="100.5" r="4.7" fill="#5b4630"/><circle cx="75.5" cy="100.5" r="2.35" fill="#120a08"/></g><circle cx="77.3" cy="98.7" r="1.4" fill="#fff"/>
+  <path d="M59.500 103C66.500 92.500 80 92.500 89 105" fill="none" stroke="#1c100e" stroke-width="2.8" />
+  <clipPath id="e2"><path d="M113 104C120 95 132 95 138 103C131 108 121 108 113 104Z"/></clipPath>
+  <path d="M113 104C120 95 132 95 138 103C131 108 121 108 113 104Z" fill="#fbf6f2" />
+  <g clip-path="url(#e2)"><circle cx="124.5" cy="100.5" r="4.7" fill="#5b4630"/><circle cx="124.5" cy="100.5" r="2.35" fill="#120a08"/></g><circle cx="126.3" cy="98.7" r="1.4" fill="#fff"/>
+  <path d="M111 105C120 92.500 133.500 92.500 140.500 103" fill="none" stroke="#1c100e" stroke-width="2.8" />
+  <path d="M65 111C72 114 80 113 86 109M114 109C120 113 128 114 135 111M56 101L51 98M56 106L51 107M144 101L149 98M144 106L149 107" fill="none" stroke="#a4603f" stroke-width="1.8" />
+  <!-- thick brows -->
+  <path d="M57 92C64 82 78 81 91 88L90 93C80 89 68 89 58 94ZM143 92C136 82 122 81 109 88L110 93C120 89 132 89 142 94Z" fill="#2b2526" stroke="#2b2526" stroke-width="2" />
+  <!-- smile lines -->
+  <path d="M82 124C75 127 68 132 64 139M118 124C125 127 132 132 136 139" fill="none" stroke="#a4603f" stroke-width="2.3" />
+  <!-- nose -->
+  <path d="M89 112C83 118 83 127 89 128.500C93 127 95 132 100 132C105 132 107 127 111 128.500C117 127 117 118 111 112" fill="none" stroke="#94512f" stroke-width="2.8" />
+  <path d="M89 128.500C93 127 95 132 100 132C105 132 107 127 111 128.500" fill="none" stroke="#4a2215" stroke-width="2.7" />
+  <!-- smile under the moustache -->
+  <path d="M76 147C86 145.500 95 145 100 146C105 145 114 145.500 124 147C120 158 111 163 100 163C89 163 80 158 76 147Z" fill="#c4736a" stroke="#4a1f1b" stroke-width="2.2" />
+  <path d="M80 148.500C90 147.500 110 147.500 120 148.500C115 155.500 109 157 100 157C91 157 85 155.500 80 148.500Z" fill="#fff" />
+  <!-- short black curly hair, straight hairline -->
+  <path d="M50 112C45 100 43 84 43 70C42 55 46 41 55 32C57 26 64 22 70 23C75 16 84 14 91 16C98 11 106 11 112 15C120 13 128 16 132 22C140 23 146 28 148 35C156 45 158 56 157 70C157 84 155 100 150 112C149 98 148 84 144 72C142 62 139 55 134 52C120 47.500 104 47 92 49C80 50 68 52 62 56C57 63 55 74 53 86C52 96 51 104 50 112Z" fill="#1e1b20" stroke="#0b0b12" stroke-width="4.5" />
+  <!-- little curls -->
+  <path d="M60 40C61 34 67 31 72 34M78 28C81 23 88 22 92 26M99 24C103 20 110 21 113 25M120 27C125 23 132 26 134 31M72 43C76 38 83 38 86 42M92 37C96 33 103 34 106 38M112 38C116 34 123 36 125 40M139 40C143 40 146 43 147 47M52 60C52 55 54 51 57 49M49 74C49 82 50 90 51 97M151 74C151 82 150 90 149 97" fill="none" stroke="#56505a" stroke-width="2.5" />
+</svg>

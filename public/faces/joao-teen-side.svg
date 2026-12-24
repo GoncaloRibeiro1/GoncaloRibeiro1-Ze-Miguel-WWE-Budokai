@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="600"
+   height="680"
+   viewBox="10 6 150 170"
+   stroke-linejoin="round"
+   stroke-linecap="round"
+   version="1.1"
+   id="svg76"
+   sodipodi:docname="joao-teen-side.svg"
+   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview78"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.2382353"
+     inkscape:cx="299.61995"
+     inkscape:cy="340.4038"
+     inkscape:window-width="1854"
+     inkscape:window-height="1011"
+     inkscape:window-x="66"
+     inkscape:window-y="32"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg76" />
+  <defs
+     id="defs6">
+    <path
+       id="h"
+       d="M56 182L55 130C47 108 47 74 63 54C79 40 106 38 120 50C129 60 131 72 131 80C130 86 128 90 128 94C131 102 131 112 129 120C129 134 124 146 115 153C108 158 100 158 93 154L98 182Z" />
+    <clipPath
+       id="c">
+      <use
+         href="#h"
+         id="use3" />
+    </clipPath>
+  </defs>
+  <use
+     href="#h"
+     fill="#dd9c78"
+     stroke="#0b0b12"
+     stroke-width="6"
+     id="use8" />
+  <g
+     clip-path="url(#c)"
+     id="g20">
+    <path
+       d="M44 124C62 146 80 153 98 155L112 159L98 186L40 186Z"
+       fill="#a9694c"
+       id="path10" />
+    <path
+       d="M58 114C64 134 80 147 98 152L112 157C92 164 66 150 55 128Z"
+       fill="#c27d5c"
+       id="path12" />
+    <path
+       d="M60 60L136 60L134 86C116 88 96 84 70 90Z"
+       fill="#a9694c"
+       id="path14" />
+    <path
+       d="M76 110C86 105 96 109 99 116C94 124 82 124 76 119ZM102 147C107 144 113 144 117 147C113 153 106 153 102 147Z"
+       fill="#f0bd9b"
+       id="path16" />
+    <path
+       d="M76 116C84 110 94 112 98 118C92 126 80 125 76 120Z"
+       fill="#e07f63"
+       opacity=".4"
+       id="path18" />
+  </g>
+  <use
+     href="#h"
+     fill="none"
+     stroke="#0b0b12"
+     stroke-width="6"
+     id="use22" />
+  <!-- ear, half under the hair -->
+  <path
+     d="M57 108C54 118 56 131 62 132C68 131 71 121 70 110Z"
+     fill="#cf8a66"
+     stroke="#0b0b12"
+     stroke-width="3.5"
+     id="path24" />
+  <!-- hair -->
+  <path
+     d="M 53,134 C 43,124 29.941551,100.0385 30.941551,80.038496 c 2,-30 20.572355,-47.613784 46.572355,-52.613784 C 101.51391,23.424712 127,35 133,56 c 3,12 2,24 -2,37 -1,-5 -2,-9 -4,-12 -13,-1 -26,-7 -34,-18 -7,6 -13,14 -16,24 -1,11 -3,21 -7,30 -4,2 -8,2 -11,1 -1,6 -3,12 -6,16 z"
+     fill="#231b1a"
+     stroke="#0b0b12"
+     stroke-width="5.5"
+     id="path26"
+     sodipodi:nodetypes="ccccccccccc" />
+  <!-- light strands -->
+  <path
+     d="m 99.337859,29.901773 c -22,-1 -44.481645,13.085861 -56.481645,35.085861 M 117,38 C 95,35 66.897373,46.080833 52.897373,70.080833 M 125,48 C 105,42 79.239854,51.807231 64.239854,75.807231 M 129,57.76699 c -13,-7 -23.24901,-3.080561 -33.249011,1.919439 M 130,70 c -6,-6 -17.59812,-5.375587 -24.59812,-3.375587 M 43.709928,79.007085 c -1,14 2.544677,29.128345 7.544677,39.128345 m 3.476617,-32.953777 c -1,12 2.713269,22.509017 5.713269,27.509017 M 65.204815,86.3712 c -1,12 0.541769,16.17134 3.541769,21.17134"
+     fill="none"
+     stroke="#5e4a42"
+     stroke-width="2.4"
+     id="path28"
+     sodipodi:nodetypes="cccccccccccccccc" />
+  <clipPath
+     id="e95">
+    <path
+       d="M82 98C87 91 97 90 103 97C97 102 88 102 82 98Z"
+       id="path30" />
+  </clipPath>
+  <path
+     d="M82 98C87 91 97 90 103 97C97 102 88 102 82 98Z"
+     fill="#fbf6f2"
+     id="path33" />
+  <g
+     clip-path="url(#e95)"
+     id="g39">
+    <circle
+       cx="95"
+       cy="95.5"
+       r="4.7"
+       fill="#4b3227"
+       id="circle35" />
+    <circle
+       cx="95"
+       cy="95.5"
+       r="2.35"
+       fill="#120a08"
+       id="circle37" />
+  </g>
+  <circle
+     cx="96.6"
+     cy="93.9"
+     r="1.3"
+     fill="#fff"
+     id="circle41" />
+  <path
+     d="M80 99C86 89 97 88 104 97"
+     fill="none"
+     stroke="#1c100e"
+     stroke-width="2.8"
+     id="path43" />
+  <clipPath
+     id="e121">
+    <path
+       d="M114 96C117 90 123 90 126 95C124 99 118 100 114 96Z"
+       id="path45" />
+  </clipPath>
+  <path
+     d="M114 96C117 90 123 90 126 95C124 99 118 100 114 96Z"
+     fill="#fbf6f2"
+     id="path48" />
+  <g
+     clip-path="url(#e121)"
+     id="g54">
+    <circle
+       cx="121"
+       cy="94.5"
+       r="4"
+       fill="#4b3227"
+       id="circle50" />
+    <circle
+       cx="121"
+       cy="94.5"
+       r="2.0"
+       fill="#120a08"
+       id="circle52" />
+  </g>
+  <circle
+     cx="122.4"
+     cy="93.1"
+     r="1.1"
+     fill="#fff"
+     id="circle56" />
+  <path
+     d="M113 96C116 88 123 88 127 93"
+     fill="none"
+     stroke="#1c100e"
+     stroke-width="2.6"
+     id="path58" />
+  <path
+     d="M84 105C90 108 97 107 102 103"
+     fill="none"
+     stroke="#b06e50"
+     stroke-width="1.9"
+     id="path60" />
+  <path
+     d="M84 87C90 83 97 83 104 86M113 86C118 83 123 83 128 86"
+     fill="none"
+     stroke="#241a1a"
+     stroke-width="3.8"
+     id="path62" />
+  <path
+     d="M107 98C110 104 116 107 119 112C121 117 117 120 113 119C109 121 104 119 102 115C103 109 105 104 107 98Z"
+     fill="#f0bd9b"
+     id="path64" />
+  <path
+     d="M113 102C116 106 119 109 120 113C121 118 117 120 113 119C109 121 104 119 102 115"
+     fill="none"
+     stroke="#4a241a"
+     stroke-width="2.7"
+     id="path66" />
+  <path
+     d="M97 116C92 120 89 125 89 130"
+     fill="none"
+     stroke="#b06e50"
+     stroke-width="2.3"
+     id="path68" />
+  <path
+     d="M92 129C104 130 116 129 127 125C126 139 118 145 110 144C102 143 96 138 92 129Z"
+     fill="#c9736a"
+     id="path70" />
+  <path
+     d="M95 130C106 131.500 117 130 125 127C123 136 116 139.500 110 139C103 138.500 98 135 95 130Z"
+     fill="#fff"
+     stroke="#5a241f"
+     stroke-width="2.3"
+     id="path72" />
+  <path
+     d="M47 164C62 173 89 173 104 164L107 175L44 175Z"
+     fill="#f4f5fa"
+     stroke="#0b0b12"
+     stroke-width="4"
+     id="path74" />
+</svg>

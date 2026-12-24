@@ -3,7 +3,7 @@ import { RING } from '../data/config';
 import type { FighterModel } from '../model/FighterModel';
 import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
-import { POSES, type Pose, clonePose, drawFighter, lerpPose } from './rig';
+import { POSES, RIG_GROUND, RIG_SIZE, type Pose, clonePose, drawFighter, lerpPose, stance } from './rig';
 import { ATTACK_POSES } from './attackPoses';
 import type { AttackId } from '../data/attacks';
 import { TEX } from './EffectsView';
@@ -22,7 +22,7 @@ import { AfterimageTrail } from './AfterimageTrail';
 // ============================================================
 
 const SPRITE_H = 2.7;
-const CANVAS = 256;
+const CANVAS = 512;       // texture size: sharp enough to read a face
 const DASH_LIFT = 0.4;    // homing dash: the lunge pose hovers this high above the mat (view only)
 const EVADE_LIFT = 0.12;  // evasive dash: a small hop
 const HOVER_BOB = 0.06;   // flying: gentle up/down drift
@@ -58,7 +58,7 @@ export class FighterView {
     this.tex.anisotropy = 4;
 
     const g = new THREE.PlaneGeometry(SPRITE_H, SPRITE_H);
-    const groundGap = ((CANVAS - 246) / CANVAS) * SPRITE_H;
+    const groundGap = ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * SPRITE_H;
     g.translate(0, SPRITE_H / 2 - groundGap, 0);
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide }));
     scene.add(this.mesh);
@@ -92,8 +92,8 @@ export class FighterView {
     switch (m.state) {
       case 'vanish': // not drawn
       case 'turn':
-      case 'idle': return lerpPose(P.idle, P.idle2, (Math.sin(this.clock * 3.2) + 1) / 2);
-      case 'walk': return lerpPose(P.walkA, P.walkB, (Math.sin(this.walkPhase) + 1) / 2);
+      case 'idle': return lerpPose(...stance(m.def.look).idle, (Math.sin(this.clock * 3.2) + 1) / 2);
+      case 'walk': return lerpPose(...stance(m.def.look).walk, (Math.sin(this.walkPhase) + 1) / 2);
       case 'dash': {
         if (m.dashKind === 'evade') return P.dashEvade;
         // tilt the lunge with the flight path: nose up when flying up at someone, down when diving

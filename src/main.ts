@@ -7,6 +7,7 @@ import { FightScene, type ControllerFactory, type FightSetup } from './scenes/Fi
 import { firstPick, pickedDef, SelectScene, type Pick } from './scenes/SelectScene';
 import { TitleScene } from './scenes/TitleScene';
 import { PauseOverlay } from './scenes/PauseOverlay';
+import { preloadFaces } from './view/faces';
 import { initAudio } from './view/AudioView';
 import { KeyboardController } from './controller/KeyboardController';
 import { GamepadController } from './controller/GamepadController';
@@ -118,6 +119,7 @@ for (const p of pads) p.onAnyButton = anyInput;
 addEventListener('pointerdown', anyInput);
 addEventListener('keydown', (e) => { if (e.code === 'KeyH') document.getElementById('controls')!.classList.toggle('hidden'); });
 
+await preloadFaces();
 showTitle(false);
 new GameLoop((dt) => {
   scenes.update(dt);

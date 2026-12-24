@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="583" height="761" viewBox="12 4 164 214" stroke-linejoin="round" stroke-linecap="round">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="140"><stop offset="0" stop-color="#ebcb84"/><stop offset=".55" stop-color="#dcb468"/><stop offset="1" stop-color="#b98c48"/></linearGradient></defs>
+  <!-- face -->
+  <defs><path id="h" d="M66 218L62 146L70 80L154 70C160 82 160 92 157 102C159 108 164 114 168 120C171 126 167 131 161 130.500C161 134 164.500 137 164.500 141C164 143.500 162 145 161 146C163.500 148 163 152 160 153.500C159.500 157 162 161 161 166C159 174 151 179 141 178C131 178 122 176 114 172C112 186 114 200 120 218Z"/><clipPath id="c"><use href="#h"/></clipPath></defs>
+  <use href="#h" fill="#f0b899" stroke="#0b0b12" stroke-width="5.5"/>
+  <g clip-path="url(#c)">
+  <path d="M56 130C74 156 94 170 118 173L138 180L122 190L126 222L60 222Z" fill="#d49070" />
+  <path d="M78 140C90 160 108 170 130 176L142 180C114 180 88 168 72 148Z" fill="#d49070" opacity=".55"/>
+  <path d="M70 70L166 66L160 100C150 98 142 102 128 99C112 104 102 108 92 120L72 124Z" fill="#d49070" opacity=".55"/>
+  <path d="M108 134C118 124 134 126 139 137C134 152 118 154 109 146ZM160 112L167 122C165 128 159 126 156 119ZM144 166C149 162 156 163 158 167C155 173 146 173 144 166Z" fill="#fedcc4" />
+  <path d="M109 139C119 130 133 132 138 141C131 152 118 153 110 147Z" fill="#ea8068" opacity=".42"/>
+  </g>
+  <use href="#h" fill="none" stroke="#0b0b12" stroke-width="5.5"/>
+  <!-- neck of the white tennis shirt -->
+  <path d="M61 188C74 206 102 210 119 194L126 212L125 217L56 217Z" fill="#f6f7fb" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M60 199C76 215 104 218 122 205" fill="none" stroke="#c3c9da" stroke-width="2.4" />
+  <!-- ear -->
+  <path d="M76 113C83 108 91 113 91 121C92 128 95 133 91 139C86 145 78 142 75 134C71 126 70 118 76 113Z" fill="#e5a486" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M82 122C87 122 87 128 84 131C83 134 85 136 86 137" fill="none" stroke="#b8704f" stroke-width="2.2" />
+  <!-- blond curls -->
+  <path d="M163 91C170 86 173 76 168 67C169 54 160 44 150 41C145 27 131 17 117 17C105 9 85 9 74 17C58 19 45 30 41 44C29 52 23 67 27 81C19 92 21 107 28 115C23 126 28 137 37 141C42 152 55 155 63 148C71 144 73 134 71 125C76 120 84 120 90 121C90 112 94 105 102 101C109 103 118 101 122 96C129 101 138 100 143 95C150 99 158 97 163 91Z" fill="url(#g)" stroke="#0b0b12" stroke-width="4.5" />
+  <!-- strands -->
+  <path d="M78 24C60 32 48 46 44 64M92 24C74 38 62 56 58 78C54 92 46 98 42 110M108 28C94 42 84 58 82 78C80 92 74 98 68 108M118 32C138 38 152 52 158 70C160 78 158 84 154 90M112 46C128 52 138 66 140 82M106 60C114 68 118 78 116 92M40 120C42 130 50 136 58 136" fill="none" stroke="#fae9b8" stroke-width="2.8" />
+  <path d="M66 26C50 38 42 52 38 72C36 84 36 92 38 102M100 24C84 38 72 56 70 78C68 92 60 100 56 116M116 38C134 44 148 58 150 80M104 48C96 60 94 72 94 86C92 96 86 102 82 110M110 54C122 62 130 74 129 90M50 118C52 126 58 128 62 126" fill="none" stroke="#a4773a" stroke-width="2.2" />
+  <!-- blue-grey eye -->
+  <clipPath id="e1"><path d="M130 113C135 102 147 101 153.500 110C150 117 137 118 130 113Z"/></clipPath>
+  <path d="M130 113C135 102 147 101 153.500 110C150 117 137 118 130 113Z" fill="#fbf6f2" />
+  <g clip-path="url(#e1)"><circle cx="145" cy="109.5" r="6" fill="#6f93a6"/><circle cx="145" cy="109.5" r="3.0" fill="#120a08"/></g><circle cx="146.8" cy="107.7" r="1.4" fill="#fff"/>
+  <path d="M128 112C134 100 147 99.500 155 109.500" fill="none" stroke="#1c100e" stroke-width="2.8" />
+  <!-- brow -->
+  <path d="M130 102C137 98 146 98 154 101.500" fill="none" stroke="#b08a4e" stroke-width="3" />
+  <!-- small nose -->
+  <path d="M154 122C150 126 152 131 156 130.500C158.500 129.500 160 131 162 130.500" fill="none" stroke="#9c5638" stroke-width="2.4" />
+  <!-- smile -->
+  <path d="M143 147C150 146 156 145.500 162 145C164 148 162.500 151 161 153C154 156 147 153 143 147Z" fill="#d8837c" />
+  <path d="M140 144.500C147 150 155 150 161.500 147.500" fill="none" stroke="#6a2a26" stroke-width="2.6" />
+</svg>
