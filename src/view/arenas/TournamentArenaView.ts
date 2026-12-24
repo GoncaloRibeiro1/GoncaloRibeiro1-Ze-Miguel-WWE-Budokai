@@ -199,8 +199,8 @@ export class TournamentArenaView implements ArenaView {
     this.add(new THREE.PlaneGeometry(3.2, 3.6), new THREE.MeshBasicMaterial({ map: emblemTexture(), transparent: true, alphaTest: 0.4 }), 0, 1.8, Z + 4.62);
     const sign = this.add(new THREE.BoxGeometry(10.4, 2, 0.35), [toon(BRICK), toon(BRICK), toon(BRICK), toon(BRICK), new THREE.MeshBasicMaterial({ map: signTexture() }), toon(BRICK)], 0, 5.7, Z + 5);
     sign.rotation.x = 0.1;
-    const demon = () => new THREE.MeshBasicMaterial({ map: demonTexture(), transparent: true, alphaTest: 0.4 });
-    this.add(new THREE.PlaneGeometry(4, 2.9), demon(), 0, 8.8, Z + 1.72); // on the tower
+    const demon = new THREE.MeshBasicMaterial({ map: demonTexture(), transparent: true, alphaTest: 0.4 }); // all three share it
+    this.add(new THREE.PlaneGeometry(4, 2.9), demon, 0, 8.8, Z + 1.72); // on the tower
 
     // the wall between the grass and the temple, with its broken gate and two stone demons
     for (const s of [-1, 1]) {
@@ -211,7 +211,7 @@ export class TournamentArenaView implements ArenaView {
         this.box(0.68, h, 1, i === 1 ? BRICK : CREAM, s * (2.4 + i * 0.7), h / 2, -WALL);
         this.box(0.8, 0.22, 1.08, CREAM, s * (2.4 + i * 0.7), h * 0.62, -WALL);
       }
-      this.add(new THREE.PlaneGeometry(3.6, 2.6), demon(), s * 6.1, 1.35, -WALL + 0.56);
+      this.add(new THREE.PlaneGeometry(3.6, 2.6), demon, s * 6.1, 1.35, -WALL + 0.56);
     }
   }
 
