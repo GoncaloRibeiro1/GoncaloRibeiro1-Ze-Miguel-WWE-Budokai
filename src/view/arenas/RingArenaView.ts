@@ -73,6 +73,7 @@ export class RingArenaView implements ArenaView {
     scene.fog = new THREE.Fog(0x07080d, 20, 48);
     this.marks = new CraterMarks(this.group, events, def.half + 0.28);
     events.on('arenaBlast', () => { for (const side of this.ropes) side.hit(0, 9); });
+    events.on('missileHit', () => { for (const side of this.ropes) side.hit(0, 3.5); });
     events.on('rope', (e) => this.ropeImpact(e.fighter.pos.x, e.fighter.pos.z, Math.min(9, e.speed * 1.1)));
     scene.add(this.group);
     const H = def.half, MY = RING.matY;

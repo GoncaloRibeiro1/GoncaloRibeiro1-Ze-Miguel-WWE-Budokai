@@ -150,6 +150,25 @@ export class ImpactView {
       camera.shake(1); camera.punch(0.5);
       hud.flash(1);
     });
+    events.on('missileHit', (e) => {
+      const at = e.pos.clone(); at.y += 0.5;
+      this.freeze(0.08);
+      fx.spark(at, 0xffa020, 3.4); fx.shock(at, 0xffe27a, 1.8);
+      for (let i = 0; i < 16; i++) { // a ball of fire, and the smoke it leaves
+        const a = Math.random() * Math.PI * 2, out = Math.random() * 4.5, up = 1 + Math.random() * 6;
+        const v = new THREE.Vector3(Math.cos(a) * out, up, Math.sin(a) * out);
+        if (i % 3) fx.add(TEX.glow, at, [0xff5020, 0xffa020, 0xffe27a][i % 3], 1.1, 0.3, 0.45 + Math.random() * 0.3, true, v);
+        else fx.add(TEX.dust, at, 0x4a4550, 0.9, 3, 1 + Math.random() * 0.7, false, v);
+      }
+      for (let i = 0; i < 4; i++) { // …and smaller ones all over the place
+        const more = at.clone(); more.x += (Math.random() - 0.5) * 9; more.z += (Math.random() - 0.5) * 9; more.y += Math.random() * 1.4;
+        fx.spark(more, i % 2 ? 0xff5020 : 0xffa020, 1.5 + Math.random());
+        fx.add(TEX.dust, more, 0x55505c, 0.8, 2.6, 0.9 + Math.random() * 0.5, false, new THREE.Vector3(0, 2, 0));
+      }
+      fx.dust(e.pos, 10, 1.6);
+      camera.shake(0.7);
+      hud.flash(0.3);
+    });
     events.on('clink', (e) => {
       const at = e.fighter.pos.clone().lerp(e.fighter.opponent.pos, 0.5); at.y += 1.62;
       this.freeze(0.1);
@@ -238,7 +257,7 @@ export class ImpactView {
   private waist(f: FighterModel) { const p = f.pos.clone(); p.y += 0.9; return p; }
 
   private hitPoint(a: FighterModel, v: FighterModel) {
-    const p = a.pos.clone().lerp(v.pos, 0.7);
+    const p = a.pos.clone().lerp(v.pos, Math.max(0.7, 1 - 0.5 / Math.max(0.5, a.pos.distanceTo(v.pos)))); // hit from afar: still right by the victim
     p.y = v.pos.y + 1.25;
     // nudge toward the camera so the spark draws in front of the body
     p.addScaledVector(this.camera.fwd, -0.3);

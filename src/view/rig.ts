@@ -98,6 +98,24 @@ export const CHAIR_POSES = {
   stretch: pose(-34, -8, [160, 14], [148, 20], [82, -30], [76, -24]),
 } satisfies Record<string, Pose>;
 
+/** In front of Zé Miguel's hair (view/specials/HairSpecialView.ts). */
+export const SWOON_POSES = {
+  heart:  pose(8, -6, [34, 124], [26, 128], [8, -14], [-8, -10]),    // both hands on the heart, leaning in
+  heart2: pose(11, -10, [38, 120], [30, 124], [10, -18], [-6, -14]),
+  dizzy:  pose(-16, -14, [128, 118], [-30, 20], [14, -36], [-12, -30]), // back of the hand on the forehead, knees giving
+  dizzy2: pose(-22, -20, [132, 114], [-38, 16], [20, -46], [-8, -36]),
+} satisfies Record<string, Pose>;
+
+/** João at the door of his plane, and under his glider (view/specials/AirRaidSpecialView.ts). */
+export const RAID_POSES = {
+  aim:    pose(-12, -4, [196, -52], [62, 24], [30, -34], [-24, -14]),   // missile up beside his head, the other arm pointing at the target
+  throw:  pose(30, -14, [66, 8], [-34, 30], [46, -44], [-30, -8]),
+  leap:   pose(18, -20, [140, 20], [-120, -20], [58, -70], [-34, -40]), // arms and legs everywhere
+  hang:   pose(2, -4, [158, 14], [-168, -10], [26, -34], [-8, -40]),    // from the handles
+  hang2:  pose(-4, -2, [158, 14], [-168, -10], [10, -40], [-20, -26]),
+  landed: pose(20, -12, [40, 70], [-30, 50], [58, -92], [-6, -70]),     // knees giving
+} satisfies Record<string, Pose>;
+
 /** How a fighter stands and walks: [from, to] poses to swing between. The detailed bodies stand open, so you see face and chest. */
 export const stance = (L: Look): { idle: [Pose, Pose]; walk: [Pose, Pose] } => (L.gear || L.outfit || L.fur
   ? { idle: [POSES.wrestle, POSES.wrestle2], walk: [POSES.wrestleWalkA, POSES.wrestleWalkB] }

@@ -74,6 +74,7 @@ export class FighterView {
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.75),
       new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false }));
     this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.renderOrder = 2; // over whatever lies on the floor
     scene.add(this.shadow);
 
     this.aura = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -173,8 +174,9 @@ export class FighterView {
     this.mesh.rotation.y = Math.atan2(cam.position.x - at.x, cam.position.z - at.z);
     this.trail.update(simDt, dashing, this.ctx.canvas, this.mesh);
 
-    const h = m.pos.y - m.floor + this.lift;
-    this.shadow.position.set(m.pos.x, m.floor + 0.012, m.pos.z);
+    const floor = stage ? m.arena.floorAt(at) : m.floor, h = at.y - floor + this.lift;
+    this.shadow.position.set(at.x, floor + 0.012, at.z);
+    if (stage && h > 4) this.shadow.visible = false; // up in a plane
     const ss = Math.max(0.35, 1 - h * 0.18);
     this.shadow.scale.set(ss, ss, 1);
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = ss;

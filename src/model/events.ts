@@ -50,6 +50,12 @@ export type MatchEvent =
   | { type: 'gulp'; fighter: FighterModel }                      // `fighter` swallows
   | { type: 'raceGo'; fighter: FighterModel }                    // drinking race: hammer punch now
   | { type: 'raceEnd'; fighter: FighterModel; winner: FighterModel | null } // null = a draw
+  | { type: 'planePass'; fighter: FighterModel }                 // a plane is flying in
+  | { type: 'missileThrow'; fighter: FighterModel }
+  | { type: 'missileHit'; pos: Vector3 }                         // …and it went off here
+  | { type: 'gliderOpen'; fighter: FighterModel }                // jumped out of the plane
+  | { type: 'hairSweep'; fighter: FighterModel }                 // a hand through his hair
+  | { type: 'swoon'; fighter: FighterModel }                     // `fighter` can't resist it
   | { type: 'drunk'; fighter: FighterModel }                     // had one too many
   | { type: 'fieldWarn'; field: KiFieldModel }                   // the middle of the ring is about to burn
   | { type: 'fieldLit'; field: KiFieldModel }

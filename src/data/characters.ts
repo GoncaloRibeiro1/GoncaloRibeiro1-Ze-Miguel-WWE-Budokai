@@ -260,12 +260,12 @@ export const ROSTER: RosterEntry[] = [
       face: { side: 'joao-side.svg', front: 'joao-front.svg', size: 0.94 },
     },
     versions: [
-      { id: 'kid', label: 'Kid', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
+      { id: 'kid', label: 'Kid', special: 'joaoNovo', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
         skin: '#e8ab88', top: '#f6f7fb', pants: '#1d1c24', boots: '#17161c', bulk: 0.95, height: 0.76,
         outfit: { sleeves: 'long', trim: '#dfe3ee', jacket: '#1d1c24', jacketTrim: '#4a4858' },
         face: { side: 'joao-kid-side.svg', front: 'joao-kid-front.svg', back: 'joao-kid-back.svg', size: 1.3 },
       } },
-      { id: 'teen', label: 'Teen', juice: true, stats: { speed: 1.1, power: 0.95 }, look: {
+      { id: 'teen', label: 'Teen', special: 'joaoNovo', juice: true, stats: { speed: 1.1, power: 0.95 }, look: {
         skin: '#dd9c78', top: '#f4f5fa', pants: '#3f5f8c', bulk: 0.92, height: 0.92,
         outfit: { sleeves: 'short', trim: '#cfd8ea' },
         face: { side: 'joao-teen-side.svg', front: 'joao-teen-front.svg', size: 1.06 },

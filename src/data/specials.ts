@@ -128,8 +128,44 @@ export interface DrunkDef {
   attack: number;       // × speed of punches and kicks
 }
 
+/** João's: missiles thrown from the side door of a plane, and home by glider. All of it is a cutscene. */
+export interface AirRaidDef {
+  kind: 'airRaid';
+  name: string;
+  kiCost: number;
+  // all times in seconds from the start
+  doorAt: number;       // cut from the plane flying in to João at its door
+  arenaAt: number;      // cut to the arena, where the missiles come down
+  wideAt: number;       // cut to the plane over the arena, and the jump
+  /** In order, all in one go: thrown before `arenaAt`, landing between it and `wideAt`. */
+  missiles: readonly { throwAt: number; hitAt: number }[];
+  jumpAt: number;
+  landAt: number;       // feet on the floor: the fight goes on
+  recovery: number;     // stuck afterwards
+  spread: number;       // metres from the opponent the missiles land (the last one: right on them)
+  landDist: number;     // metres from the opponent he comes down
+  damage: number;       // all the missiles together, the same for each, wherever it lands
+  motto: string;        // written on the glider (a long one takes two lines)
+}
+
+/** Zé Miguel's: a hand through his hair, and the opponent faints. All of it is a cutscene. */
+export interface HairDef {
+  kind: 'hair';
+  name: string;
+  kiCost: number;
+  // on him (all times in seconds)
+  messyTime: number;    // his hair falls over his eyes, and his hand goes up
+  sweepTime: number;    // taking it back
+  poseTime: number;     // enjoying the result
+  // on the opponent
+  swoonTime: number;
+  fallTime: number;     // over backwards; the damage comes with the thud
+  lieTime: number;      // out cold; after it the fight goes on, with them still on the floor
+  damage: number;
+}
+
 /** Every kind of special there is: new ones join here. */
-export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef;
+export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef;
 
 // three sizes of beam: quick ones are hard to avoid, heavy ones hurt but give you time to react
 const STANDARD: Omit<BeamDef, 'name'> = {
@@ -138,6 +174,13 @@ const STANDARD: Omit<BeamDef, 'name'> = {
 const QUICK: Omit<BeamDef, 'name'> = { ...STANDARD, chargeTime: 0.42, fireTime: 0.55, hits: 5, damage: 25, width: 0.42, speed: 36 };
 const HEAVY: Omit<BeamDef, 'name'> = { ...STANDARD, chargeTime: 0.85, fireTime: 0.9, recovery: 0.4, hits: 8, damage: 37, width: 0.95, speed: 26 };
 
+// João's, whatever his age: only what the glider says changes
+const AIR_RAID: Omit<AirRaidDef, 'motto'> = {
+  kind: 'airRaid', name: 'MISSEIS OU IMPOSTOS', kiCost: 100, doorAt: 1.7, arenaAt: 3.6, wideAt: 5.4,
+  missiles: [{ throwAt: 2.1, hitAt: 4 }, { throwAt: 2.38, hitAt: 4.2 }, { throwAt: 2.66, hitAt: 4.4 }, { throwAt: 2.94, hitAt: 4.6 }, { throwAt: 3.22, hitAt: 4.8 }],
+  jumpAt: 6.5, landAt: 9.7, recovery: 0.2, spread: 1.9, landDist: 3.2, damage: 35,
+};
+
 export const SPECIALS = {
   kai:           { ...STANDARD, name: 'ONDA KAI' },
   titan:         { ...HEAVY,    name: 'RAYO TITÁN' },
@@ -145,10 +188,12 @@ export const SPECIALS = {
   marcus:        { ...HEAVY,    name: 'POUNCE BEAM' },
   nandao:        { kind: 'piupiu', name: 'PIU-PIUS', kiCost: 100, openTime: 1.3, sendCount: 2, sendInterval: 0.4, sendHold: 0.65,
     count: 5, landDelay: 0.45, landInterval: 0.42, landHold: 0.4, window: 0.25, recovery: 0.6, pictureDamage: 2.5, damage: 37 },
-  joao:          { ...STANDARD, name: 'RAIO DE NATAL' },
+  joao:          { ...AIR_RAID, motto: 'São 6 mesinhos e compensa' },
+  joaoNovo:      { ...AIR_RAID, motto: 'Quem diria que daqui a uns aninhos estava pra estes lados' }, // Kid and Teen
   rita:          { ...QUICK,    name: 'MERRY RITA' },
   dinis:         { ...QUICK,    name: 'REMATE DE LEIXÕES' },
-  zemiguel:      { ...HEAVY,    name: 'ZÉ MIGUEL FINAL' },
+  zemiguel:      { kind: 'hair', name: 'CHARME FATAL', kiCost: 60, messyTime: 1.1, sweepTime: 1, poseTime: 1.1,
+    swoonTime: 1.4, fallTime: 0.45, lieTime: 0.9, damage: 35 },
   pedro:         { kind: 'warmup', name: 'ONDA ALGARVIA', kiCost: 60, hopTime: 0.26, looseHops: 2, snapHops: 5, rubHops: 5, openTime: 0.6, window: 0.3, damage: 37,
     beam: { fireTime: 0.9, recovery: 0.4, hits: 8, width: 0.95, speed: 30 } },
   zeaugusto:     { kind: 'armchair', name: 'HORA DA SESTA', kiCost: 60, callTime: 0.5, dropTime: 0.8, followSpeed: 7.0, lockTime: 0.15, radius: 1, recovery: 0.8,

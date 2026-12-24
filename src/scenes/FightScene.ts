@@ -115,6 +115,7 @@ export class FightScene implements Scene {
     for (const v of this.blastViews.values()) v.dispose();
     this.blastViews.clear();
     for (const v of this.views) v.reset();
+    for (const v of this.specialViews) v.reset?.();
     this.overT = 0;
     this.carry = [null, null];
     this.impact.reset();
@@ -189,7 +190,7 @@ export class FightScene implements Scene {
 
     // freeze-frames (hit-stop) and KO slow-mo come from ImpactView
     const sim = this.impact.simTime(dt);
-    if (match.over) {
+    if (match.over && !match.winner?.cinematic) { // a knock-out in the middle of a cutscene: it plays to the end first
       this.overT += dt;
       if (!scuffle && this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
         this.hud.showWinner(match.winner.def.name, match.wonByRingOut ? 'RING OUT!' : 'K.O.!', this.setup.onFinished ? 'to continue' : 'for a rematch');

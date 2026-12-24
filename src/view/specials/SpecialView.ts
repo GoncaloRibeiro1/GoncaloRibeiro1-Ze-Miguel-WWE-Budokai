@@ -30,6 +30,8 @@ export interface SpecialView {
   guest?(): Guest | null;
   /** Cutscene: where the camera is this frame (null = the normal fight camera, which `cam` shows when this is called). */
   shot?(cam: THREE.Camera): Shot | null;
+  /** New round: clear away what the last one left behind. */
+  reset?(): void;
   /** Once per rendered frame, after the camera. simDt = simulation time that passed (0 in a freeze-frame), dt = real time. */
   update(dt: number, simDt: number, cam: THREE.Camera, fx: EffectsView): void;
 }
