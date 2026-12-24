@@ -1,5 +1,6 @@
 import { ROSTER, type CharacterDef } from '../data/characters';
-import { clonePose, drawFighter, drawPortrait, lerpPose, POSES, stance } from './rig';
+import { PosingFighter } from './PosingFighter';
+import { drawPortrait } from './rig';
 
 // ============================================================
 //  One player's half of the character select screen: the wheel of
@@ -21,16 +22,13 @@ export interface WheelState {
 const FACES = 16;                       // faces around the wheel
 const RADIUS = 300;                     // wheel centre to face centre, in stage pixels
 const SPIN_RATE = 16;                   // how fast the wheel catches up (higher = snappier)
-const BODY = 768;                       // fighter canvas size
 
 export class SelectWheel {
   readonly el = document.createElement('div');
   private faces: { el: HTMLElement; canvas: HTMLCanvasElement; shown: string }[] = [];
-  private body: CanvasRenderingContext2D;
+  private body = new PosingFighter();
   private state: WheelState | null = null;
   private pos = 0;                      // `turn`, smoothed
-  private clock = 0;
-  private pose = clonePose(POSES.idle);
   private dir: number;                  // P2's wheel is mirrored
 
   /** `defAt`: who is in a slot; null = "?". */
@@ -39,13 +37,13 @@ export class SelectWheel {
     this.dir = player === 0 ? 1 : -1;
     this.el.className = `wheel p${player + 1}`;
     this.el.innerHTML = `<div class="ring"></div><div class="disc"></div>
-      <canvas class="body" width="${BODY}" height="${BODY}"></canvas><div class="unknown">?</div>
+      <div class="unknown">?</div>
       <div class="tag"></div><div class="plate"></div>
       <div class="version"><b>◀</b><span></span><b>▶</b></div>
       <div class="cursor"></div><div class="arrow up"></div><div class="arrow down"></div>
       <div class="ready">Ready!</div>`;
     this.$('.tag').textContent = tag;
-    this.body = this.$<HTMLCanvasElement>('.body').getContext('2d')!;
+    this.$('.unknown').before(this.body.canvas);
 
     for (let i = 0; i < FACES; i++) {
       const el = document.createElement('div');
@@ -86,17 +84,13 @@ export class SelectWheel {
   update(dt: number) {
     const s = this.state;
     if (!s) return;
-    this.clock += dt;
     if (this.pos !== s.turn) {
       this.pos += (s.turn - this.pos) * (1 - Math.exp(-SPIN_RATE * dt));
       if (Math.abs(s.turn - this.pos) < 0.002) this.pos = s.turn;
       this.placeFaces();
     }
-    const look = (this.defAt(s.slot) ?? ROSTER[0]).look;
-    const idle = lerpPose(...stance(look).idle, (Math.sin(this.clock * 3.2) + 1) / 2);
-    this.pose = lerpPose(this.pose, s.ready ? POSES.victory : idle, 1 - Math.exp(-13 * dt));
     // P2 is mirrored in CSS. "?" is a black silhouette.
-    drawFighter(this.body, this.pose, look, 1);
+    this.body.update(dt, (this.defAt(s.slot) ?? ROSTER[0]).look, s.ready);
   }
 
   /** Which turn face `i` stands for: of all the ones it could be, the nearest to `near`. */

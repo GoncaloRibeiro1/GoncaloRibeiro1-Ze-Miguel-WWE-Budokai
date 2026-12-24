@@ -100,6 +100,7 @@ export const menuSfx = {
   move: () => tone(880, 860, 0.05, 0.12, 'square'),
   confirm: () => { tone(660, 1320, 0.12, 0.16, 'triangle'); tone(990, 1980, 0.1, 0.05, 'square'); },
   back: () => tone(600, 300, 0.1, 0.14, 'triangle'),
+  fanfare: () => { for (const [f, at] of [[523, 0], [523, 0.14], [523, 0.28], [784, 0.42], [659, 0.72], [784, 0.88], [1047, 1.04]]) { tone(f, f, 0.32, 0.16, 'square', at); tone(f / 2, f / 2, 0.32, 0.14, 'triangle', at); } noise(2.4, 1300, 0.5, 0.35, 'bandpass'); }, // tournament won
 };
 
 export class AudioView {

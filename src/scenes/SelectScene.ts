@@ -1,8 +1,9 @@
 import type { MenuInput } from '../controller/MenuInput';
 import type { Scene } from '../core/Scene';
-import { alternateColours, mainVersion, resolveVersion, ROSTER, type CharacterDef } from '../data/characters';
+import { alternateColours, ROSTER, type CharacterDef } from '../data/characters';
 import { menuSfx } from '../view/AudioView';
 import { SelectView } from '../view/SelectView';
+import { pickedDef, randomise, SLOTS, turnVersion, turnWheel, type Pick, type WheelPick } from './wheelPick';
 
 // ============================================================
 //  Character select (Budokai style): one wheel of faces per side.
@@ -12,28 +13,14 @@ import { SelectView } from '../view/SelectView';
 //  1 player chooses their fighter first, then the CPU's.
 // ============================================================
 
-/** Where a player's wheel is. `slot` = place in ROSTER, `versions` = the version last used of each character. */
-export interface Pick { slot: number; versions: number[] }
-
-const SLOTS = ROSTER.length + 1; // the extra one is "?"
-const START_DELAY = 1.1;         // seconds both fighters pose before the fight starts
-
-export const firstPick = (slot: number): Pick => ({ slot: slot % ROSTER.length, versions: ROSTER.map(mainVersion) });
-
-/** The fighter a pick stands for; null = "?". */
-export function pickedDef(p: Pick, slot = p.slot): CharacterDef | null {
-  return ROSTER[slot] ? resolveVersion(ROSTER[slot], p.versions[slot]) : null;
-}
+const START_DELAY = 1.1; // seconds both fighters pose before the fight starts
 
 export interface SelectActions {
   fight(fighters: [CharacterDef, CharacterDef], picks: [Pick, Pick]): void;
   back(): void;
 }
 
-interface Side extends Pick {
-  turn: number;  // like `slot` but never wraps, so the wheel keeps turning the same way
-  ready: boolean;
-}
+interface Side extends WheelPick { ready: boolean }
 
 export class SelectScene implements Scene {
   private view!: SelectView;
@@ -91,37 +78,23 @@ export class SelectScene implements Scene {
   }
 
   private turn(player: number, by: number) {
-    const s = this.sides[player];
-    s.turn += by;
-    s.slot = ((s.turn % SLOTS) + SLOTS) % SLOTS;
+    turnWheel(this.sides[player], by);
     menuSfx.move();
     this.refresh();
   }
 
   private changeVersion(player: number, by: number) {
-    const s = this.sides[player];
-    const n = ROSTER[s.slot]?.versions?.length ?? 1;
-    if (n < 2) return;
-    s.versions[s.slot] = (s.versions[s.slot] + by + n) % n;
+    if (!turnVersion(this.sides[player], by)) return;
     menuSfx.move();
     this.refresh();
   }
 
   private confirm(player: number) {
     const s = this.sides[player];
-    if (!ROSTER[s.slot]) this.randomise(player);
+    if (!ROSTER[s.slot]) randomise(s);
     s.ready = true;
     menuSfx.confirm();
     this.refresh();
-  }
-
-  /** From "?", spin on to a random character and version. */
-  private randomise(player: number) {
-    const s = this.sides[player];
-    const target = Math.floor(Math.random() * ROSTER.length);
-    s.turn += target + 1; // "?" is the last slot, so the first character is one step on
-    s.slot = target;
-    s.versions[target] = Math.floor(Math.random() * (ROSTER[target].versions?.length ?? 1));
   }
 
   /** Undo one step: un-ready, back to choosing 1P, or leave (returns true). */

@@ -5,12 +5,13 @@ import type { KeyboardController } from './KeyboardController';
 //  Menu navigation from the same devices that drive a fighter:
 //  stick / d-pad / WASD / arrows move the highlight (`side`:
 //  left / right, e.g. a character's versions),
-//  ✕ □ / Space J Enter confirm, ○ △ / L K Esc (or Start) go back.
+//  ✕ □ / Space J Enter confirm, ○ △ / L K Esc (or Start) go back,
+//  R1 / Shift agree to swap devices (before a tournament fight).
 //  Holding a direction repeats, like any console menu.
 // ============================================================
 
 type Step = -1 | 0 | 1;
-export interface MenuActions { move: Step; side: Step; confirm: boolean; back: boolean }
+export interface MenuActions { move: Step; side: Step; confirm: boolean; back: boolean; swap: boolean }
 
 const REPEAT_FIRST = 0.35; // seconds held before the highlight starts repeating
 const REPEAT_NEXT = 0.12;
@@ -43,6 +44,7 @@ export class MenuInput {
       side: fire ? side : 0,
       confirm: enter || it.jump || it.punch,
       back: it.start || it.ki || it.kick,
+      swap: it.dash,
     };
   }
 }

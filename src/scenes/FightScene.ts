@@ -44,6 +44,8 @@ export interface FightSetup {
   rematchPressed?: () => boolean;
   /** No sound: the demo fight behind the title. */
   silent?: boolean;
+  /** A fight that isn't repeated (tournament): called with the winner (0 or 1) instead of starting a rematch. */
+  onFinished?: (winner: 0 | 1) => void;
   /** `player` (0 or 1) pressed Start / Esc during the fight. */
   onPause?: (player: number) => void;
 }
@@ -144,9 +146,10 @@ export class FightScene implements Scene {
     const rematchKey = this.setup.rematchPressed?.() ?? false; // before read() clears presses
     const pIn = this.p1.read(dt);
     const p2Raw = this.p2.read(dt);
-    const p2Human = p2Raw.space === 'camera'; // the CPU thinks in world space, and mustn't ask for a rematch
-    const p2Again = p2Human && (p2Raw.start || p2Raw.punch);
-    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || p2Again || rematchKey)) {
+    // the CPU thinks in world space, and mustn't ask for a rematch
+    const again = [pIn, p2Raw].some((it) => it.space === 'camera' && (it.start || it.punch));
+    if (match.over && this.overT > 2 && (again || rematchKey)) {
+      if (this.setup.onFinished) { this.setup.onFinished(match.winner === match.p2 ? 1 : 0); return; }
       this.reset();
       return; // this press is used up: it mustn't also pause (or punch in) the new fight
     }
@@ -163,7 +166,7 @@ export class FightScene implements Scene {
     if (match.over) {
       this.overT += dt;
       if (this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
-        this.hud.showWinner(match.winner.def.name, match.wonByRingOut);
+        this.hud.showWinner(match.winner.def.name, match.wonByRingOut, this.setup.onFinished ? 'to continue' : 'for a rematch');
         match.celebrate();
       }
     }

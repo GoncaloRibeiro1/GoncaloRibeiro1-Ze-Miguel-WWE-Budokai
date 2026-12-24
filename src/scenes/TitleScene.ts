@@ -9,6 +9,7 @@ import { TitleView } from '../view/TitleView';
 // ============================================================
 //  Title screen (over a CPU vs CPU demo fight) and main menu. Pages: press any button → main menu →
 //  difficulty (1 player). 2 players opens SidesOverlay on top of the menu.
+//  Tournament → full or players only → how many players → (full) difficulty.
 //  A new mode (Story...) is a new option in `mainPage`.
 // ============================================================
 
@@ -17,9 +18,14 @@ export interface TitleActions {
   startVsCpu(level: CpuLevelId): void;
   /** 2 players: choose sides first. */
   chooseSides(): void;
+  /** `cpuLevel`: the empty places up to 16 are CPUs this strong. null = players only. */
+  startTournament(players: number, cpuLevel: CpuLevelId | null): void;
 }
 
-interface Page { title: string; options: { label: string; hint: string; run: () => void }[]; back?: () => void }
+/** `adjust`: the option is a value, changed with left / right. */
+interface Page { title: string; options: { label: string; hint: string; run: () => void; adjust?: (by: 1 | -1) => void }[]; back?: () => void }
+
+export const MAX_ENTRANTS = 16;
 
 const LEVELS: { id: CpuLevelId; label: string; hint: string }[] = [
   { id: 'easy', label: 'Easy', hint: 'A relaxed opponent.\nPerfect for learning the combos!' },
@@ -51,7 +57,7 @@ export class TitleScene implements Scene {
 
   update(dt: number) {
     if (!this.page) this.demo.update(dt); // the menu covers it
-    const { move, confirm, back } = this.input.read(dt);
+    const { move, side, confirm, back } = this.input.read(dt);
     if (!this.page) {
       // this press only opens the menu: whatever it was, it's dropped by the read above
       if (this.woken) { menuSfx.confirm(); this.open(this.mainPage()); }
@@ -60,6 +66,7 @@ export class TitleScene implements Scene {
     if (this.inMoves) { if (confirm || back) this.closeMoves(); return; }
     const n = this.page.options.length;
     if (move) this.select((this.index + move + n) % n);
+    if (side) this.page.options[this.index].adjust?.(side);
     if (back && this.page.back) { menuSfx.back(); this.page.back(); } else if (confirm) this.confirm();
   }
 
@@ -77,18 +84,51 @@ export class TitleScene implements Scene {
     return {
       title: 'Main Menu',
       options: [
-        { label: '1 Player', hint: 'Fight against the computer.\nHow strong should it be?', run: () => this.open(this.levelPage(), LEVELS.findIndex((l) => l.id === this.level)) },
+        { label: '1 Player', hint: 'Fight against the computer.\nHow strong should it be?', run: () => this.openLevels((id) => this.actions.startVsCpu(id), () => this.open(this.mainPage())) },
         { label: '2 Players', hint: 'Grab a controller and settle it\nwith someone on the same couch!', run: () => this.actions.chooseSides() },
+        { label: 'Tournament', hint: 'Up to 16 fighters, one bracket,\none champion!', run: () => this.open(this.tournamentPage()) },
         { label: 'Controls', hint: 'Every button, combo\nand technique.', run: () => { this.inMoves = true; this.view.showMoves(this.showcase); } },
       ],
     };
   }
 
-  private levelPage(): Page {
-    return {
+  private openLevels(run: (id: CpuLevelId) => void, back: () => void) {
+    this.open({
       title: 'Difficulty',
-      options: LEVELS.map(({ id, label, hint }) => ({ label, hint, run: () => this.actions.startVsCpu(id) })),
+      options: LEVELS.map(({ id, label, hint }) => ({ label, hint, run: () => run(id) })),
+      back,
+    }, LEVELS.findIndex((l) => l.id === this.level));
+  }
+
+  private tournamentPage(): Page {
+    return {
+      title: 'Tournament',
+      options: [
+        { label: 'Full', hint: '16 fighters. The computer\nfills the empty places.', run: () => this.open(this.playersPage(true, 1)) },
+        { label: 'Players Only', hint: 'Just the family,\nno computers.', run: () => this.open(this.playersPage(false, 4)) },
+      ],
       back: () => this.open(this.mainPage()),
+    };
+  }
+
+  private playersPage(full: boolean, count: number): Page {
+    const min = full ? 1 : 2;
+    const back = () => this.open(this.playersPage(full, count));
+    return {
+      title: 'How Many',
+      options: [{
+        label: `${count} ${count === 1 ? 'Player' : 'Players'}`,
+        hint: full && count < MAX_ENTRANTS ? `${count === 1 ? '1 player' : `${count} players`} and ${MAX_ENTRANTS - count} CPU.\n← → to change` : 'Everyone picks a character.\n← → to change',
+        run: () => {
+          if (full && count < MAX_ENTRANTS) this.openLevels((id) => this.actions.startTournament(count, id), back);
+          else this.actions.startTournament(count, null);
+        },
+        adjust: (by) => {
+          menuSfx.move();
+          this.open(this.playersPage(full, count + by > MAX_ENTRANTS ? min : count + by < min ? MAX_ENTRANTS : count + by));
+        },
+      }],
+      back: () => this.open(this.tournamentPage(), full ? 0 : 1),
     };
   }
 

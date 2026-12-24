@@ -15,7 +15,8 @@ import { moveListHtml } from './moveListHtml';
 //  (style.css: --u is one stage pixel).
 // ============================================================
 
-export interface TitlePage { title: string; options: { label: string; hint: string }[] }
+/** An option with `adjust` is a value: ◀ ▶ around it change it. */
+export interface TitlePage { title: string; options: { label: string; hint: string; adjust?: (by: 1 | -1) => void }[] }
 
 export class TitleView {
   private root = document.getElementById('title')!;
@@ -44,6 +45,17 @@ export class TitleView {
       const el = document.createElement('div');
       el.className = 'item';
       el.textContent = o.label;
+      if (o.adjust) {
+        const arrow = (text: string, by: 1 | -1) => {
+          const b = document.createElement('u');
+          b.textContent = text;
+          b.addEventListener('click', (e) => { e.stopPropagation(); o.adjust!(by); });
+          return b;
+        };
+        el.classList.add('value');
+        el.prepend(arrow('◀', -1));
+        el.append(arrow('▶', 1));
+      }
       el.addEventListener('pointermove', () => this.onHover(i));
       el.addEventListener('click', () => this.onPick(i));
       return el;

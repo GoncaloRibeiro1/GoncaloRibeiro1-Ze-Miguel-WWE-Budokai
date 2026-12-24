@@ -1,6 +1,7 @@
 import type { MenuInput } from '../controller/MenuInput';
 import type { Overlay } from '../core/Scene';
 import { menuSfx } from '../view/AudioView';
+import type { DeviceKind } from '../view/deviceIcons';
 import { SidesView } from '../view/SidesView';
 
 // ============================================================
@@ -13,7 +14,7 @@ import { SidesView } from '../view/SidesView';
 
 /** Something a player can hold: the keyboard or a controller. */
 export interface SideDevice {
-  kind: 'keyboard' | 'pad';
+  kind: DeviceKind;
   input: MenuInput;
   connected(): boolean;
 }

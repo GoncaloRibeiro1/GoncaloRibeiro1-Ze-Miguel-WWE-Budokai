@@ -54,8 +54,8 @@ export class HudView {
   }
 
   get bannerShown() { return this.banner.classList.contains('show'); }
-  showWinner(name: string, ringOut: boolean) {
-    this.banner.innerHTML = `${ringOut ? 'RING OUT!' : 'K.O.!'}<small>${name} WINS — press Enter / J / Start for a rematch</small>`;
+  showWinner(name: string, ringOut: boolean, next: string) {
+    this.banner.innerHTML = `${ringOut ? 'RING OUT!' : 'K.O.!'}<small>${name} WINS — press Enter / J / Start ${next}</small>`;
     this.banner.classList.add('show');
   }
   hideBanner() { this.banner.classList.remove('show'); }

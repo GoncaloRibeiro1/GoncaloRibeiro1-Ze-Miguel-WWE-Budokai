@@ -1,13 +1,19 @@
 import * as THREE from 'three';
-import { ROSTER } from './data/characters';
+import { alternateColours, resolveVersion, ROSTER } from './data/characters';
 import { ARENAS, type ArenaDef } from './data/arenas';
 import { CPU_LEVELS, type CpuLevelId } from './data/cpu';
 import { GameLoop } from './core/GameLoop';
 import { SceneManager } from './core/SceneManager';
 import { FightScene, type ControllerFactory, type FightSetup } from './scenes/FightScene';
-import { firstPick, pickedDef, SelectScene, type Pick } from './scenes/SelectScene';
+import { SelectScene } from './scenes/SelectScene';
+import { firstPick, pickedDef, type Pick } from './scenes/wheelPick';
 import { ArenaSelectScene } from './scenes/ArenaSelectScene';
-import { TitleScene } from './scenes/TitleScene';
+import { MAX_ENTRANTS, TitleScene } from './scenes/TitleScene';
+import { EntrantSelectScene, type Entrant } from './scenes/EntrantSelectScene';
+import { BracketScene } from './scenes/BracketScene';
+import { VersusScene } from './scenes/VersusScene';
+import { ChoiceOverlay } from './scenes/ChoiceOverlay';
+import { Tournament } from './model/Tournament';
 import { PauseOverlay } from './scenes/PauseOverlay';
 import { SidesOverlay, type SideDevice } from './scenes/SidesOverlay';
 import { preloadFaces } from './view/faces';
@@ -80,6 +86,7 @@ function showTitle(skipPress: boolean) {
       });
     },
     chooseSides,
+    startTournament,
   }, lastLevel, skipPress, ROSTER[0]);
   scenes.switchTo(title);
 }
@@ -121,14 +128,76 @@ function startFight(mode: Mode, fighters: FightSetup['fighters'], arena: ArenaDe
     rematchPressed: () => keyboard.wasPressed('Enter') || keyboard.wasPressed('KeyR'),
     onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
       resume: () => scenes.closeOverlay(),
-      restart: () => { scenes.closeOverlay(); fight.reset(); },
-      characterSelect: () => showSelect(mode),
-      mainMenu: () => showTitle(true),
+      others: [
+        { label: 'Restart Battle', run: () => { scenes.closeOverlay(); fight.reset(); } },
+        { label: 'Return to Character Select', run: () => showSelect(mode) },
+        { label: 'Return to Main Menu', run: () => showTitle(true) },
+      ],
     })),
   });
+  showFight(fight);
+}
+
+function showFight(fight: FightScene) {
   scenes.switchTo(fight);
   // dev builds only: tweak from the browser console, e.g. window.game.match.p2.hp = 5
   if (import.meta.env.DEV) (window as unknown as { game: FightScene }).game = fight;
+}
+
+// ---------------- tournament ----------------
+
+/** Everyone picks a character, then the draw. `cpuLevel` null = no CPUs. */
+function startTournament(players: number, cpuLevel: CpuLevelId | null) {
+  title = null;
+  if (cpuLevel) lastLevel = cpuLevel;
+  scenes.switchTo(new EntrantSelectScene(menuInput(), players, () => pads.some((p) => p.isConnected), {
+    done: (entrants, slots) => showBracket(cpuLevel ? [...entrants, ...cpuEntrants(MAX_ENTRANTS - players, slots)] : entrants, cpuLevel ?? 'normal'),
+    back: () => showTitle(true),
+  }));
+}
+
+/** `n` different characters, none of them in `taken` (places in ROSTER). */
+function cpuEntrants(n: number, taken: number[]): Entrant[] {
+  const free = ROSTER.filter((_, i) => !taken.includes(i));
+  return Array.from({ length: n }, () => {
+    const [who] = free.splice(Math.floor(Math.random() * free.length), 1);
+    return { tag: 'CPU', def: resolveVersion(who, Math.floor(Math.random() * (who.versions?.length ?? 1))), device: null };
+  });
+}
+
+/** The bracket, and from it to every fight and back. */
+function showBracket(entrants: Entrant[], level: CpuLevelId) {
+  const toBracket = () => scenes.switchTo(bracket);
+  const bracket = new BracketScene(menuInput(), new Tournament(entrants, Math.random), {
+    fight: ({ pair }) => scenes.switchTo(new VersusScene(pair, playerDevices(), {
+      start: (devices) => startTournamentFight(pair, devices, level, (winner) => { bracket.finished(winner); toBracket(); }, toBracket),
+      back: toBracket,
+    })),
+    leave: () => scenes.openOverlay(new ChoiceOverlay('LEAVE TOURNAMENT?', [
+      { label: 'Keep Playing', run: () => scenes.closeOverlay() },
+      { label: 'Return to Main Menu', run: () => showTitle(true) },
+    ], menuInput())),
+    done: () => showTitle(true),
+  });
+  toBracket();
+}
+
+function startTournamentFight([a, b]: [Entrant, Entrant], devices: (PlayerDevice | null)[], level: CpuLevelId,
+  onFinished: (winner: 0 | 1) => void, toBracket: () => void) {
+  const driver = (device: PlayerDevice | null): ControllerFactory =>
+    (me, opp) => device?.controller ?? new CpuController(me, opp, CPU_LEVELS[level]);
+  const fight: FightScene = new FightScene({
+    fighters: [a.def, a.def.id === b.def.id ? alternateColours(b.def) : b.def],
+    arena: ARENAS.find((arena) => arena.id === 'tournament')!,
+    p1: driver(devices[0]), p2: driver(devices[1]),
+    rematchPressed: () => keyboard.wasPressed('Enter'),
+    onFinished,
+    onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
+      resume: () => scenes.closeOverlay(),
+      others: [{ label: 'Back to the Bracket', run: toBracket }], // the fight starts over from there
+    })),
+  });
+  showFight(fight);
 }
 
 addEventListener('resize', () => {
