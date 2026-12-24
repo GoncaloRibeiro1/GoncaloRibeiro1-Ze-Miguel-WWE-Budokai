@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KI, RING, TELEPORT } from '../data/config';
+import { KI, MOVE, RING, TELEPORT } from '../data/config';
 import { ATTACKS, STRING_START, type AttackId } from '../data/attacks';
 import type { CpuLevel } from '../data/cpu';
 import type { FighterModel, State } from '../model/FighterModel';
@@ -18,15 +18,18 @@ import { emptyIntent, type IController, type Intent } from './IController';
 //  pick a plan every `think` seconds and carry it out.
 // ============================================================
 
-type Plan = 'attack' | 'circle' | 'retreat' | 'charge';
+type Plan = 'attack' | 'circle' | 'retreat' | 'charge' | 'special';
 type Button = 'P' | 'K';
 /** Something the opponent did that is worth reacting to. */
-type Tell = 'rush' | 'blast' | 'swing' | 'opening';
+type Tell = 'rush' | 'blast' | 'special' | 'window' | 'swing' | 'opening';
 
 const REACH = 1.2;          // start a string from here (jab range is 1.35, and it lunges)
 const HIT_HEIGHT = 1.1;     // max height difference for a melee hit (the model allows 1.2)
 const KICK_MIX = 0.4;       // share of kicks in a string
 const LONG_RANGE = 3.2;     // from here it also considers blasts and charging
+const DRUNK_MUDDLE = 0.4;   // drunk: share of the time it goes the wrong way
+const EDGE_MARGIN = 0.9;    // ring-out platform: it stops walking this far from the edge
+const DODGE = 3.2;          // …and only dodges if there is this much floor
 const SWING_MEMORY = 0.35;  // after a noticed swing, assume they're still swinging this long
 
 const chance = (p: number) => Math.random() < p;
@@ -49,6 +52,11 @@ export class CpuController implements IController {
   private tells: { tell: Tell; in: number }[] = [];
   private turned = false;     // our back is turned (as of the last read)
   private turnIn = 0;         // until it realises they're behind it
+  private dodgeDecided = false; // whether to dash away from their special: one roll each time
+  private wasCinematic = false; // the opponent's special was in its cutscene
+  private muddled = false;    // drunk: walking the wrong way right now
+  private muddleIn = 0;
+  private mashIn = 0.2;       // until its next press in a button-hammering race
   private openingSeen = false; // this opponent attack was already reported as an opening
 
   // what both fighters looked like at the last read
@@ -94,7 +102,9 @@ export class CpuController implements IController {
 
     this.tick(dt);
 
-    if (this.backTurned(it, dt, oppStarted)) return it;
+    const show = me.cinematic ? me.special : opp.cinematic ? opp.special : null;
+    if (show?.mashing) { this.mash(it, dt); return it; }
+    if (this.backTurned(it, dt, oppStarted)) { this.mindTheEdge(it); this.stagger(it, dt); return it; }
 
     switch (me.state) {
       case 'idle': case 'walk': case 'fly': this.neutral(it, dt, oppStarted); break;
@@ -107,7 +117,108 @@ export class CpuController implements IController {
       case 'hitstun': if (!this.tryTeleport(it, oppStarted) && oppStarted && opp.state === 'attack') this.tryReversal(it); break;
       case 'down': if (me.t >= this.riseAt) { it.punch = true; this.riseAt = Infinity; } break;
     }
+    this.dodgeSpecial(it);
+    this.avoidField(it);
+    this.avoidGrass(it);
+    this.mindTheEdge(it);
+    this.stagger(it, dt);
     return it;
+  }
+
+  /** Drunk, its directions come out the wrong way round. It allows for that, except when it forgets to. */
+  private stagger(it: Intent, dt: number) {
+    if (!this.me.drunk) return;
+    this.muddleIn -= dt;
+    if (this.muddleIn <= 0) { this.muddled = chance(DRUNK_MUDDLE); this.muddleIn = between([0.4, 1]); }
+    if (!this.muddled) { it.x = -it.x; it.y = -it.y; }
+  }
+
+  /** A button-hammering race: as fast as the level says, not quite evenly. */
+  private mash(it: Intent, dt: number) {
+    this.mashIn -= dt;
+    if (this.mashIn > 0) return;
+    it.punch = true;
+    this.mashIn += between([0.75, 1.25]) / this.level.mash;
+    if (this.mashIn < 0) this.mashIn = 0;
+  }
+
+  /** A special is about to hit: a dash to the side at the right moment, if the roll says so. */
+  private dodgeSpecial(it: Intent) {
+    const { me, opp, dir } = this;
+    if (opp.state !== 'special') { this.dodgeDecided = false; return; }
+    if (!opp.special.dodgeNow || this.dodgeDecided || !me.canAct) return;
+    this.dodgeDecided = true;
+    if (!chance(this.level.block)) return;
+    const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    if (side.dot(me.pos) > 0) side.negate(); // toward the middle: more room
+    Object.assign(it, emptyIntent('world'));
+    this.steer(it, side);
+    it.dash = true;
+  }
+
+  /** The middle of the ring burns (or is about to): get out, and go round it instead of through. */
+  private avoidField(it: Intent) {
+    const { me, opp, dir } = this, field = me.field;
+    if (!field || field.t < this.level.reaction[1]) return; // hasn't noticed yet
+    const r = Math.hypot(me.pos.x, me.pos.z);
+    const out = r > 0.05 ? new THREE.Vector3(me.pos.x / r, 0, me.pos.z / r) : dir.clone().negate();
+    if (r < field.radius + 0.2) {
+      if (me.state === 'charge' || me.state === 'block') { it.charge = it.ki = it.block = false; return; } // let go first
+      if (!me.canAct) return;
+      Object.assign(it, emptyIntent('world'));
+      this.steer(it, this.fieldExit(out, field.radius + 0.3).sub(me.pos).setY(0).normalize());
+      it.dash = r < field.radius - 1 && out.dot(dir) < 0.3 && chance(this.level.dashIn * 0.2); // toward them it would be a homing dash
+      return;
+    }
+    if (!me.canAct) return;
+    // a homing dash that would cross it?
+    const along = THREE.MathUtils.clamp(-(me.pos.x * dir.x + me.pos.z * dir.z), 0, this.dist);
+    if (it.dash && Math.hypot(me.pos.x + dir.x * along, me.pos.z + dir.z * along) < field.radius) it.dash = false;
+    const inward = -(it.x * out.x + it.y * out.z);
+    if (inward <= 0 || r > field.radius + 0.7) return;
+    const side = new THREE.Vector3(it.x, 0, it.y).addScaledVector(out, inward);
+    if (side.length() < 0.15) side.set(-out.z, 0, out.x).multiplyScalar(this.circleDir);
+    this.steer(it, side.normalize());
+    if (field.covers(opp.pos) && this.dist > REACH) it.punch = it.kick = false; // no swinging after them in there
+  }
+
+  /** Where to leave the field, going `out`. Near a side there's hardly any room: slide along it, toward the corner. */
+  private fieldExit(out: THREE.Vector3, r: number) {
+    const lim = this.me.arena.def.inner - 0.5, to = out.clone().multiplyScalar(r);
+    const [far, other] = Math.abs(to.x) > Math.abs(to.z) ? (['x', 'z'] as const) : (['z', 'x'] as const);
+    if (Math.abs(to[far]) > lim) {
+      to[far] = Math.sign(to[far]) * lim;
+      to[other] = (Math.sign(to[other]) || this.circleDir) * Math.sqrt(r * r - lim * lim);
+    }
+    return to;
+  }
+
+  /** On foot on a ring-out platform: don't walk or dash off it. */
+  private mindTheEdge(it: Intent) {
+    const { me, opp } = this, { edge, half } = me.arena.def;
+    if (edge !== 'ringOut' || !me.grounded) return;
+    const lim = half - EDGE_MARGIN, off = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) > half - 0.2;
+    if (it.dash) {
+      const len = Math.hypot(it.x, it.y), toward = len < 0.2 || (it.x * this.dir.x + it.y * this.dir.z) / len > MOVE.homingCone;
+      // a homing dash ends next to them; a dodge goes about DODGE metres
+      if (toward ? !me.def.canFly && off(opp.pos.x, opp.pos.z) : off(me.pos.x + (it.x / len) * DODGE, me.pos.z + (it.y / len) * DODGE)) it.dash = false;
+    }
+    const wasX = it.x, wasY = it.y;
+    if (Math.abs(me.pos.x) > lim && it.x * me.pos.x > 0) it.x = 0;
+    if (Math.abs(me.pos.z) > lim && it.y * me.pos.z > 0) it.y = 0;
+    if (this.plan === 'circle' && (it.x !== wasX || it.y !== wasY) && Math.hypot(it.x, it.y) < 0.3) this.circleDir *= -1; // stuck against it: go round the other way
+  }
+
+  /** In the air past the edge of a ring-out platform: hit them if they're right there, otherwise get back over it. */
+  private avoidGrass(it: Intent) {
+    const { me } = this, { edge, inner } = me.arena.def;
+    if (edge !== 'ringOut' || me.grounded || (me.state !== 'fly' && me.state !== 'jump')) return;
+    if (Math.max(Math.abs(me.pos.x), Math.abs(me.pos.z)) < inner - 0.3) return;
+    if (it.punch || it.kick) return;
+    Object.assign(it, emptyIntent('world'));
+    this.steer(it, new THREE.Vector3(-me.pos.x, 0, -me.pos.z).normalize());
+    if (me.state === 'jump') it.jump = me.def.canFly && me.vel.y < 0; // take off instead of falling
+    it.ascend = me.pos.y < RING.matY + 0.6;
   }
 
   // ---------------- noticing ----------------
@@ -119,9 +230,12 @@ export class CpuController implements IController {
       this.openingSeen = false;
       if (opp.state === 'dash' && opp.dashKind === 'homing') this.notice('rush');
       else if (opp.state === 'blast') this.notice('blast');
+      else if (opp.state === 'special') this.notice('special');
       else if (opp.state === 'charge') this.notice('opening');
       else if (opp.state === 'attack') this.notice('swing');
     }
+    if (this.wasCinematic && !opp.cinematic && opp.state === 'special') this.notice('window');
+    this.wasCinematic = opp.cinematic;
     // a finisher that is out of range or already blocked: a long recovery is coming.
     // (Earlier hits aren't openings: the next one follows right behind.)
     const a = opp.attack;
@@ -159,6 +273,16 @@ export class CpuController implements IController {
         break;
       case 'blast':
         if (chance(level.block)) this.guard(this.dist / KI.blastSpeed + 0.15);
+        break;
+      case 'special': {
+        if (opp.state !== 'special') break; // already interrupted
+        // close enough and still winding up: knock them out of it. Otherwise get ready to dash: guarding is no use
+        if (opp.special.windingUp && this.dist < 2.5 && chance(level.punish)) { this.guardT = 0; this.breatherT = 0; this.startPlan('attack', true); }
+        else { this.guardT = 0; this.plan = 'circle'; }
+        break;
+      }
+      case 'window': // the cutscene is over: rush in before the finish
+        if (opp.state === 'special' && opp.special.windingUp && chance(level.punish * 0.5)) { this.guardT = 0; this.breatherT = 0; this.startPlan('attack', true); }
         break;
       case 'opening': {
         const stillOpen = opp.state === 'attack' || opp.state === 'charge';
@@ -317,8 +441,9 @@ export class CpuController implements IController {
     if (this.plan === 'charge' && this.planT < 0.7 && me.ki < KI.max && dist > 2) return;
 
     const resting = this.breatherT > 0 || opp.invulnerable || opp.state === 'launched';
+    if (!resting && !me.field && dist > 2.2 && me.ki >= me.special.kiCost && chance(level.special)) { this.startPlan('special'); return; }
     if (!resting && chance(level.aggression)) { this.startPlan('attack', chance(level.dashIn)); return; }
-    if (dist > 2.5 && me.ki < 50 && chance(0.6)) { this.startPlan('charge'); return; }
+    if (dist > 2.5 && me.ki < me.special.kiCost && chance(0.6)) { this.startPlan('charge'); return; }
     if (!resting && dist < 2 && chance(level.guess)) { this.startPlan('circle'); this.guard(0.3); return; }
     if (chance(0.25)) this.circleDir *= -1;
     this.startPlan(dist < 1.8 && chance(0.4) ? 'retreat' : 'circle');
@@ -336,6 +461,7 @@ export class CpuController implements IController {
     switch (this.plan) {
       case 'attack': this.attackPlan(it); break;
       case 'charge': it.charge = true; break;
+      case 'special': it.charge = it.ki = true; this.endAttackPlan(); break;
       case 'retreat': this.steer(it, dir.clone().negate()); break;
       case 'circle': {
         // sidestep around them, drifting to just outside punch reach

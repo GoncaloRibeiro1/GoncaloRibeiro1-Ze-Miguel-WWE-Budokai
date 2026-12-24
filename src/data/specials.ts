@@ -1,0 +1,191 @@
+// ============================================================
+//  Special attacks: one per character (characters.ts → `special`).
+//  Hold charge + press ki blast, with enough ki. None can be blocked.
+//  Almost everyone fires the default ki beam with their own name
+//  and size. Change names and numbers freely.
+//
+//  A special that BEHAVES differently is a new `kind`: a class in
+//  model/specials/ and one in view/specials/, each registered in
+//  the index.ts next to it.
+// ============================================================
+
+export interface BeamDef {
+  kind: 'beam';
+  name: string;         // shouted on screen
+  kiCost: number;       // out of KI.max (100): each notch on the ki bar is 20
+  chargeTime: number;   // seconds winding up, aiming all the while (hit before it fires = COUNTER)
+  fireTime: number;     // seconds the beam stays on; its direction is locked, so it can be side-stepped
+  recovery: number;     // seconds stuck afterwards: the moment to punish a miss
+  hits: number;         // spread over fireTime; the last one knocks away
+  damage: number;       // all hits together
+  width: number;        // metres
+  speed: number;        // m/s, how fast the beam reaches out
+  color?: number;       // hex; the character's aura if left out
+}
+
+/** Nandão's: a phone, a leather cover, and too many good-morning pictures. */
+export interface PiuPiuDef {
+  kind: 'piupiu';
+  name: string;
+  kiCost: number;
+  // cutscene, on Nandão (all times in seconds; nobody can touch him until the window)
+  openTime: number;     // getting the phone out and swinging the cover open
+  sendCount: number;    // pictures seen leaving the phone (up to 2 fit beside his head)
+  sendInterval: number;
+  sendHold: number;     // from the last of those to the cut
+  // cutscene, on the opponent, who can't do anything
+  count: number;        // pictures that arrive (up to 5 fit around the opponent)
+  landDelay: number;    // from the cut to the first
+  landInterval: number;
+  landHold: number;     // from the last one to the cut back
+  // back in the fight
+  window: number;       // the opponent's chance to hit him (COUNTER) and stop the explosion
+  recovery: number;
+  pictureDamage: number; // each picture; they pin, but never knock out
+  damage: number;       // pictures and explosion together
+}
+
+/** Zé Augusto's: an armchair from the sky, and a nap in it. */
+export interface ArmchairDef {
+  kind: 'armchair';
+  name: string;
+  kiCost: number;
+  // the drop (all times in seconds): only a dash gets away
+  callTime: number;     // pointing at the sky: hitting him now (COUNTER) calls it off; later nothing does
+  dropTime: number;     // from the button to the crash
+  followSpeed: number;  // m/s its shadow chases the opponent: more than walking (≈5), less than a dash (12)
+  lockTime: number;     // …until this long before the crash
+  radius: number;       // metres from the middle of the chair that get crushed
+  recovery: number;     // stuck afterwards: the moment to punish a miss
+  // cutscene, if it lands on them
+  impactHold: number;   // looking at the wreck
+  strollSpeed: number;  // m/s, in no hurry
+  lieTime: number;
+  sleepTime: number;
+  wakeTime: number;
+  snoreEvery: number;
+  crushDamage: number;  // the crash; never knocks out
+  damage: number;       // the crash and being thrown out at the end
+}
+
+/** Pedro's: hops, finger snaps, hand rubbing, and the beam that comes out of all that. */
+export interface WarmupDef {
+  kind: 'warmup';
+  name: string;
+  kiCost: number;
+  // cutscene, on Pedro (nobody can touch him until the window); he hops through all of it
+  hopTime: number;      // seconds per hop
+  looseHops: number;    // arms loose
+  snapHops: number;     // one snap of the fingers per hop
+  rubHops: number;      // rubbing his hands, the ball starting to glow between them
+  openTime: number;     // seconds with his arms open round the ball
+  // back in the fight
+  window: number;       // the opponent's chance to hit him (COUNTER) before it fires, or to get ready to dash
+  damage: number;
+  beam: Omit<BeamDef, 'kind' | 'name' | 'kiCost' | 'chargeTime' | 'damage'>;
+}
+
+/** Maurício's: on with the beret, and the middle of the ring burns. Hurts whoever is in it, himself included. */
+export interface FieldDef {
+  kind: 'field';
+  name: string;
+  kiCost: number;
+  // cutscene, on Maurício (nothing can stop it)
+  hatTime: number;      // seconds until the beret is on his head
+  cutsceneTime: number; // …and until the cut back to the fight
+  // back in the fight, both free to move
+  warnTime: number;     // seconds it only shows where it will burn: time to get out
+  burnTime: number;
+  reach: number;        // how much of the way from the centre of the arena to its edge burns (1 = all of it)
+  damage: number;       // per SECOND in there
+  tickEvery: number;    // seconds between one bite and the next
+}
+
+/** Leo's: a round at his bar, and whoever empties the cup last gets hurt. Himself included. All of it is a cutscene. */
+export interface ToastDef {
+  kind: 'toast';
+  name: string;
+  kiCost: number;
+  // on Leo (all times in seconds)
+  fetchTime: number;    // ducking under the bar twice: shot glasses, then cups
+  shotsTime: number;    // filling both shots
+  beersTime: number;    // filling both cups
+  // both at the bar
+  toastTime: number;    // clinking and downing the shots
+  readyTime: number;    // "preparar...": presses don't count yet
+  presses: number;      // punch presses to empty the cup
+  raceTime: number;     // nobody done by then: whoever drank more wins (the same = a draw, no damage)
+  resultTime: number;
+  damage: number;       // to the loser, back in the fight
+  drunkFrom: number;    // from this round of the fight on, both come out of it drunk (never on juice)
+  drunk: DrunkDef;
+}
+
+/** Drunk: slow, and the directions the wrong way round. Another round starts the time again. */
+export interface DrunkDef {
+  time: number;         // seconds (it waits during cutscenes)
+  walk: number;         // × walking and flying speed
+  attack: number;       // × speed of punches and kicks
+}
+
+/** Every kind of special there is: new ones join here. */
+export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef;
+
+// three sizes of beam: quick ones are hard to avoid, heavy ones hurt but give you time to react
+const STANDARD: Omit<BeamDef, 'name'> = {
+  kind: 'beam', kiCost: 60, chargeTime: 0.6, fireTime: 0.7, recovery: 0.3, hits: 6, damage: 30, width: 0.6, speed: 30,
+};
+const QUICK: Omit<BeamDef, 'name'> = { ...STANDARD, chargeTime: 0.42, fireTime: 0.55, hits: 5, damage: 25, width: 0.42, speed: 36 };
+const HEAVY: Omit<BeamDef, 'name'> = { ...STANDARD, chargeTime: 0.85, fireTime: 0.9, recovery: 0.4, hits: 8, damage: 37, width: 0.95, speed: 26 };
+
+export const SPECIALS = {
+  kai:           { ...STANDARD, name: 'ONDA KAI' },
+  titan:         { ...HEAVY,    name: 'RAYO TITÁN' },
+  leao:          { ...HEAVY,    name: 'RUGIDO DO LEÃO' },
+  marcus:        { ...HEAVY,    name: 'POUNCE BEAM' },
+  nandao:        { kind: 'piupiu', name: 'PIU-PIUS', kiCost: 100, openTime: 1.3, sendCount: 2, sendInterval: 0.4, sendHold: 0.65,
+    count: 5, landDelay: 0.45, landInterval: 0.42, landHold: 0.4, window: 0.25, recovery: 0.6, pictureDamage: 2.5, damage: 37 },
+  joao:          { ...STANDARD, name: 'RAIO DE NATAL' },
+  rita:          { ...QUICK,    name: 'MERRY RITA' },
+  dinis:         { ...QUICK,    name: 'REMATE DE LEIXÕES' },
+  zemiguel:      { ...HEAVY,    name: 'ZÉ MIGUEL FINAL' },
+  pedro:         { kind: 'warmup', name: 'ONDA ALGARVIA', kiCost: 60, hopTime: 0.26, looseHops: 2, snapHops: 5, rubHops: 5, openTime: 0.6, window: 0.3, damage: 37,
+    beam: { fireTime: 0.9, recovery: 0.4, hits: 8, width: 0.95, speed: 30 } },
+  zeaugusto:     { kind: 'armchair', name: 'HORA DA SESTA', kiCost: 60, callTime: 0.5, dropTime: 0.8, followSpeed: 7.0, lockTime: 0.15, radius: 1, recovery: 0.8,
+    impactHold: 0.7, strollSpeed: 2, lieTime: 0.8, sleepTime: 6, wakeTime: 0.8, snoreEvery: 1.5, crushDamage: 22, damage: 37 },
+  natalia:       { ...STANDARD, name: 'DIAMANTE AZUL' },
+  avomargarida:  { ...HEAVY,    name: 'RAIO DA AVÓ' },
+  sara:          { ...STANDARD, name: 'LUZ DA SARA' },
+  ricardo:       { ...STANDARD, name: 'FRIO NÓRDICO' },
+  daniel:        { ...STANDARD, name: 'TEMPESTADE DE NEVE' },
+  marcia:        { ...STANDARD, name: 'ONDA LARANJA' },
+  nala:          { ...QUICK,    name: 'SUPER LATIDO' },
+  guga:          { ...STANDARD, name: 'RAIO AEFEUP' },
+  leo:           { kind: 'toast', name: 'PENÁLTI ARGENTINO', kiCost: 20, fetchTime: 2.2, shotsTime: 1.4, beersTime: 1.8, toastTime: 2.2, readyTime: 1.2,
+    presses: 28, raceTime: 8, resultTime: 1.6, damage: 20, drunkFrom: 3, drunk: { time: 15, walk: 0.45, attack: 0.55 } },
+  filipa:        { ...QUICK,    name: 'VENTO DO PINHAL' },
+  anaribeiro:    { ...QUICK,    name: 'VOLTA RÁPIDA 44' },
+  daniela:       { ...STANDARD, name: 'BRILHO ROSA' },
+  tiago:         { ...QUICK,    name: 'TRIPLO DE FOGO' },
+  vitoria:       { ...QUICK,    name: 'REMATE DE AMARANTE' },
+  joaopedro:     { ...QUICK,    name: 'CINTURÃO VERMELHO' },
+  julia:         { ...QUICK,    name: 'CORAÇÃO GIGANTE' },
+  lauracerqueira:{ ...QUICK,    name: 'GOLO DE OURO' },
+  pedrojorge:    { ...QUICK,    name: 'SPRINT FINAL' },
+  carla:         { ...STANDARD, name: 'ESPÍRITO NATALÍCIO' },
+  tomas:         { ...QUICK,    name: 'REMATE DO 19' },
+  zecerqueira:   { ...HEAVY,    name: 'COLETE REFLETOR' },
+  alice:         { ...STANDARD, name: 'CHAMA ESCARLATE' },
+  lola:          { ...STANDARD, name: 'PÔR DO SOL' },
+  mauricio:      { kind: 'field', name: 'CENTRO INFLAMÁVEL', kiCost: 100, hatTime: 1.45, cutsceneTime: 2.7,
+    warnTime: 1, burnTime: 10, reach: 0.9, damage: 12, tickEvery: 0.25 },
+  antonio:       { ...STANDARD, name: 'ONDA ESMERALDA' },
+  ruimacaes:     { ...HEAVY,    name: 'MAÇÃ ATÓMICA' },
+  ruiamor:       { ...STANDARD, name: 'RAIO DO AMOR' },
+  marco:         { ...HEAVY,    name: 'MARCO ZERO' },
+  anacerqueira:  { ...STANDARD, name: 'RAIO DOURADO' },
+  laura:         { ...HEAVY,    name: 'ONDA TURQUESA' },
+  josealexandre: { ...HEAVY,    name: 'ALEXANDRE, O GRANDE' },
+} satisfies Record<string, SpecialDef>;
+
+export type SpecialId = keyof typeof SPECIALS;

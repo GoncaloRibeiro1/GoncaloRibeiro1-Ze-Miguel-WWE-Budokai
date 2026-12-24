@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { RING } from '../data/config';
-import type { FighterModel } from '../model/FighterModel';
+import type { FighterModel, State } from '../model/FighterModel';
 import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
 import { POSES, RIG_GROUND, RIG_SIZE, type Pose, clonePose, drawFighter, lerpPose, stance } from './rig';
+import { drawDrunk, sway } from './drunk';
 import { ATTACK_POSES } from './attackPoses';
 import type { AttackId } from '../data/attacks';
 import { TEX } from './EffectsView';
+import type { SpecialView } from './specials/SpecialView';
 import { AfterimageTrail } from './AfterimageTrail';
 
 // ============================================================
@@ -27,6 +28,9 @@ const DASH_LIFT = 0.4;    // homing dash: the lunge pose hovers this high above 
 const EVADE_LIFT = 0.12;  // evasive dash: a small hop
 const HOVER_BOB = 0.06;   // flying: gentle up/down drift
 
+/** States in which a drunk sways. */
+const UPRIGHT = new Set<State>(['idle', 'walk', 'fly', 'turn', 'attack', 'block', 'charge', 'blast', 'victory']);
+
 const tmpV = new THREE.Vector3();
 
 export class FighterView {
@@ -36,6 +40,8 @@ export class FighterView {
   private ctx: CanvasRenderingContext2D;
   private tex: THREE.CanvasTexture;
   private trail: AfterimageTrail;
+  /** Left out of the current shot (cutscenes). Set before update(). */
+  hidden = false;
   private lift = 0;
 
   private pose: Pose = clonePose(POSES.idle);
@@ -45,8 +51,9 @@ export class FighterView {
   private walkPhase = 0;
   private hitVariant = false;
 
-  constructor(readonly model: FighterModel, scene: THREE.Scene, events: EventBus<MatchEvent>) {
+  constructor(readonly model: FighterModel, private special: SpecialView, private theirs: SpecialView, scene: THREE.Scene, events: EventBus<MatchEvent>) {
     events.on('hit', (e) => { if (e.victim === model) this.onHit(e.kind); });
+    events.on('fieldHit', (e) => { if (e.fighter === model) this.flash = 0.8; });
     // the billboard hasn't moved yet: leave a ghost where the fighter vanished
     events.on('teleport', (e) => { if (e.fighter === model) this.trail.leave(this.ctx.canvas, this.mesh); });
 
@@ -112,10 +119,12 @@ export class FighterView {
       case 'hitstun': return this.hitVariant ? P.hit : P.hit2;
       case 'block': case 'blockstun': return P.block;
       case 'launched': return m.grounded ? P.down : P.launched;
+      case 'pinned': return lerpPose(P.down, P.pinned, (Math.sin(this.clock * 9) + 1) / 2); // struggling
       case 'down': return P.down;
       case 'getup': return P.getup;
       case 'charge': return lerpPose(P.charge, P.charge2, (Math.sin(this.clock * 30) + 1) / 2);
       case 'blast': return m.t < 0.16 ? P.blastW : P.blastS;
+      case 'special': return this.special.pose(this.clock);
       case 'ko': return m.grounded && m.bounced > 0 || (m.grounded && m.t > 0.3) ? P.down : P.launched;
       case 'victory': return P.victory;
     }
@@ -124,43 +133,51 @@ export class FighterView {
   /** Call once per rendered frame. */
   update(dt: number, simDt: number, cam: THREE.Camera, camRight: THREE.Vector3) {
     const m = this.model;
+    const guest = this.theirs.guest?.() ?? null; // taking part in the opponent's cutscene
 
     // animation clocks (simulation time)
     this.clock += simDt;
     this.flash = Math.max(0, this.flash - simDt * 7);
     if (m.state === 'idle' || m.state === 'walk') this.walkPhase += simDt * Math.hypot(m.vel.x, m.vel.z) * 2.4;
 
-    const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast';
+    const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast' || m.state === 'special';
     const dashing = m.state === 'dash';
     const homing = dashing && m.dashKind === 'homing';
     const rate = fast || dashing ? 34 : 13;
-    this.pose = lerpPose(this.pose, this.targetPose(), 1 - Math.exp(-rate * dt));
+    const want = guest?.pose ?? this.targetPose();
+    this.pose = lerpPose(this.pose, m.drunk && !guest && UPRIGHT.has(m.state) ? sway(want, this.clock) : want, 1 - Math.exp(-rate * dt));
     const liftT = homing ? DASH_LIFT : dashing ? EVADE_LIFT : 0;
     this.lift += (liftT - this.lift) * (1 - Math.exp(-(liftT > this.lift ? 30 : 14) * dt));
 
     // face the opponent on screen, like Budokai, unless our back is turned (teleported behind)
-    if (!['launched', 'ko', 'down'].includes(m.state)) {
-      const side = (m.awayDir ? tmpV.copy(m.awayDir) : tmpV.subVectors(m.opponent.pos, m.pos)).dot(camRight);
+    const stage = guest?.stage ?? (m.state === 'special' ? this.special.stage?.() ?? null : null), at = stage?.pos ?? m.pos;
+    if (!['launched', 'ko', 'down', 'pinned'].includes(m.state)) {
+      const side = (stage ? tmpV.copy(stage.facing) : m.awayDir ? tmpV.copy(m.awayDir) : tmpV.subVectors(m.opponent.pos, m.pos)).dot(camRight);
       if (Math.abs(side) > 0.05) this.facing = side > 0 ? 1 : -1;
     }
-    drawFighter(this.ctx, this.pose, m.def.look, this.facing, this.flash * 0.55);
+    const look = (m.state === 'special' && this.special.look?.()) || this.special.wearing?.() || m.def.look;
+    drawFighter(this.ctx, this.pose, look, this.facing, this.flash * 0.55, (ctx, joints) => {
+      if (m.drunk) drawDrunk(ctx, joints, look, this.clock, Math.min(1, m.drunkLeft));
+      if (guest) guest.prop?.(ctx, joints);
+      else if (m.state === 'special') this.special.prop?.(ctx, joints);
+    });
     this.tex.needsUpdate = true;
 
     const bob = m.state === 'fly' ? Math.sin(this.clock * 2.6) * HOVER_BOB : 0;
-    this.mesh.visible = this.shadow.visible = m.state !== 'vanish';
-    this.mesh.position.copy(m.pos);
+    this.mesh.visible = this.shadow.visible = m.state !== 'vanish' && !this.hidden;
+    this.mesh.position.copy(at);
     this.mesh.position.y += this.lift + bob;
-    this.mesh.rotation.y = Math.atan2(cam.position.x - m.pos.x, cam.position.z - m.pos.z);
+    this.mesh.rotation.y = Math.atan2(cam.position.x - at.x, cam.position.z - at.z);
     this.trail.update(simDt, dashing, this.ctx.canvas, this.mesh);
 
-    const h = m.pos.y - RING.matY + this.lift;
-    this.shadow.position.set(m.pos.x, RING.matY + 0.012, m.pos.z);
+    const h = m.pos.y - m.floor + this.lift;
+    this.shadow.position.set(m.pos.x, m.floor + 0.012, m.pos.z);
     const ss = Math.max(0.35, 1 - h * 0.18);
     this.shadow.scale.set(ss, ss, 1);
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = ss;
 
     // aura: placed slightly behind the fighter so the body hides its centre
-    const target = m.state === 'charge' ? 0.85 + Math.sin(this.clock * 25) * 0.15 : homing ? 0.35 : 0;
+    const target = m.state === 'charge' || m.state === 'special' ? (0.85 + Math.sin(this.clock * 25) * 0.15) * ((m.state === 'special' ? this.special.aura?.() : undefined) ?? 1) : homing ? 0.35 : 0;
     const mat = this.aura.material;
     mat.opacity += (target - mat.opacity) * (1 - Math.exp(-12 * dt));
     const away = tmpV.subVectors(m.pos, cam.position).setY(0).normalize();
@@ -168,6 +185,6 @@ export class FighterView {
     this.aura.position.y += 1.05;
     const flick = 1 + Math.sin(this.clock * 47) * 0.06;
     this.aura.scale.set(2.4 * flick, 3.2 * flick, 1);
-    this.aura.visible = mat.opacity > 0.01;
+    this.aura.visible = mat.opacity > 0.01 && !this.hidden;
   }
 }

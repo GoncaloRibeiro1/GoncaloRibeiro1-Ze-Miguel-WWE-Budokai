@@ -7,9 +7,14 @@ import type { FighterModel } from '../model/FighterModel';
 import type { KiBlastModel } from '../model/KiBlastModel';
 import type { FighterInput } from '../model/FighterInput';
 import type { MatchEvent } from '../model/events';
-import { ArenaView } from '../view/ArenaView';
+import type { ArenaDef } from '../data/arenas';
+import { createArenaView } from '../view/arenas';
+import type { ArenaView } from '../view/arenas/ArenaView';
+import { disposeScene } from '../view/toon';
 import { FightCamera } from '../view/FightCamera';
 import { FighterView } from '../view/FighterView';
+import { createSpecialView } from '../view/specials';
+import type { SpecialView } from '../view/specials/SpecialView';
 import { KiBlastView } from '../view/KiBlastView';
 import { EffectsView } from '../view/EffectsView';
 import { HudView } from '../view/HudView';
@@ -32,6 +37,7 @@ export type ControllerFactory = (me: FighterModel, opp: FighterModel) => IContro
 
 export interface FightSetup {
   fighters: [CharacterDef, CharacterDef];
+  arena: ArenaDef;
   p1: ControllerFactory;
   p2: ControllerFactory;
   /** Extra rematch buttons (keyboard Enter / R). Checked before p1 is read, which clears presses. */
@@ -53,6 +59,7 @@ export class FightScene implements Scene {
   audio: AudioView | null;
   match: Match;
   views: FighterView[];
+  specialViews: SpecialView[];
   blastViews = new Map<KiBlastModel, KiBlastView>();
   p1: IController;
   p2: IController;
@@ -63,14 +70,13 @@ export class FightScene implements Scene {
   private carry: [FighterInput | null, FighterInput | null] = [null, null];
 
   constructor(private setup: FightSetup) {
-    this.scene.background = new THREE.Color(0x07080d);
-    this.scene.fog = new THREE.Fog(0x07080d, 20, 48);
-    this.arena = new ArenaView(this.scene, this.events);
+    this.arena = createArenaView(this.scene, this.events, setup.arena);
     this.fx = new EffectsView(this.scene);
-    this.camera = new FightCamera(innerWidth / innerHeight);
+    this.camera = new FightCamera(innerWidth / innerHeight, setup.arena);
 
-    this.match = new Match(setup.fighters[0], setup.fighters[1], this.events);
-    this.views = this.match.fighters.map((f) => new FighterView(f, this.scene, this.events));
+    this.match = new Match(setup.fighters[0], setup.fighters[1], setup.arena, this.events);
+    this.specialViews = this.match.fighters.map((f) => createSpecialView(f, this.scene));
+    this.views = this.match.fighters.map((f, i) => new FighterView(f, this.specialViews[i], this.specialViews[1 - i], this.scene, this.events));
     this.hud = new HudView(this.match.fighters);
     this.impact = new ImpactView(this.events, this.fx, this.camera, this.hud);
     this.audio = setup.silent ? null : new AudioView(this.events, this.match.fighters);
@@ -87,6 +93,7 @@ export class FightScene implements Scene {
 
   reset() {
     this.match.reset();
+    this.arena.reset();
     for (const v of this.blastViews.values()) v.dispose();
     this.blastViews.clear();
     for (const v of this.views) v.reset();
@@ -104,15 +111,8 @@ export class FightScene implements Scene {
   /** Release what this fight put on the GPU (its event bus and subscriptions just go with it).
    *  Textures shared between fights (effects) are uploaded again when next drawn. */
   exit() {
-    this.scene.traverse((o) => {
-      const { geometry, material } = o as THREE.Mesh;
-      geometry?.dispose();
-      for (const m of [material ?? []].flat()) {
-        (m as THREE.MeshBasicMaterial).map?.dispose();
-        m.dispose();
-      }
-    });
-    this.scene.clear();
+    this.hud.letterbox(false);
+    disposeScene(this.scene);
   }
 
   private removeBlastView(b: KiBlastModel) {
@@ -163,7 +163,7 @@ export class FightScene implements Scene {
     if (match.over) {
       this.overT += dt;
       if (this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
-        this.hud.showWinner(match.winner.def.name);
+        this.hud.showWinner(match.winner.def.name, match.wonByRingOut);
         match.celebrate();
       }
     }
@@ -183,9 +183,15 @@ export class FightScene implements Scene {
 
     const dashing = match.fighters.some((f) => f.state === 'dash' && f.dashKind === 'homing');
     this.camera.update(dt, match.p1.pos, match.p2.pos, dashing);
+    // a special's cutscene takes over the camera
+    const shot = this.specialViews.map((v) => v.shot?.(this.camera.cam) ?? null).find((s) => s !== null);
+    if (shot) this.camera.film(shot);
+    this.hud.letterbox(!!shot);
+    for (const v of this.views) v.hidden = shot?.hide.includes(v.model) ?? false;
     this.fx.update(dt * this.impact.effectsScale);
     this.arena.update(dt);
-    for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.right);
+    for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.viewRight);
+    for (const v of this.specialViews) v.update(dt, simDt, this.camera.cam, this.fx);
     for (const v of this.blastViews.values()) v.update(simDt, this.fx);
     this.audio?.update(simDt);
     this.hud.update(dt);

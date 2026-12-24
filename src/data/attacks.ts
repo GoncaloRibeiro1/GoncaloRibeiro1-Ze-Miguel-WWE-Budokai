@@ -40,6 +40,10 @@ export interface AttackDef {
   push?: number;       // light hits: victim's slide-back speed (small = stays glued)
   next?: { P?: AttackId; K?: AttackId }; // none = string ender
   kiGain: number;
+  rapid?: boolean;     // one of a stream of hits (a beam): pins the victim in place, even in the air, without freeze-frames
+  unblockable?: boolean; // goes straight through a guard (every special)
+  pins?: boolean;      // holds the victim flat on the mat until released
+  spares?: boolean;    // never knocks out: leaves at least 1 hp
 }
 
 /** What P or K does from neutral (standing, walking, jumping, flying, end of a dash). */

@@ -1,3 +1,5 @@
+import type { SpecialId } from './specials';
+
 // ============================================================
 //  Roster. Add family members here: copy an entry, change the
 //  colours / hair / bulk. `face` replaces the drawn head with pictures.
@@ -8,6 +10,7 @@
 /** Head pictures in public/faces/: head, hair and neck on a transparent background, neck touching the bottom edge. */
 export interface Face {
   side: string;             // facing RIGHT (mirrored when needed): the fighter's head
+  asleep?: string;          // `side` with the eyes closed, for a special that needs it
   front?: string;           // wheel and health bar; without it they use `side`
   size?: number;            // 1 = normal; bigger if the hair takes up a lot of the picture
   drop?: number;            // long hair: part of the side picture that hangs below the neck (0.15 = the bottom 15%)
@@ -89,8 +92,10 @@ export interface CharacterDef {
   id: string;
   name: string;
   aura: number;        // ki aura / blast colour (hex)
+  special: SpecialId;  // special attack (data/specials.ts)
   canFly: boolean;     // ascend / descend buttons work (Budokai-style flight)
   stats?: StatMods;    // leave out for a standard fighter
+  juice?: boolean;     // a child (or the dog): Leo's special serves juice instead of vodka and beer
   look: Look;
 }
 
@@ -101,8 +106,10 @@ export interface CharacterVersion {
   main?: boolean;      // the one highlighted first (otherwise the first in the list)
   name?: string;
   aura?: number;
+  special?: SpecialId;
   canFly?: boolean;
   stats?: StatMods;    // added over the main entry's stats
+  juice?: boolean;
   look?: Partial<Look>;
 }
 
@@ -118,8 +125,10 @@ export function resolveVersion(entry: RosterEntry, i: number): CharacterDef {
     id: `${base.id}-${v.id}`,
     name: v.name ?? base.name,
     aura: v.aura ?? base.aura,
+    special: v.special ?? base.special,
     canFly: v.canFly ?? base.canFly,
     stats: { ...base.stats, ...v.stats },
+    juice: v.juice ?? base.juice,
     look: { ...base.look, ...v.look },
   };
 }
@@ -157,6 +166,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'kai',
     name: 'KAI',
     aura: 0x6fd3ff,
+    special: 'kai',
     canFly: true,
     stats: { speed: 1.05 },
     look: {
@@ -165,8 +175,8 @@ export const ROSTER: RosterEntry[] = [
       hair: 'spiky', hairColor: '#17171f', bulk: 1,
     },
     versions: [
-      { id: 'kid', label: 'Kid', stats: { speed: 1.15, power: 0.85 }, look: { height: 0.78, bulk: 0.95, top: '#2f7fd6', pants: '#2f7fd6' } },
-      { id: 'teen', label: 'Teen', stats: { speed: 1.1, power: 0.95 }, look: { height: 0.9, bulk: 0.95, top: '#7a3fc0', pants: '#e8e8f0' } },
+      { id: 'kid', label: 'Kid', juice: true, stats: { speed: 1.15, power: 0.85 }, look: { height: 0.78, bulk: 0.95, top: '#2f7fd6', pants: '#2f7fd6' } },
+      { id: 'teen', label: 'Teen', juice: true, stats: { speed: 1.1, power: 0.95 }, look: { height: 0.9, bulk: 0.95, top: '#7a3fc0', pants: '#e8e8f0' } },
       { id: 'adult', label: 'Adult', main: true },
     ],
   },
@@ -174,6 +184,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'titan',
     name: 'EL TITÁN',
     aura: 0xffb020,
+    special: 'titan',
     canFly: false,
     stats: { speed: 0.92, power: 1.15 },
     look: {
@@ -186,6 +197,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'leao',
     name: 'O LEÃO',
     aura: 0xffd23a,
+    special: 'leao',
     canFly: false,
     stats: { speed: 0.95, power: 1.1, toughness: 1.05 },
     look: {
@@ -199,6 +211,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'marcus',
     name: 'MARCUS COR VON',
     aura: 0xffb52e,
+    special: 'marcus',
     canFly: false,
     stats: { speed: 0.95, power: 1.15 },
     look: {
@@ -220,6 +233,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'nandao',
     name: 'NANDÃO',
     aura: 0x3f8cff,
+    special: 'nandao',
     canFly: true,
     stats: { speed: 0.9, power: 1.15, toughness: 1.1 },
     look: {
@@ -234,6 +248,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'joao',
     name: 'JOÃO',
     aura: 0x3fe08a,
+    special: 'joao',
     canFly: true,
     stats: { speed: 1.05 },
     look: {
@@ -244,12 +259,12 @@ export const ROSTER: RosterEntry[] = [
       face: { side: 'joao-side.svg', front: 'joao-front.svg', size: 0.94 },
     },
     versions: [
-      { id: 'kid', label: 'Kid', stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
+      { id: 'kid', label: 'Kid', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
         skin: '#e8ab88', top: '#f6f7fb', pants: '#1d1c24', boots: '#17161c', bulk: 0.95, height: 0.76,
         outfit: { sleeves: 'long', trim: '#dfe3ee', jacket: '#1d1c24', jacketTrim: '#4a4858' },
         face: { side: 'joao-kid-side.svg', front: 'joao-kid-front.svg', size: 1.3 },
       } },
-      { id: 'teen', label: 'Teen', stats: { speed: 1.1, power: 0.95 }, look: {
+      { id: 'teen', label: 'Teen', juice: true, stats: { speed: 1.1, power: 0.95 }, look: {
         skin: '#dd9c78', top: '#f4f5fa', pants: '#3f5f8c', bulk: 0.92, height: 0.92,
         outfit: { sleeves: 'short', trim: '#cfd8ea' },
         face: { side: 'joao-teen-side.svg', front: 'joao-teen-front.svg', size: 1.06 },
@@ -266,6 +281,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'rita',
     name: 'RITA',
     aura: 0xff6a8a,
+    special: 'rita',
     canFly: true,
     stats: { speed: 1.1, power: 0.95 },
     look: {
@@ -280,6 +296,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'dinis',
     name: 'DINIS',
     aura: 0x59c8ff,
+    special: 'dinis',
+    juice: true,
     canFly: true,
     stats: { speed: 1.15, power: 0.9, jump: 1.1 },
     look: {
@@ -294,6 +312,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'zemiguel',
     name: 'ZÉ MIGUEL',
     aura: 0xffe14a,
+    special: 'zemiguel',
     canFly: true,
     stats: { power: 1.1, toughness: 1.05 },
     look: {
@@ -305,12 +324,12 @@ export const ROSTER: RosterEntry[] = [
       face: { side: 'zemiguel-teen-side.svg', front: 'zemiguel-teen-front.svg', size: 1.16 },
     },
     versions: [
-      { id: 'kid', label: 'Kid', stats: { speed: 0.92, power: 1.15, toughness: 1.15 }, look: {
+      { id: 'kid', label: 'Kid', juice: true, stats: { speed: 0.92, power: 1.15, toughness: 1.15 }, look: {
         pants: '#2a2f45', bulk: 1.42, height: 0.76,
         outfit: { sleeves: 'long', trim: '#dfe4ef', belly: 11, tie: { color: '#8fa9c4', marks: '#f2f6fb', pattern: 'stripes' } },
         face: { side: 'zemiguel-kid-side.svg', front: 'zemiguel-kid-front.svg', size: 1.42 },
       } },
-      { id: 'teen', label: 'Teen' },
+      { id: 'teen', label: 'Teen', juice: true },
       { id: 'adult', label: 'Adult', main: true, stats: { power: 1.08, toughness: 1.02 }, look: {
         skin: '#e6b591', pants: '#19222d', wrist: '#17202a', hair: 'long', hairColor: '#17161b', bulk: 1.04, height: 1,
         outfit: { sleeves: 'long', trim: '#e6e9f2', jacket: '#1c2733', jacketTrim: '#33445a',
@@ -323,6 +342,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'pedro',
     name: 'PEDRO',
     aura: 0xb07bff,
+    special: 'pedro',
     canFly: true,
     stats: { ki: 1.15 },
     look: {
@@ -333,12 +353,12 @@ export const ROSTER: RosterEntry[] = [
       face: { side: 'pedro-side.svg', front: 'pedro-front.svg', size: 1.14 },
     },
     versions: [
-      { id: 'kid', label: 'Kid', stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
+      { id: 'kid', label: 'Kid', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
         skin: '#e9b090', top: '#e4ecf5', pants: '#3a4258', boots: '#2a2428', bulk: 0.93, height: 0.76,
         outfit: { sleeves: 'long', trim: '#c9d6e6' },
         face: { side: 'pedro-kid-side.svg', front: 'pedro-kid-front.svg', size: 1.38 },
       } },
-      { id: 'teen', label: 'Teen', stats: { speed: 1.1, power: 0.95 }, look: {
+      { id: 'teen', label: 'Teen', juice: true, stats: { speed: 1.1, power: 0.95 }, look: {
         skin: '#dda687', top: '#4a4fa6', pants: '#55749c', bulk: 0.9, height: 0.93,
         outfit: { sleeves: 'short', trim: '#3b4090' },
         face: { side: 'pedro-teen-side.svg', front: 'pedro-teen-front.svg', size: 1.16 },
@@ -356,6 +376,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'zeaugusto',
     name: 'ZÉ AUGUSTO',
     aura: 0x1fd17a,
+    special: 'zeaugusto',
     canFly: true,
     stats: { speed: 0.92, power: 1.1, toughness: 1.12 },
     look: {
@@ -363,13 +384,14 @@ export const ROSTER: RosterEntry[] = [
       belt: '#17161c', boots: '#2a2024', wrist: '#0d7d4b',
       hair: 'short', hairColor: '#c6c7c5', bulk: 1.1,
       outfit: { sleeves: 'long', trim: '#0d7d4b', print: 'hoops', belly: 5 },
-      face: { side: 'tioze-side.svg', front: 'tioze-front.svg', size: 1.1 },
+      face: { side: 'tioze-side.svg', asleep: 'tioze-asleep-side.svg', front: 'tioze-front.svg', size: 1.1 },
     },
   },
   {
     id: 'natalia',
     name: 'NATÁLIA',
     aura: 0x5aa0ff,
+    special: 'natalia',
     canFly: true,
     stats: { ki: 1.15, toughness: 1.05 },
     look: {
@@ -384,6 +406,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'avomargarida',
     name: 'AVÓ MARGARIDA',
     aura: 0xff9fd0,
+    special: 'avomargarida',
     canFly: true,
     stats: { speed: 0.9, toughness: 1.15, ki: 1.2 },
     look: {
@@ -398,6 +421,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'sara',
     name: 'SARA',
     aura: 0xff9a3c,
+    special: 'sara',
     canFly: true,
     stats: { speed: 1.08, jump: 1.1, power: 0.97 },
     look: {
@@ -420,6 +444,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'ricardo',
     name: 'RICARDO',
     aura: 0x9fd8ff,
+    special: 'ricardo',
     canFly: true,
     stats: { speed: 0.97, power: 1.08, toughness: 1.06 },
     look: {
@@ -434,6 +459,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'daniel',
     name: 'DANIEL',
     aura: 0xff5a3c,
+    special: 'daniel',
     canFly: true,
     stats: { speed: 1.03, power: 1.05 },
     look: {
@@ -448,6 +474,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'marcia',
     name: 'MÁRCIA',
     aura: 0xff7a2e,
+    special: 'marcia',
     canFly: true,
     stats: { speed: 1.05, ki: 1.08 },
     look: {
@@ -463,6 +490,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'nala',
     name: 'NALA',
     aura: 0xffb52e,
+    special: 'nala',
+    juice: true,
     canFly: true,
     stats: { speed: 1.15, jump: 1.15, toughness: 0.92 },
     look: {
@@ -477,6 +506,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'guga',
     name: 'GUGA',
     aura: 0xff3b4e,
+    special: 'guga',
     canFly: true,
     stats: { speed: 1.05, ki: 1.1 },
     look: {
@@ -488,7 +518,7 @@ export const ROSTER: RosterEntry[] = [
     },
     versions: [
       // dressed for tennis
-      { id: 'kid', label: 'Kid', stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
+      { id: 'kid', label: 'Kid', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
         skin: '#f0b899', top: '#f6f7fb', pants: '#e9ebf4', boots: '#f0f0f0', hairColor: '#dcb468', bulk: 0.9, height: 0.74,
         outfit: { sleeves: 'short', trim: '#c3c9da', shorts: true, wristband: '#2467c4' },
         face: { side: 'guga-kid-side.svg', front: 'guga-kid-front.svg', size: 1.3 },
@@ -500,6 +530,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'leo',
     name: 'LEO',
     aura: 0x4f8dff,
+    special: 'leo',
     canFly: true,
     stats: { speed: 1.04, power: 1.06 },
     look: {
@@ -510,7 +541,7 @@ export const ROSTER: RosterEntry[] = [
       face: { side: 'leo-side.svg', front: 'leo-front.svg', size: 1.14 },
     },
     versions: [
-      { id: 'kid', label: 'Kid', aura: 0x8fc4ff, stats: { speed: 1.12, power: 0.85, jump: 1.1 }, look: {
+      { id: 'kid', label: 'Kid', juice: true, aura: 0x8fc4ff, stats: { speed: 1.12, power: 0.85, jump: 1.1 }, look: {
         skin: '#f0b796', top: '#2d3a9c', pants: '#2d3a9c', belt: '#1d2670', wrist: '#f0b796', hairColor: '#a67a49', bulk: 0.9, height: 0.76,
         outfit: { sleeves: 'short', trim: '#f6f7fb', print: 'porto', shorts: true },
         face: { side: 'leo-kid-side.svg', front: 'leo-kid-front.svg', size: 1.3 },
@@ -522,6 +553,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'filipa',
     name: 'FILIPA',
     aura: 0x3fd08a,
+    special: 'filipa',
     canFly: true,
     stats: { speed: 1.07, jump: 1.06 },
     look: {
@@ -536,6 +568,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'anaribeiro',
     name: 'ANA RIBEIRO',
     aura: 0xc8f514,
+    special: 'anaribeiro',
     canFly: true,
     stats: { speed: 1.12, toughness: 0.96 },
     look: {
@@ -550,6 +583,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'daniela',
     name: 'DANIELA',
     aura: 0xff6fa0,
+    special: 'daniela',
     canFly: true,
     stats: { speed: 1.05, ki: 1.12 },
     look: {
@@ -565,6 +599,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'tiago',
     name: 'TIAGO',
     aura: 0xff8a2a,
+    special: 'tiago',
+    juice: true,
     canFly: true,
     stats: { speed: 1.12, power: 0.86, jump: 1.2 },
     look: {
@@ -580,6 +616,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'vitoria',
     name: 'VITÓRIA',
     aura: 0xff8fc8,
+    special: 'vitoria',
+    juice: true,
     canFly: true,
     stats: { speed: 1.1, power: 0.9, jump: 1.1, ki: 1.12 },
     look: {
@@ -595,6 +633,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'joaopedro',
     name: 'JOÃO PEDRO',
     aura: 0xff4a3c,
+    special: 'joaopedro',
+    juice: true,
     canFly: true,
     stats: { speed: 1.1, power: 0.95, jump: 1.12 },
     look: {
@@ -610,6 +650,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'julia',
     name: 'JÚLIA',
     aura: 0xff7fae,
+    special: 'julia',
+    juice: true,
     canFly: true,
     stats: { speed: 1.18, power: 0.8, toughness: 0.92, jump: 1.15, ki: 1.2 },
     look: {
@@ -633,6 +675,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'lauracerqueira',
     name: 'LAURA CERQUEIRA',
     aura: 0xe0b13a,
+    special: 'lauracerqueira',
+    juice: true,
     canFly: true,
     stats: { speed: 1.12, power: 0.92, jump: 1.1, ki: 1.05 },
     look: {
@@ -648,6 +692,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'pedrojorge',
     name: 'PEDRO JORGE',
     aura: 0xff7a1f,
+    special: 'pedrojorge',
     canFly: true,
     stats: { speed: 1.12, power: 0.98, toughness: 1.04 },
     look: {
@@ -663,6 +708,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'carla',
     name: 'CARLA',
     aura: 0x3fd07f,
+    special: 'carla',
     canFly: true,
     stats: { speed: 0.98, power: 1.06, toughness: 1.06 },
     look: {
@@ -678,6 +724,8 @@ export const ROSTER: RosterEntry[] = [
     id: 'tomas',
     name: 'TOMÁS',
     aura: 0xe3c472,
+    special: 'tomas',
+    juice: true,
     canFly: true,
     stats: { speed: 1.1, power: 0.98, jump: 1.06 },
     look: {
@@ -693,6 +741,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'zecerqueira',
     name: 'ZÉ CERQUEIRA',
     aura: 0xc4f21c,
+    special: 'zecerqueira',
     canFly: true,
     stats: { speed: 0.95, power: 1.04, toughness: 1.12 },
     look: {
@@ -707,6 +756,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'alice',
     name: 'ALICE',
     aura: 0xff3b4a,
+    special: 'alice',
     canFly: true,
     stats: { speed: 1.04, power: 1.02, toughness: 1.02 },
     look: {
@@ -721,6 +771,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'lola',
     name: 'LOLA',
     aura: 0xffa04a,
+    special: 'lola',
     canFly: true,
     stats: { speed: 1.02, power: 1.04, ki: 1.06 },
     look: {
@@ -735,6 +786,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'mauricio',
     name: 'MAURÍCIO',
     aura: 0xc2384a,
+    special: 'mauricio',
     canFly: true,
     stats: { speed: 0.96, power: 1.1, toughness: 1.06 },
     look: {
@@ -749,6 +801,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'antonio',
     name: 'ANTÓNIO',
     aura: 0x5fe0a8,
+    special: 'antonio',
     canFly: true,
     stats: { speed: 1.08, power: 1.04, jump: 1.04 },
     look: {
@@ -763,6 +816,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'ruimacaes',
     name: 'RUI MAÇÃES',
     aura: 0x6f8cff,
+    special: 'ruimacaes',
     canFly: true,
     stats: { speed: 0.99, power: 1.1, toughness: 1.05 },
     look: {
@@ -777,6 +831,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'ruiamor',
     name: 'RUI AMOR',
     aura: 0x35c2e0,
+    special: 'ruiamor',
     canFly: true,
     stats: { speed: 1, power: 1.12, toughness: 1.04 },
     look: {
@@ -791,6 +846,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'marco',
     name: 'MARCO',
     aura: 0x9ab4ff,
+    special: 'marco',
     canFly: true,
     stats: { speed: 0.95, power: 1.16, toughness: 1.1 },
     look: {
@@ -805,6 +861,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'anacerqueira',
     name: 'ANA CERQUEIRA',
     aura: 0xf0c060,
+    special: 'anacerqueira',
     canFly: true,
     stats: { speed: 1.05, power: 0.98, jump: 1.04 },
     look: {
@@ -819,6 +876,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'laura',
     name: 'LAURA',
     aura: 0x2fd6c4,
+    special: 'laura',
     canFly: true,
     stats: { speed: 0.94, power: 1.1, toughness: 1.12 },
     look: {
@@ -833,6 +891,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'josealexandre',
     name: 'JOSÉ ALEXANDRE',
     aura: 0x8fc8ff,
+    special: 'josealexandre',
     canFly: true,
     stats: { speed: 1.02, power: 1.12, toughness: 1.04 },
     look: {

@@ -69,6 +69,7 @@ export const POSES = {
   hit2:     pose(-16, -10, [-10, 60], [-30, 50], [20, -30], [-20, -18]),
   launched: pose(-12, -20, [150, 20], [170, 10], [30, -34], [8, -55], -55),
   down:     pose(0, 4, [10, 14], [-12, 10], [6, -6], [-6, -8], -88),
+  pinned:   pose(0, 10, [26, 30], [-24, 22], [14, -20], [-10, -4], -88), // under something heavy: limbs flap
   getup:    pose(32, -6, [52, 62], [22, 64], [72, -135], [0, -105]),
   block:    pose(-6, 10, [72, 142], [62, 140], [24, -42], [-18, -24]),
   charge:   pose(-8, -14, [-18, -18], [-28, -16], [32, -28], [-32, -26]),
@@ -76,6 +77,25 @@ export const POSES = {
   blastW:   pose(-12, -4, [-52, 44], [-62, 44], [36, -34], [-28, -18]),
   blastS:   pose(20, -6, [90, 0], [86, 0], [42, -32], [-32, -10]),
   victory:  pose(-2, -10, [176, 2], [22, 104], [12, -10], [-12, -8]),
+} satisfies Record<string, Pose>;
+
+/** Nandão and his phone (view/specials/PiuPiuSpecialView.ts). */
+export const PHONE_POSES = {
+  look:   pose(-8, 2, [64, 78], [40, 74], [16, -24], [-14, -16]),   // at arm's length, leaning back to read it
+  tap:    pose(-4, 6, [64, 78], [66, 66], [16, -24], [-14, -16]),
+  shock:  pose(-20, -10, [72, 70], [120, 40], [24, -30], [-24, -12]),
+} satisfies Record<string, Pose>;
+
+/** Zé Augusto and his armchair (view/specials/ArmchairSpecialView.ts). */
+export const CHAIR_POSES = {
+  call:    pose(-6, -16, [172, 6], [20, 70], [18, -24], [-16, -14]),   // pointing at the sky
+  wait:    pose(0, -2, [-8, 26], [-14, 30], [10, -12], [-8, -8]),
+  oops:    pose(16, 18, [30, 96], [96, 116], [16, -26], [-14, -18]),   // it missed: hand on the face
+  strollA: pose(-2, 0, [-34, 44], [-40, 50], [22, -10], [-18, -20]),   // hands behind his back, no hurry
+  strollB: pose(-1, 2, [-34, 44], [-40, 50], [-14, -24], [20, -8]),
+  lie:     pose(-56, 6, [34, 78], [40, 84], [80, -4], [74, 2]),        // reclined, hands on the belly
+  lieIn:   pose(-54, 3, [38, 72], [44, 78], [80, -4], [74, 2]),
+  stretch: pose(-34, -8, [160, 14], [148, 20], [82, -30], [76, -24]),
 } satisfies Record<string, Pose>;
 
 /** How a fighter stands and walks: [from, to] poses to swing between. The detailed bodies stand open, so you see face and chest. */
@@ -302,8 +322,9 @@ function drawSimpleBody(ctx: CanvasRenderingContext2D, j: Joints, L: Look) {
   drawArm(ctx, add(j.shoulder, v(3, 0)), j.elbowF, j.handF, L, 1);
 }
 
-/** Draws a fighter, filling the (square) canvas. `facing` 1 = facing right, -1 = facing left. */
-export function drawFighter(ctx: CanvasRenderingContext2D, p: Pose, L: Look, facing: number, tint = 0) {
+/** Draws a fighter, filling the (square) canvas. `facing` 1 = facing right, -1 = facing left. `prop`: something held, drawn on top. */
+export function drawFighter(ctx: CanvasRenderingContext2D, p: Pose, L: Look, facing: number, tint = 0,
+  prop?: (ctx: CanvasRenderingContext2D, joints: Joints) => void) {
   const W = RIG_SIZE;
   const j = solve(p, L.bulk);
   ctx.save();
@@ -319,6 +340,7 @@ export function drawFighter(ctx: CanvasRenderingContext2D, p: Pose, L: Look, fac
   else if (L.outfit) drawClothedBody(ctx, j, L, S.ground, () => drawHead(ctx, j, L));
   else if (L.fur) drawFurBody(ctx, j, L, S.ground, () => drawHead(ctx, j, L));
   else drawSimpleBody(ctx, j, L);
+  prop?.(ctx, j);
 
   if (tint > 0) {
     // white hit flash

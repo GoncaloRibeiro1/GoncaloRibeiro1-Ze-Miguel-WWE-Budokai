@@ -1,43 +1,26 @@
 import * as THREE from 'three';
-import { RING } from '../data/config';
-import { GAME_TITLE } from '../data/game';
-import type { EventBus } from '../core/EventBus';
-import type { MatchEvent } from '../model/events';
+import { RING } from '../../data/config';
+import type { ArenaDef } from '../../data/arenas';
+import { GAME_TITLE } from '../../data/game';
+import type { EventBus } from '../../core/EventBus';
+import type { MatchEvent } from '../../model/events';
+import { canvasTex, toon } from '../toon';
+import type { ArenaView } from './ArenaView';
+import { CraterMarks } from './CraterMarks';
 
 // ============================================================
-//  The arena: a real 3D ring (so depth and perspective are real),
+//  The wrestling arena: a real 3D ring (so depth and perspective are real),
 //  ropes that wobble when someone is thrown into them, a crowd,
 //  an entrance stage and spotlights.
 // ============================================================
-
-function toonGradient(): THREE.Texture {
-  const data = new Uint8Array([90, 90, 90, 255, 170, 170, 170, 255, 255, 255, 255, 255]);
-  const t = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
-  t.needsUpdate = true;
-  return t;
-}
-const GRAD = toonGradient();
-export const toon = (color: THREE.ColorRepresentation, extra: Partial<THREE.MeshToonMaterialParameters> = {}) =>
-  new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...extra });
-
-function canvasTex(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
 
 /** One side of ropes (3 ropes). Wobbles like a spring when hit. */
 class RopeSide {
   meshes: THREE.Mesh[] = [];
   base: Float32Array[] = [];
   amp = 0; vel = 0; center = 0; // center: -1..1 along the side
-  constructor(public normal: THREE.Vector3, public along: THREE.Vector3, parent: THREE.Object3D, origin: THREE.Vector3) {
-    const len = RING.half * 2 + 0.3;
+  constructor(public normal: THREE.Vector3, public along: THREE.Vector3, parent: THREE.Object3D, origin: THREE.Vector3, private half: number) {
+    const len = half * 2 + 0.3;
     for (const [i, h] of RING.ropeHeights.entries()) {
       const g = new THREE.CylinderGeometry(0.035, 0.035, len, 8, 24, true);
       g.rotateZ(Math.PI / 2); // lie along X
@@ -50,7 +33,7 @@ class RopeSide {
     }
   }
   hit(alongPos: number, strength: number) {
-    this.center = THREE.MathUtils.clamp(alongPos / RING.half, -0.8, 0.8);
+    this.center = THREE.MathUtils.clamp(alongPos / this.half, -0.8, 0.8);
     this.vel += strength;
   }
   update(dt: number) {
@@ -58,7 +41,7 @@ class RopeSide {
     const k = 160, c = 9;
     this.vel += (-k * this.amp - c * this.vel) * dt;
     this.amp += this.vel * dt;
-    const len = RING.half * 2 + 0.3;
+    const len = this.half * 2 + 0.3;
     for (const [i, m] of this.meshes.entries()) {
       const pos = m.geometry.attributes.position as THREE.BufferAttribute;
       const base = this.base[i];
@@ -76,18 +59,23 @@ class RopeSide {
   }
 }
 
-export class ArenaView {
+export class RingArenaView implements ArenaView {
   group = new THREE.Group();
   ropes: RopeSide[] = [];
   crowd: THREE.Mesh[] = [];
   spot: THREE.Mesh[] = [];
   screenMat!: THREE.MeshBasicMaterial;
   t = 0;
+  private marks: CraterMarks;
 
-  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>) {
+  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>, def: ArenaDef) {
+    scene.background = new THREE.Color(0x07080d);
+    scene.fog = new THREE.Fog(0x07080d, 20, 48);
+    this.marks = new CraterMarks(this.group, events, def.half + 0.28);
+    events.on('arenaBlast', () => { for (const side of this.ropes) side.hit(0, 9); });
     events.on('rope', (e) => this.ropeImpact(e.fighter.pos.x, e.fighter.pos.z, Math.min(9, e.speed * 1.1)));
     scene.add(this.group);
-    const H = RING.half, MY = RING.matY;
+    const H = def.half, MY = RING.matY;
     const title = `${GAME_TITLE.big} ${GAME_TITLE.small}`;
 
     // --- floor
@@ -162,7 +150,7 @@ export class ArenaView {
       [new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-H, 0, 0)],
       [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(H, 0, 0)],
     ];
-    for (const [n, a, o] of sides) this.ropes.push(new RopeSide(n, a, this.group, o));
+    for (const [n, a, o] of sides) this.ropes.push(new RopeSide(n, a, this.group, o, H));
 
     // --- steel steps at two corners
     for (const [sx, sz] of [[-1, -1], [1, 1]]) {
@@ -262,16 +250,17 @@ export class ArenaView {
     scene.add(rim);
   }
 
+  /** New round, new mat. */
+  reset() { this.marks.reset(); }
+
   /** a fighter hit the ropes: side index 0..3, position along that side */
   private ropeImpact(x: number, z: number, strength: number) {
-    const H = RING.half;
     const idx = Math.abs(z) > Math.abs(x) ? (z < 0 ? 0 : 1) : (x < 0 ? 2 : 3);
     const side = this.ropes[idx];
     const alongPos = idx < 2 ? x : z;
     // push outward: local +z of rope mesh maps to ... sign chosen per side
     const sign = idx === 0 ? -1 : idx === 1 ? 1 : idx === 2 ? 1 : -1;
     side.hit(alongPos, strength * sign);
-    void H;
   }
 
   update(dt: number) {

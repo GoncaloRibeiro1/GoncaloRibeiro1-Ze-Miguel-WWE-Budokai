@@ -1,0 +1,23 @@
+import { SPECIALS, type SpecialDef, type SpecialId } from '../../data/specials';
+import { ArmchairSpecial } from './ArmchairSpecial';
+import { BeamSpecial } from './BeamSpecial';
+import { FieldSpecial } from './FieldSpecial';
+import { PiuPiuSpecial } from './PiuPiuSpecial';
+import type { SpecialMove } from './SpecialMove';
+import { ToastSpecial } from './ToastSpecial';
+import { WarmupSpecial } from './WarmupSpecial';
+
+/** Rules for each kind of special. A new kind without an entry is a compile error. */
+const KINDS: { [K in SpecialDef['kind']]: (def: Extract<SpecialDef, { kind: K }>) => SpecialMove } = {
+  beam: (def) => new BeamSpecial(def),
+  piupiu: (def) => new PiuPiuSpecial(def),
+  armchair: (def) => new ArmchairSpecial(def),
+  field: (def) => new FieldSpecial(def),
+  toast: (def) => new ToastSpecial(def),
+  warmup: (def) => new WarmupSpecial(def),
+};
+
+export function createSpecial(id: SpecialId): SpecialMove {
+  const def: SpecialDef = SPECIALS[id];
+  return (KINDS[def.kind] as (def: SpecialDef) => SpecialMove)(def); // KINDS pairs each kind with its own def
+}

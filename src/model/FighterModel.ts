@@ -5,38 +5,50 @@ import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
 import { resolveStats, type FighterStats } from './FighterStats';
 import type { MatchEvent } from './events';
+import type { KiFieldModel } from './KiFieldModel';
+import type { DrunkDef, FieldDef } from '../data/specials';
+import { createSpecial } from './specials';
+import { clampInside, standable, type ArenaRules } from './arenas/ArenaRules';
+import type { SpecialMove } from './specials/SpecialMove';
 
 // ============================================================
-//  Fighter rules: state machine, physics, attacks, hits, ropes.
+//  Fighter rules: state machine, physics, attacks, hits.
+//  What the edge of the arena does is in model/arenas.
 //  No drawing, no sound, no camera: it only emits events.
 //  Drawing is view/FighterView.ts.
 // ============================================================
 
 export type State =
   | 'idle' | 'walk' | 'dash' | 'jump' | 'fly' | 'attack' | 'hitstun' | 'blockstun' | 'launched'
-  | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'vanish' | 'turn' | 'ko' | 'victory';
+  | 'pinned' | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'special' | 'vanish' | 'turn' | 'ko' | 'victory';
 
 /** 'homing': flies at the opponent and stops in reach. 'evade': short burst sideways / away. */
 export type DashKind = 'homing' | 'evade';
 
 /** States in which a flyer stays up (no gravity) while `flying`. */
-const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
+const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'special', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
 
 /** States in which a fresh block press arms a teleport (mid-attack: only once the swing is over, see `committed`). */
 const TELEPORT_STATES = new Set<State>(['idle', 'walk', 'fly', 'block', 'blockstun', 'hitstun', 'attack', 'turn']);
 
 /** Entering one of these ends having your back turned. */
-const FACE_AGAIN = new Set<State>(['launched', 'down', 'vanish', 'ko', 'victory']);
+const FACE_AGAIN = new Set<State>(['launched', 'pinned', 'down', 'vanish', 'ko', 'victory']);
 
 /** What a fighter can ask of the match it is in. */
 export interface FighterHost {
   emit(e: MatchEvent): void;
   spawnBlast(owner: FighterModel): void;
+  /** Sets the middle of the ring on fire. One at a time: a new one replaces the old. */
+  spawnField(owner: FighterModel, def: FieldDef): KiFieldModel;
+  readonly field: KiFieldModel | null;
+  readonly arena: ArenaRules;
+  /** `f` touched the ground outside the platform. */
+  ringOut(f: FighterModel): void;
 }
 
 type Button = 'P' | 'K';
 /** What to do once turned round. */
-type AfterTurn = AttackId | 'dash' | 'ki' | null;
+type AfterTurn = AttackId | 'dash' | 'ki' | 'special' | null;
 
 const tmpV = new THREE.Vector3();
 const tmpTo = new THREE.Vector3();
@@ -46,6 +58,8 @@ export class FighterModel {
   vel = new THREE.Vector3();
   /** Base numbers × this character's multipliers (see FighterStats.ts). */
   readonly stats: FighterStats;
+  /** The special attack; it runs while state is 'special'. */
+  readonly special: SpecialMove;
   hp: number;
   ki = KI.start;
   state: State = 'idle';
@@ -84,17 +98,34 @@ export class FighterModel {
   private dashTravel = 0;
   /** A button was pressed while down: get up as soon as RECOVER.quickRiseAfter allows. */
   private quickRise = false;
+  /** Rounds had at Leo's bar this fight, and what the last one did to us (`drunkT` = seconds left of it). */
+  private rounds = 0;
+  private drunkT = 0;
+  private drunkness: DrunkDef | null = null;
   opponent!: FighterModel;
 
   /** `index`: 0 = player 1, 1 = player 2. */
   constructor(readonly def: CharacterDef, readonly index: number, private host: FighterHost) {
     this.stats = resolveStats(def);
     this.hp = this.stats.maxHp;
+    this.special = createSpecial(def.special);
   }
 
-  get grounded() { return this.pos.y <= RING.matY + 0.0001; }
+  /** The burning middle of the ring, if there is one (whoever lit it). */
+  get field() { return this.host.field; }
+  get drunk() { return this.drunkT > 0; }
+  /** Seconds of it left. */
+  get drunkLeft() { return this.drunkT; }
+  /** How fast punches and kicks play out, 1 = normal. */
+  private get pace() { return this.drunk && this.state === 'attack' ? this.drunkness!.attack : 1; }
+  get arena() { return this.host.arena; }
+  /** Height of the ground below us. */
+  get floor() { return this.arena.floorAt(this.pos); }
+  get grounded() { return this.pos.y <= this.floor + 0.0001; }
   get canAct() { return this.state === 'idle' || this.state === 'walk' || this.state === 'fly'; }
-  get invulnerable() { return ['down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
+  get invulnerable() { return this.cinematic || (this.state === 'special' && !!this.special.untouchable) || ['pinned', 'down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
+  /** In the cutscene of a special. */
+  get cinematic() { return this.state === 'special' && this.special.cinematic; }
   /** Gravity is off: flying, in a state that keeps a flyer up. */
   get hovering() { return this.flying && HOVER_STATES.has(this.state); }
 
@@ -106,6 +137,7 @@ export class FighterModel {
     this.comboHits = 0; this.comboDamage = 0;
     this.reversalT = 0; this.reversalLock = 0;
     this.quickRise = false;
+    this.rounds = this.drunkT = 0;
     this.awayDir = null;
     this.setState('idle');
   }
@@ -162,7 +194,11 @@ export class FighterModel {
 
   update(dt: number, inp: FighterInput) {
     this.steps++;
-    this.t += dt;
+    this.t += dt * this.pace;
+    if (this.drunk) {
+      if (!this.cinematic && !this.opponent.cinematic) this.drunkT -= dt;
+      inp = { ...inp, moveX: -inp.moveX, moveZ: -inp.moveZ };
+    }
     this.ropeCooldown -= dt;
     const blockPressed = inp.block && !this.blockWas; // block is a held button: find its press
     this.blockWas = inp.block;
@@ -182,22 +218,23 @@ export class FighterModel {
 
     const wish = new THREE.Vector3(inp.moveX, 0, inp.moveZ);
     if (wish.lengthSq() > 1) wish.normalize();
-    const st = this.stats;
+    const st = this.stats, walk = this.drunk ? this.drunkness!.walk : 1;
 
     switch (this.state) {
       case 'idle':
       case 'walk': {
+        if (!this.grounded) { this.setState('jump'); break; } // walked off the platform
         if (this.tryAct(inp, wish, dirOpp)) break;
         if (inp.jump) { this.vel.y = st.jumpVel; this.setState('jump'); this.host.emit({ type: 'jump', fighter: this }); break; }
         const moving = wish.lengthSq() > 0.01;
-        this.approach(wish.clone().multiplyScalar(st.walkSpeed), moving ? MOVE.accel : MOVE.friction, dt);
+        this.approach(wish.clone().multiplyScalar(st.walkSpeed * walk), moving ? MOVE.accel : MOVE.friction, dt);
         this.state = moving ? 'walk' : 'idle';
         break;
       }
       case 'fly': {
         if (this.tryAct(inp, wish, dirOpp)) break;
         const moving = wish.lengthSq() > 0.01;
-        this.approach(wish.clone().multiplyScalar(st.flySpeed), moving ? MOVE.accel : MOVE.friction, dt);
+        this.approach(wish.clone().multiplyScalar(st.flySpeed * walk), moving ? MOVE.accel : MOVE.friction, dt);
         const vy = inp.ascend ? st.riseSpeed : inp.descend ? -st.fallSpeed : 0;
         this.vel.y += (vy - this.vel.y) * (1 - Math.exp(-FLY.vAccel * dt));
         break; // touching the mat lands (see land())
@@ -227,12 +264,17 @@ export class FighterModel {
       case 'charge':
         this.friction(14, dt);
         this.ki = Math.min(KI.max, this.ki + st.kiChargeRate * dt);
-        if (!inp.charge) this.settle();
+        if (inp.ki && this.ki >= this.special.kiCost) this.startSpecial();
+        else if (!inp.charge) this.settle();
         break;
       case 'blast':
         this.friction(12, dt);
         if (this.t > KI.blastFireAt && !this.blastFired) { this.blastFired = true; this.host.spawnBlast(this); }
         if (this.t > KI.blastEnd) this.settle();
+        break;
+      case 'special':
+        this.friction(12, dt);
+        if (this.special.update(dt, this, this.host) === 'done') this.settle();
         break;
       case 'attack':
         this.updateAttack(dt, inp, dist, dirOpp);
@@ -252,6 +294,7 @@ export class FighterModel {
         this.settle();
         if (then === 'dash') this.startDash(wish, dirOpp);
         else if (then === 'ki') { if (this.ki >= KI.blastCost) this.startBlast(); }
+        else if (then === 'special') { if (this.ki >= this.special.kiCost) this.startSpecial(); }
         else if (then) this.startAttack(then);
         break;
       }
@@ -265,6 +308,9 @@ export class FighterModel {
       }
       case 'launched':
         if (this.grounded) this.friction(8, dt);
+        break;
+      case 'pinned': // until release()
+        this.vel.set(0, 0, 0);
         break;
       case 'down':
         this.friction(9, dt);
@@ -290,22 +336,24 @@ export class FighterModel {
 
     // --- physics (hovering flyers steer vel.y themselves: no gravity)
     if (!this.hovering && (!this.grounded || this.vel.y > 0)) this.vel.y -= MOVE.gravity * dt;
+    const onFeet = this.grounded;
     this.pos.addScaledVector(this.vel, dt);
     if (this.flying && this.pos.y > RING.matY + FLY.maxHeight) {
       this.pos.y = RING.matY + FLY.maxHeight;
       if (this.vel.y > 0) this.vel.y = 0;
     }
-    if (this.pos.y < RING.matY) this.land();
+    if (onFeet) this.keepInArena(true); // before landing: whoever stops at the edge never left the ground
+    if (this.pos.y < this.floor) this.land();
+    if (!onFeet) this.keepInArena(false);
 
-    this.ropes();
-
-    // ki trickles in slowly
-    this.ki = Math.min(KI.max, this.ki + dt * 1.2);
+    // ki trickles in slowly (not in cutscenes: a long one would pay for itself)
+    if (!this.cinematic && !this.opponent.cinematic) this.ki = Math.min(KI.max, this.ki + dt * 1.2);
   }
 
   private land() {
     const impact = -this.vel.y;
-    this.pos.y = RING.matY;
+    this.pos.y = this.floor;
+    if (this.pos.y < RING.matY) this.host.ringOut(this);
     if (this.state === 'launched' || this.state === 'ko') {
       if (impact > 5 && this.bounced < 1) {
         this.vel.y = impact * 0.32;
@@ -328,7 +376,8 @@ export class FighterModel {
   private tryAct(inp: FighterInput, wish: THREE.Vector3, dirOpp: THREE.Vector3): boolean {
     if (inp.punch) { this.startAttack(STRING_START.P); return true; }
     if (inp.kick) { this.startAttack(STRING_START.K); return true; }
-    if (inp.ki && this.ki >= KI.blastCost) { this.startBlast(); return true; }
+    if (inp.charge && inp.ki && this.ki >= this.special.kiCost) { this.startSpecial(); return true; }
+    if (inp.ki && !inp.charge && this.ki >= KI.blastCost) { this.startBlast(); return true; }
     if (inp.dash) { this.startDash(wish, dirOpp); return true; }
     if (inp.block) { this.setState('block'); return true; }
     if (inp.charge) { this.setState('charge'); return true; }
@@ -380,25 +429,24 @@ export class FighterModel {
     if (b) this.startAttack(STRING_START[b]); else this.settle();
   }
 
-  private ropes() {
-    const lim = RING.inner;
-    const flying = this.state === 'launched' || this.state === 'ko' || this.state === 'hitstun';
-    for (const axis of ['x', 'z'] as const) {
-      const p = this.pos[axis];
-      if (Math.abs(p) <= lim) continue;
-      const sign = Math.sign(p);
-      const out = this.vel[axis] * sign; // speed going outward
-      this.pos[axis] = sign * lim;
-      if (flying && out > 4 && this.ropeCooldown <= 0 && this.pos.y < RING.matY + 1.8) {
-        // WWE rope rebound — fly back into the ring
-        this.vel[axis] = -this.vel[axis] * 0.85;
-        if (this.vel.y < 1.5) this.vel.y = 1.5;
-        this.ropeCooldown = 0.35;
-        this.host.emit({ type: 'rope', fighter: this, speed: out });
-      } else if (out > 0) {
-        this.vel[axis] = 0;
-      }
-    }
+  /** `onFeet`: standing on the ground before this move (see ArenaRules). */
+  keepInArena(onFeet: boolean) { this.arena.contain(this, onFeet, this.host); }
+
+  /** Feet on the platform, at the nearest spot to where we are (a cutscene that needs a floor). */
+  standInArena() {
+    this.flying = false;
+    this.vel.set(0, 0, 0);
+    this.pos.y = RING.matY;
+    clampInside(this.arena.def, this.pos);
+  }
+
+  /** Out of the match with hp left: stay where we fell. */
+  fallOut() {
+    this.attack = null;
+    this.buffer.length = 0;
+    this.flying = false;
+    this.bounced = 0;
+    this.setState('ko');
   }
 
   private updateAttack(dt: number, inp: FighterInput, dist: number, dirOpp: THREE.Vector3) {
@@ -415,7 +463,7 @@ export class FighterModel {
     } else {
       this.friction(12, dt);
     }
-    if (t - dt < a.startup && t >= a.startup) this.host.emit({ type: 'swing', fighter: this });
+    if (t - dt * this.pace < a.startup && t >= a.startup) this.host.emit({ type: 'swing', fighter: this });
 
     // hit check during active frames
     const opp = this.opponent;
@@ -466,6 +514,16 @@ export class FighterModel {
     this.setState('blast');
   }
 
+  /** Hold charge + ki blast. The ki is spent even if it gets interrupted. */
+  private startSpecial() {
+    if (this.awayDir) { this.startTurn('special'); return; }
+    this.ki -= this.special.kiCost;
+    this.buffer.length = 0;
+    this.setState('special');
+    this.host.emit({ type: 'specialStart', fighter: this });
+    this.special.start(this, this.host);
+  }
+
   // ---------------- counters, reversals, teleports, clashes ----------------
 
   /** In hitstun, P / K arms a reversal (block arms a teleport: see update). */
@@ -491,9 +549,10 @@ export class FighterModel {
     return this.state === 'attack' && this.t < this.attack!.startup + this.attack!.active;
   }
 
-  /** Winding up (attack startup or ki blast before it fires): a hit now is a COUNTER. */
+  /** Winding up (attack startup, ki blast or special before it fires): a hit now is a COUNTER. */
   private get windingUp() {
     if (this.state === 'attack') return this.t < this.attack!.startup;
+    if (this.state === 'special') return this.special.windingUp;
     return this.state === 'blast' && this.t < KI.blastFireAt;
   }
 
@@ -502,7 +561,7 @@ export class FighterModel {
     const o = opp.attack;
     if (opp.state !== 'attack' || !o || opp.attackHit || opp.awayDir) return false;
     // their clock as of THIS step (P1 runs before P2, so P2's clock may still be one step behind)
-    const oppT = opp.t + (this.steps - opp.steps) * dt;
+    const oppT = opp.t + (this.steps - opp.steps) * dt * opp.pace;
     return Math.abs(o.startup - oppT) <= COMBO.clashWindow && dist < o.range;
   }
 
@@ -546,11 +605,11 @@ export class FighterModel {
     const through = tmpTo.subVectors(from.pos, this.pos).setY(0);
     if (through.lengthSq() < 1e-6) through.set(1, 0, 0);
     const straight = Math.atan2(through.z, through.x);
-    // straight behind them; if that's outside the ropes, the nearest angle that is inside
+    // straight behind them; if that's outside the arena, the nearest angle that is inside
     for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) {
       const a = straight + turn * Math.PI;
       const x = from.pos.x + Math.cos(a) * TELEPORT.behind, z = from.pos.z + Math.sin(a) * TELEPORT.behind;
-      if (Math.abs(x) > RING.inner || Math.abs(z) > RING.inner) continue;
+      if (!standable(this.arena.def, x, z)) continue;
       this.pos.x = x; this.pos.z = z;
       break;
     }
@@ -561,7 +620,39 @@ export class FighterModel {
     this.host.emit({ type: 'teleport', fighter: this, from: old });
   }
 
-  /** Called by the attacker (or a ki blast) when a hit connects. */
+  /** Another round at Leo's bar: from the `from`th on, it shows. */
+  drink(effect: DrunkDef, from: number) {
+    if (++this.rounds < from || this.state === 'ko') return;
+    this.drunkness = effect;
+    this.drunkT = effect.time;
+    this.host.emit({ type: 'drunk', fighter: this });
+  }
+
+  /** Let go of a pinned fighter, for the hit that ends it. */
+  release() {
+    if (this.state !== 'pinned') return;
+    this.stun = 0.2;
+    this.setState('hitstun');
+  }
+
+  /** Hurt by the burning middle of the ring: no guard helps, but it doesn't stop what we're doing either. */
+  burn(damage: number) {
+    this.hp = Math.max(0, this.hp - damage);
+    this.host.emit({ type: 'fieldHit', fighter: this });
+    if (this.hp > 0) return;
+    this.attack = null;
+    this.buffer.length = 0;
+    this.flying = false;
+    const out = new THREE.Vector3(this.pos.x, 0, this.pos.z);
+    if (out.lengthSq() < 1e-6) out.set(1, 0, 0);
+    out.normalize();
+    this.vel.set(out.x * 7.5, 8, out.z * 7.5);
+    this.bounced = 0;
+    this.setState('ko');
+    this.host.emit({ type: 'hit', attacker: this.opponent, victim: this, kind: 'ko', combo: 1, comboDamage: damage, counter: false, rapid: false });
+  }
+
+  /** Called by the attacker (or a ki blast, or a special) when a hit connects. */
   receive(a: AttackDef, from: FighterModel): 'miss' | 'block' | 'hit' | 'reversed' | 'dodged' {
     if (this.invulnerable) return 'miss';
 
@@ -581,25 +672,26 @@ export class FighterModel {
     if (away.lengthSq() < 1e-6) away.set(1, 0, 0);
     away.normalize();
 
-    if ((this.state === 'block' || this.state === 'blockstun') && !this.awayDir) { // no guarding your back
+    if ((this.state === 'block' || this.state === 'blockstun') && !this.awayDir && !a.unblockable) { // no guarding your back
       this.hp = Math.max(1, this.hp - a.damage * 0.12);
       this.vel.x = away.x * 3; this.vel.z = away.z * 3;
       this.stun = 0.18; this.setState('blockstun');
       this.comboHits = 0; this.comboDamage = 0;
-      this.host.emit({ type: 'hit', attacker: from, victim: this, kind: 'block', combo: 0, comboDamage: 0, counter: false });
+      this.host.emit({ type: 'hit', attacker: from, victim: this, kind: 'block', combo: 0, comboDamage: 0, counter: false, rapid: !!a.rapid });
       return 'block';
     }
 
     // counter-hit: caught winding up → bonus damage (their attack is cancelled below)
     const counter = this.windingUp;
-    const damage = a.damage * from.stats.power * (counter ? COMBO.counterDamage : 1);
+    let damage = a.damage * from.stats.power * (counter ? COMBO.counterDamage : 1);
+    if (a.spares) damage = Math.min(damage, Math.max(0, this.hp - 1));
 
     // combo: hits taken in a row without getting back to neutral
     const comboed = this.state === 'hitstun' || this.state === 'launched';
     if (!comboed) { this.airHits = 0; this.wasLaunched = false; from.dashCancelled = false; }
     this.comboHits = comboed ? this.comboHits + 1 : 1;
     this.comboDamage = (comboed ? this.comboDamage : 0) + damage;
-    const info = { combo: this.comboHits, comboDamage: this.comboDamage, counter };
+    const info = { combo: this.comboHits, comboDamage: this.comboDamage, counter, rapid: !!a.rapid };
 
     this.hp -= damage;
     this.attack = null;
@@ -616,10 +708,18 @@ export class FighterModel {
       return 'hit';
     }
 
+    if (a.pins) {
+      this.pos.y = RING.matY;
+      this.vel.set(0, 0, 0);
+      this.setState('pinned');
+      this.host.emit({ type: 'hit', attacker: from, victim: this, kind: 'heavy', ...info });
+      return 'hit';
+    }
+
     // a second launcher in one combo knocks away instead
     const kind: HitKind = a.hit === 'launch' && this.wasLaunched ? 'heavy' : a.hit;
     if (kind === 'launch') this.wasLaunched = true;
-    if (airborne && kind === 'light') {
+    if (airborne && kind === 'light' && !a.rapid) {
       // juggle: keep them in the air, a little less each time
       const pop = Math.max(0, COMBO.jugglePop - COMBO.juggleDecay * this.airHits++);
       this.vel.set(away.x * 2.5, pop, away.z * 2.5);
@@ -629,7 +729,9 @@ export class FighterModel {
       // mid-string hit: small push, victim stays in range for the next one
       const push = a.push ?? 2.4;
       this.vel.x = away.x * push; this.vel.z = away.z * push;
-      this.stun = (a.stun ?? 0.34) + (counter ? COMBO.counterStun : 0);
+      if (airborne) this.vel.y = MOVE.gravity * 0.055; // pinned by a beam: just enough lift to hang there until the next hit (~0.11 s)
+      this.stun = (a.stun ?? 0.34) / (melee ? from.pace : 1) + // a drunk's slow string still connects
+        (counter ? COMBO.counterStun : 0);
       this.setState('hitstun');
     } else if (kind === 'heavy') {
       this.vel.set(away.x * 8, 3.8, away.z * 8);

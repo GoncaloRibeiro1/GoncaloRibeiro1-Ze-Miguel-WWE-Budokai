@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { ROSTER } from './data/characters';
+import { ARENAS, type ArenaDef } from './data/arenas';
 import { CPU_LEVELS, type CpuLevelId } from './data/cpu';
 import { GameLoop } from './core/GameLoop';
 import { SceneManager } from './core/SceneManager';
 import { FightScene, type ControllerFactory, type FightSetup } from './scenes/FightScene';
 import { firstPick, pickedDef, SelectScene, type Pick } from './scenes/SelectScene';
+import { ArenaSelectScene } from './scenes/ArenaSelectScene';
 import { TitleScene } from './scenes/TitleScene';
 import { PauseOverlay } from './scenes/PauseOverlay';
 import { SidesOverlay, type SideDevice } from './scenes/SidesOverlay';
@@ -48,6 +50,7 @@ let title: TitleScene | null = null;
 let lastLevel: CpuLevelId = 'normal';
 let lastPicks: [Pick, Pick] = [firstPick(0), firstPick(1)];
 let lastFighters: FightSetup['fighters'] = [pickedDef(lastPicks[0])!, pickedDef(lastPicks[1])!]; // the demo fight shows them
+let lastArena: ArenaDef = ARENAS[0];
 
 /** 1 player or 2: who drives each fighter, and who picks them. */
 interface Mode {
@@ -63,7 +66,7 @@ interface Mode {
 function showTitle(skipPress: boolean) {
   // attract mode: two CPUs fight behind the menu, over and over
   const demo = new FightScene({
-    fighters: lastFighters, silent: true,
+    fighters: lastFighters, arena: lastArena, silent: true,
     p1: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
     p2: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
     rematchPressed: () => true,
@@ -98,15 +101,23 @@ function showSelect(mode: Mode) {
     fight: (fighters, picks) => {
       lastPicks = picks;
       lastFighters = fighters;
-      startFight(mode, fighters);
+      showArenas(mode, fighters);
     },
     back: mode.back,
   }));
 }
 
-function startFight(mode: Mode, fighters: FightSetup['fighters']) {
+/** Where to fight. With 2 players either of them can choose. */
+function showArenas(mode: Mode, fighters: FightSetup['fighters']) {
+  scenes.switchTo(new ArenaSelectScene(mode.inputs(), lastArena, {
+    fight: (arena) => { lastArena = arena; startFight(mode, fighters, arena); },
+    back: () => showSelect(mode),
+  }));
+}
+
+function startFight(mode: Mode, fighters: FightSetup['fighters'], arena: ArenaDef) {
   const fight: FightScene = new FightScene({
-    fighters, p1: mode.p1, p2: mode.p2,
+    fighters, arena, p1: mode.p1, p2: mode.p2,
     rematchPressed: () => keyboard.wasPressed('Enter') || keyboard.wasPressed('KeyR'),
     onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
       resume: () => scenes.closeOverlay(),

@@ -28,6 +28,9 @@ export class HudView {
     });
   }
 
+  /** Black cinema bars, during cutscenes. */
+  letterbox(on: boolean) { document.body.classList.toggle('cutscene', on); }
+
   flash(a: number) { this.flashA = Math.max(this.flashA, a); }
 
   /** "N HITS!!" + total damage, on the attacker's side (`side`: 0 = P1, 1 = P2). */
@@ -51,8 +54,8 @@ export class HudView {
   }
 
   get bannerShown() { return this.banner.classList.contains('show'); }
-  showWinner(name: string) {
-    this.banner.innerHTML = `K.O.!<small>${name} WINS — press Enter / J / Start for a rematch</small>`;
+  showWinner(name: string, ringOut: boolean) {
+    this.banner.innerHTML = `${ringOut ? 'RING OUT!' : 'K.O.!'}<small>${name} WINS — press Enter / J / Start for a rematch</small>`;
     this.banner.classList.add('show');
   }
   hideBanner() { this.banner.classList.remove('show'); }
@@ -78,7 +81,9 @@ export class HudView {
       this.hpLag[i] = Math.max(hp, this.hpLag[i] - dt * 25);
       (root.querySelector('.hp-fill') as HTMLElement).style.width = `${hp}%`;
       (root.querySelector('.hp-lag') as HTMLElement).style.width = `${this.hpLag[i]}%`;
-      (root.querySelector('.ki-fill') as HTMLElement).style.width = `${(f.ki / KI.max) * 100}%`;
+      const ki = root.querySelector('.ki-fill') as HTMLElement;
+      ki.style.width = `${(f.ki / KI.max) * 100}%`;
+      ki.classList.toggle('ready', f.ki >= f.special.kiCost); // enough for the special
     });
   }
 }

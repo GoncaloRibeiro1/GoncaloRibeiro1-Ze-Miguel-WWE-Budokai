@@ -1,8 +1,9 @@
+import * as THREE from 'three';
 import { FEEL } from '../data/config';
 import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
 import type { FighterModel } from '../model/FighterModel';
-import type { EffectsView } from './EffectsView';
+import { TEX, type EffectsView } from './EffectsView';
 import type { FightCamera } from './FightCamera';
 import type { HudView } from './HudView';
 
@@ -30,7 +31,8 @@ export class ImpactView {
     private hud: HudView,
   ) {
     events.on('hit', (e) => {
-      this.onHit(e.attacker, e.victim, e.kind);
+      if (e.rapid && e.kind !== 'ko') this.onRapidHit(e.attacker, e.victim);
+      else this.onHit(e.attacker, e.victim, e.kind);
       if (e.combo >= 2) hud.showCombo(e.attacker.index, e.combo, e.comboDamage);
       if (e.counter) {
         // a little extra on top of the normal hit: longer freeze, red burst, label
@@ -74,6 +76,20 @@ export class ImpactView {
       camera.shake(0.3); camera.punch(0.25);
       this.freeze(0.05);
     });
+    events.on('ringOut', (e) => {
+      // on the grass: as big as a KO, with bits of turf flying
+      const at = e.fighter.pos.clone(); at.y += 0.2;
+      this.hitStop = 0.2;
+      camera.shake(0.8); camera.punch(0.8);
+      fx.dust(at, 16, 1.6);
+      for (let i = 0; i < 14; i++) {
+        const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3;
+        fx.add(TEX.dust, at, 0x4f9a35, 0.22, 0.1, 0.6 + Math.random() * 0.4, false, new THREE.Vector3(Math.cos(a) * v, 2 + Math.random() * 3, Math.sin(a) * v));
+      }
+      fx.shock(at, 0xffffff, 1.6);
+      hud.flash(0.6);
+      this.timeScale = FEEL.koSlowMo; this.slowMoT = FEEL.koSlowMoTime;
+    });
     events.on('land', (e) => {
       fx.dust(e.fighter.pos, e.hard ? 10 : 6, e.hard ? 1.3 : 0.9);
       if (e.hard) camera.shake(0.35);
@@ -88,6 +104,49 @@ export class ImpactView {
     events.on('takeoff', (e) => {
       fx.shock(this.waist(e.fighter), e.fighter.def.aura, 0.7);
       fx.spark(this.waist(e.fighter), e.fighter.def.aura, 0.6);
+    });
+    events.on('specialStart', (e) => {
+      // a beat to see it coming: its name on screen, the camera leans in
+      const f = e.fighter;
+      this.freeze(0.14);
+      fx.shock(this.waist(f), f.def.aura, 1.8);
+      camera.shake(0.2); camera.punch(0.6);
+      hud.showCallout(f.index, `${f.special.name}!!`);
+    });
+    events.on('crater', (e) => {
+      this.freeze(0.12);
+      fx.dust(e.pos, 26, 2.4); fx.dust(e.pos, 14, 1.2);
+      for (let i = 0; i < 7; i++) { // a cloud that hangs around
+        const at = e.pos.clone(); at.x += (Math.random() - 0.5) * 1.8; at.z += (Math.random() - 0.5) * 1.8; at.y += 0.3;
+        fx.add(TEX.dust, at, 0xe8dfd0, 0.8, 3, 1.3 + Math.random() * 0.7, false, new THREE.Vector3(0, 0.9, 0));
+      }
+      fx.shock(e.pos, 0xffffff, 1.6);
+      camera.shake(0.9); camera.punch(0.5);
+    });
+    events.on('arenaBlast', () => {
+      // the explosions themselves are drawn by the special's own view
+      this.freeze(0.2);
+      camera.shake(1); camera.punch(0.5);
+      hud.flash(1);
+    });
+    events.on('clink', (e) => {
+      const at = e.fighter.pos.clone().lerp(e.fighter.opponent.pos, 0.5); at.y += 1.62;
+      this.freeze(0.1);
+      fx.spark(at, 0xffffff, 0.9);
+      camera.shake(0.15);
+    });
+    events.on('raceGo', () => { camera.shake(0.25); hud.flash(0.3); });
+    events.on('raceEnd', () => { this.freeze(0.15); camera.shake(0.5); hud.flash(0.5); });
+    events.on('drunk', (e) => hud.showCallout(e.fighter.index, 'BÊBADO!!'));
+    events.on('fieldLit', () => { camera.shake(0.8); camera.punch(0.4); hud.flash(0.5); });
+    events.on('fieldHit', (e) => { // several a second: no freeze-frames
+      fx.spark(this.waist(e.fighter), 0xffc46b, 1.2);
+      camera.shake(0.18);
+    });
+    events.on('beamFire', (e) => {
+      fx.shock(this.waist(e.fighter), 0xffffff, 1.5);
+      camera.shake(0.6);
+      hud.flash(0.4);
     });
     events.on('blastSpawn', (e) => {
       fx.spark(e.blast.pos, e.blast.owner.def.aura, 0.8);
@@ -126,6 +185,12 @@ export class ImpactView {
     // nudge toward the camera so the spark draws in front of the body
     p.addScaledVector(this.camera.fwd, -0.3);
     return p;
+  }
+
+  /** One of a beam's many hits: they come too fast for freeze-frames, so just rattle. */
+  private onRapidHit(a: FighterModel, v: FighterModel) {
+    this.fx.spark(this.hitPoint(a, v), a.def.aura, 1.1);
+    this.camera.shake(0.2);
   }
 
   private onHit(a: FighterModel, v: FighterModel, kind: HitEvent) {

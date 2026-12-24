@@ -5,10 +5,9 @@
 //  resolved in model/FighterStats.ts).
 // ============================================================
 
+/** Sizes and camera limits of each arena: data/arenas.ts. */
 export const RING = {
-  half: 5,            // ropes are at ±half (world units ≈ metres)
-  inner: 4.55,        // how far fighters can walk before touching the ropes
-  matY: 1.0,          // height of the mat above the arena floor
+  matY: 1.0,          // height of the mat (or platform) above the ground around it, in every arena
   ropeHeights: [0.45, 0.85, 1.25],
 };
 
@@ -90,7 +89,6 @@ export const FLY = {
 export const CAMERA = {
   fov: 38,
   minDist: 5.0,       // closest zoom (fighters touching)
-  maxDist: 11.5,      // furthest zoom (fighters on opposite ropes)
   distPerSep: 1.0,    // extra distance per metre of separation
   height: 1.55,       // camera height above the mat (scaled with zoom)
   heightPerDist: 0.12,
@@ -102,7 +100,6 @@ export const CAMERA = {
   heightFollowHigh: 0.5,  // camera centre rises by this × the higher fighter's height (was 0.35)…
   heightFollowLow: 0.4,   // …plus this × the lower one's (both flying → follows them up)
   distPerHeight: 0.8,     // extra distance per metre of height difference (was 0.6)
-  maxRadius: 13,      // keep the camera inside the crowd barrier
 };
 
 export const FEEL = {

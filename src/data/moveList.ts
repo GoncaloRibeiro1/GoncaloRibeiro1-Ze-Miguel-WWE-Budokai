@@ -32,7 +32,7 @@ export const TECHNIQUES: Technique[] = [
   { name: 'Punch · Kick', keys: 'J · K', pad: '□ · △', note: 'mix them: see the combos' },
   { name: 'Jump', keys: 'Space', pad: '✕', note: '' },
   { name: 'Dash', keys: 'Shift', pad: 'R1', note: 'homes in, or dodges sideways / back' },
-  { name: 'Block', keys: 'I', pad: 'L1', note: 'hold' },
+  { name: 'Block', keys: 'I', pad: 'L1', note: 'hold (no use against specials)' },
   { name: 'Charge ki', keys: 'O', pad: 'R2', note: 'hold' },
   { name: 'Ki blast', keys: 'L', pad: '○', note: 'from any distance', ki: KI.blastCost },
   { name: 'Teleport', keys: 'I', pad: 'L1', note: 'tap just before a hit lands', ki: TELEPORT.ki },

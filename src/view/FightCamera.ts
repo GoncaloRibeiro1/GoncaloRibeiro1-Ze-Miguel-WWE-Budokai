@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CAMERA, RING } from '../data/config';
+import type { ArenaDef } from '../data/arenas';
 
 // ============================================================
 //  Budokai-style camera.
@@ -12,6 +13,15 @@ import { CAMERA, RING } from '../data/config';
 //  Plus shake, zoom-kicks on big hits and smoothing on everything.
 // ============================================================
 
+/** A cutscene's camera for one frame. */
+export interface Shot {
+  pos: THREE.Vector3;
+  look: THREE.Vector3;
+  fov: number;
+  /** Fighters not drawn in this shot. */
+  hide: readonly unknown[];
+}
+
 export class FightCamera {
   cam: THREE.PerspectiveCamera;
   yaw = Math.PI / 2;           // direction from midpoint to camera (around Y)
@@ -22,9 +32,11 @@ export class FightCamera {
   /** world-space movement basis for player input */
   right = new THREE.Vector3(1, 0, 0);
   fwd = new THREE.Vector3(0, 0, -1);
+  /** Screen right of what is on screen now: `right`, or a shot's own. For drawing only; input always uses `right`. */
+  viewRight = new THREE.Vector3(1, 0, 0);
   private t = 0;
 
-  constructor(aspect: number) {
+  constructor(aspect: number, private arena: ArenaDef) {
     this.cam = new THREE.PerspectiveCamera(CAMERA.fov, aspect, 0.1, 200);
   }
 
@@ -56,7 +68,7 @@ export class FightCamera {
     if (snap) this.mid.copy(midT); else this.mid.lerp(midT, 1 - Math.exp(-CAMERA.followRate * dt));
 
     const vertical = Math.abs(a.y - b.y);
-    const wantDist = THREE.MathUtils.clamp(CAMERA.minDist + sep * CAMERA.distPerSep + vertical * CAMERA.distPerHeight, CAMERA.minDist, CAMERA.maxDist);
+    const wantDist = THREE.MathUtils.clamp(CAMERA.minDist + sep * CAMERA.distPerSep + vertical * CAMERA.distPerHeight, CAMERA.minDist, this.arena.cameraMaxDist);
     const zoomRate = dashing && wantDist < this.dist ? CAMERA.dashZoomRate : CAMERA.zoomRate;
     this.dist = snap ? wantDist : this.dist + (wantDist - this.dist) * (1 - Math.exp(-zoomRate * dt));
 
@@ -70,7 +82,8 @@ export class FightCamera {
 
     // keep the camera inside the arena (don't clip into the crowd)
     const r = Math.hypot(pos.x, pos.z);
-    if (r > CAMERA.maxRadius) { pos.x *= CAMERA.maxRadius / r; pos.z *= CAMERA.maxRadius / r; pos.y += (r - CAMERA.maxRadius) * 0.35; }
+    const maxR = this.arena.cameraRadius;
+    if (r > maxR) { pos.x *= maxR / r; pos.z *= maxR / r; pos.y += (r - maxR) * 0.35; }
 
     // shake
     const s = this.trauma * this.trauma;
@@ -87,6 +100,19 @@ export class FightCamera {
     // movement basis (flat)
     this.fwd.set(-off.x, 0, -off.z);
     this.right.set(-this.fwd.z, 0, this.fwd.x);
+    this.viewRight.copy(this.right);
+  }
+
+  /** Call after update(): films from somewhere else this frame. The fight camera keeps following underneath, ready for the cut back. */
+  film(shot: Shot) {
+    const s = this.trauma * this.trauma * 0.35;
+    this.cam.position.copy(shot.pos);
+    this.cam.position.y += Math.sin(this.t * 61) * Math.sin(this.t * 37) * s;
+    this.cam.lookAt(shot.look);
+    this.cam.rotateZ(Math.sin(this.t * 53) * s * 0.06);
+    this.cam.fov = shot.fov;
+    this.cam.updateProjectionMatrix();
+    this.viewRight.set(1, 0, 0).applyQuaternion(this.cam.quaternion).setY(0).normalize();
   }
 
   shake(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
