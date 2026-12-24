@@ -34,7 +34,9 @@ import { emptyIntent, type IController, type Intent } from '../controller/IContr
 // ============================================================
 
 const STEP = 1 / 60;
-const SCUFFLE_END = 2.4; // seconds after the punch that ended a scuffle (MatchRules.firstPunch) until the story goes on
+const BANNER_AT = 1.3; // seconds after the knock-out until "K.O.!" shows
+const FIGHT_END = BANNER_AT + 2; // ...and until what comes after the fight (FightSetup.onFinished)
+const SCUFFLE_END = 2.4; // the same for a scuffle (MatchRules.firstPunch), which has no banner
 const INTRO_TIME = 1; // seconds the intro text stays up; nobody moves until it's gone
 
 /** Builds the controller for fighter `me`. Gets model objects only, never the camera. */
@@ -45,12 +47,10 @@ export interface FightSetup {
   arena: ArenaDef;
   p1: ControllerFactory;
   p2: ControllerFactory;
-  /** Extra rematch buttons (keyboard Enter / R). Checked before p1 is read, which clears presses. */
-  rematchPressed?: () => boolean;
   /** No sound: the demo fight behind the title. */
   silent?: boolean;
-  /** A fight that isn't repeated (tournament): called with the winner (0 or 1) instead of starting a rematch. */
-  onFinished?: (winner: 0 | 1) => void;
+  /** The fight is over and the winner has had a moment to celebrate: what comes next. Called once, by itself, with the winner (0 or 1). */
+  onFinished: (winner: 0 | 1) => void;
   rules?: MatchRules;
   /** Shown big at the start of the fight. */
   intro?: string;
@@ -81,6 +81,7 @@ export class FightScene implements Scene {
   private acc = 0;
   private bystanders: BystanderView[];
   private overT = 0;
+  private finished = false; // onFinished was called
   private introT = 0;
   /** Presses made during a frame with no simulation step (freeze-frame), per player. */
   private carry: [FighterInput | null, FighterInput | null] = [null, null];
@@ -117,6 +118,7 @@ export class FightScene implements Scene {
     for (const v of this.views) v.reset();
     for (const v of this.specialViews) v.reset?.();
     this.overT = 0;
+    this.finished = false;
     this.carry = [null, null];
     this.impact.reset();
     this.hud.hideBanner();
@@ -165,18 +167,14 @@ export class FightScene implements Scene {
   update(dt: number) {
     const match = this.match;
 
-    const rematchKey = this.setup.rematchPressed?.() ?? false; // before read() clears presses
     const pIn = this.p1.read(dt);
     const p2Raw = this.p2.read(dt);
-    // the CPU thinks in world space, and mustn't ask for a rematch
-    const again = [pIn, p2Raw].some((it) => it.space === 'camera' && (it.start || it.punch));
-    if (match.over && !this.setup.rules?.firstPunch && this.overT > 2 && (again || rematchKey)) {
-      if (this.setup.onFinished) { this.setup.onFinished(match.winner === match.p2 ? 1 : 0); return; }
-      this.reset();
-      return; // this press is used up: it mustn't also pause (or punch in) the new fight
-    }
     const scuffle = this.setup.rules?.firstPunch;
-    if (scuffle && this.overT > SCUFFLE_END && this.setup.onFinished) { this.setup.onFinished(match.winner === match.p2 ? 1 : 0); return; }
+    if (!this.finished && this.overT > (scuffle ? SCUFFLE_END : FIGHT_END)) {
+      this.finished = true;
+      this.setup.onFinished(match.winner === match.p2 ? 1 : 0);
+      return; // this scene may be gone by now
+    }
     const waiting = this.introT > 0;
     const cIn = !match.over ? p2Raw : emptyIntent();
     if (!match.over && (pIn.start || cIn.start) && this.setup.onPause) {
@@ -192,8 +190,8 @@ export class FightScene implements Scene {
     const sim = this.impact.simTime(dt);
     if (match.over && !match.winner?.cinematic) { // a knock-out in the middle of a cutscene: it plays to the end first
       this.overT += dt;
-      if (!scuffle && this.overT > 1.3 && !this.hud.bannerShown && match.winner) {
-        this.hud.showWinner(match.winner.def.name, match.wonByRingOut ? 'RING OUT!' : 'K.O.!', this.setup.onFinished ? 'to continue' : 'for a rematch');
+      if (!scuffle && this.overT > BANNER_AT && !this.hud.bannerShown && match.winner) {
+        this.hud.showWinner(match.winner.def.name, match.wonByRingOut ? 'RING OUT!' : 'K.O.!');
         match.celebrate();
       }
     }

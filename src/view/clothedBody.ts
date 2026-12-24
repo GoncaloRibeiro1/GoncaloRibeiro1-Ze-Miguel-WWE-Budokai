@@ -161,9 +161,11 @@ export function drawClothedBody(ctx: Ctx, j: Joints, L: Look, floor: number, hea
   if (o.flag) flag(ctx, j, L, o.flag);
 
   const torso = blob(T, [[-7, 14 + belly * 0.5], [4, 15.5 + belly], [18, 16 + belly], [34, 19 + belly * 0.4], [48, 21], [56, 15], [62, 8], [64, 0], [62, -9], [57, -16], [48, -21], [34, -19], [18, -16.5], [4, -16], [-7, -15], [-9, 0]]);
+  if (o.under) ink(ctx, [[blob(T, [[-2, 13 + belly * 0.5], [-10.5, 12.5 + belly * 0.5], [-12.5, 0], [-10.5, -13.5], [-2, -14]]), o.under]]); // the t-shirt's hem peeps out
   ink(ctx, [[torso, L.top]]);
   ctx.save(); ctx.clip(torso);
   if (o.print) PRINTS[o.print].torso(ctx, T, L);
+  if (o.under) { lines(ctx, T, o.trim, 9, [[53, 14], [58, 6], [60, -8]]); lines(ctx, T, o.under, 5.5, [[56.5, 14], [61, 6], [63, -8]]); } // ribbed neck, and the t-shirt's
   if (o.tie) drawTie(ctx, T, o.tie, belly);
   if (o.scarf) drawScarf(ctx, T, o.scarf);
   ctx.restore();

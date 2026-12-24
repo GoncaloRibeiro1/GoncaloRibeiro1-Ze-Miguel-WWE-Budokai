@@ -23,6 +23,8 @@ export interface SpecialMove {
   readonly untouchable?: boolean;
   /** The moment to dash away from it (for the CPU). Leave out if it can't be dodged. */
   readonly dodgeNow?: boolean;
+  /** Its name isn't put on the screen when it's called. */
+  readonly unannounced?: boolean;
   /** Both players should be hammering punch right now (for the CPU). */
   readonly mashing?: boolean;
   /** Each step of the cutscene, before update(): what both players press, for a special that lets them take part in it. */

@@ -55,9 +55,9 @@ export class HudView {
 
   get bannerShown() { return this.banner.classList.contains('show'); }
   /** `how`: "K.O.!", "RING OUT!"… */
-  showWinner(name: string, how: string, next: string) {
+  showWinner(name: string, how: string) {
     this.banner.classList.remove('intro');
-    this.banner.innerHTML = `${how}<small>${name} WINS — press Enter / J / Start ${next}</small>`;
+    this.banner.innerHTML = `${how}<small>${name} WINS</small>`;
     this.banner.classList.add('show');
   }
   /** What this fight is about, before anyone moves much. */

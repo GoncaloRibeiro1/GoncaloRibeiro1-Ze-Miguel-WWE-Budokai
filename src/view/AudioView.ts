@@ -87,6 +87,10 @@ const sfx = {
   missileThrow: () => { noise(0.14, 1500, 0.8, 0.35, 'bandpass', 3600); noise(0.7, 900, 0.9, 0.45, 'bandpass', 4200); tone(1700, 420, 0.8, 0.08, 'sine', 0.1); }, // fwip… fssshh
   gliderOpen: () => { noise(0.5, 600, 0.8, 0.35, 'bandpass', 2600); for (const at of [0.55, 0.6]) tone(160, 55, 0.2, 0.6, 'triangle', at); noise(2.6, 500, 0.7, 0.2, 'bandpass', 900); }, // falling, fwomp, wind
   hairSweep: () => { noise(0.9, 1200, 0.7, 0.3, 'bandpass', 4200); for (const [i, f] of [294, 349, 440, 415, 349].entries()) { tone(f, f * 1.01, 0.42, 0.09, 'sawtooth', i * 0.2); tone(f / 2, f / 2, 0.42, 0.12, 'triangle', i * 0.2); } for (const [i, f] of [1568, 1976, 2349, 3136].entries()) tone(f, f, 0.5, 0.08, 'sine', 1 + i * 0.07); }, // a smooth tune, and it shines
+  season: (i: number) => { for (const [k, at] of [0, 0.25, 0.5, 0.75].entries()) tone(k % 2 ? 950 : 1250, 700, 0.05, 0.16, 'square', at); if (i) noise(1.5, 500 + i * 250, 1.2, 0.3, 'bandpass', 1300 + i * 500); else for (const at of [0.2, 0.32, 0.44, 0.9, 1.02, 1.14]) tone(4300, 4200, 0.07, 0.05, 'triangle', at); }, // a clock ticks: crickets, then wind
+  dinner: () => { for (const [i, f] of [523, 659, 784, 659, 880, 784, 1047].entries()) { tone(f, f, 0.24, 0.14, 'triangle', i * 0.16); if (i % 2 === 0) tone(f / 4, f / 4, 0.22, 0.16, 'triangle', i * 0.16); } noise(1.6, 700, 0.8, 0.12, 'bandpass', 900); }, // a party tune, people talking
+  strollIn: () => { for (const [f, at, d] of [[1175, 0, 0.3], [1319, 0.35, 0.2], [1568, 0.6, 0.45], [1319, 1.2, 0.2], [1175, 1.45, 0.25], [988, 1.75, 0.6]]) tone(f, f * 1.015, d, 0.12, 'sine', at); }, // whistling to himself
+  dinnerGone: () => { noise(0.45, 900, 0.7, 0.6, 'bandpass', 250); tone(500, 90, 0.3, 0.3, 'triangle'); }, // puff
   swoon: () => { for (const at of [0, 0.42, 0.84]) { tone(72, 48, 0.12, 0.7, 'sine', at); tone(64, 42, 0.14, 0.5, 'sine', at + 0.15); } tone(1300, 330, 0.5, 0.12, 'sine', 1.35); }, // heartbeats, and over they go
   hiccup: () => { tone(260, 620, 0.09, 0.3, 'triangle'); tone(520, 300, 0.05, 0.12, 'sine', 0.09); },
   fieldWarn: () => { tone(70, 520, 1, 0.25, 'sawtooth'); noise(1, 300, 2, 0.35, 'bandpass', 3000); },
@@ -197,6 +201,10 @@ export class AudioView {
     events.on('gliderOpen', () => sfx.gliderOpen());
     events.on('hairSweep', () => sfx.hairSweep());
     events.on('swoon', () => sfx.swoon());
+    events.on('season', (e) => sfx.season(e.index));
+    events.on('dinner', () => sfx.dinner());
+    events.on('strollIn', () => sfx.strollIn());
+    events.on('dinnerGone', () => sfx.dinnerGone());
     events.on('fieldWarn', () => sfx.fieldWarn());
     events.on('fieldLit', () => sfx.fieldLit());
     events.on('fieldHit', () => sfx.fieldHit());

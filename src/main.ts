@@ -57,7 +57,7 @@ const playerDevices = (): PlayerDevice[] => [
 
 const scenes = new SceneManager();
 const saves = new LocalStorageSaveRepository();
-const story = new StoryMode({ scenes, saves, menuInput, player: () => anyDevice, enterPressed: () => keyboard.wasPressed('Enter'), showFight, leave: () => showTitle(true) });
+const story = new StoryMode({ scenes, saves, menuInput, player: () => anyDevice, showFight, leave: () => showTitle(true) });
 let title: TitleScene | null = null;
 // remembered between screens
 let lastLevel: CpuLevelId = 'normal';
@@ -78,11 +78,11 @@ interface Mode {
 
 function showTitle(skipPress: boolean) {
   // attract mode: two CPUs fight behind the menu, over and over
-  const demo = new FightScene({
+  const demo: FightScene = new FightScene({
     fighters: lastFighters, arena: lastArena, silent: true,
     p1: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
     p2: (me, opp) => new CpuController(me, opp, CPU_LEVELS.hard),
-    rematchPressed: () => true,
+    onFinished: () => demo.reset(),
   });
   title = new TitleScene(demo, menuInput(), {
     storySlots: () => Array.from({ length: SAVE_SLOTS }, (_, i) => {
@@ -127,7 +127,7 @@ function showSelect(mode: Mode) {
   }));
 }
 
-/** Where to fight. With 2 players either of them can choose. */
+/** Where to fight. 2 players have to agree on it. */
 function showArenas(mode: Mode, fighters: FightSetup['fighters']) {
   scenes.switchTo(new ArenaSelectScene(mode.inputs(), lastArena, {
     fight: (arena) => { lastArena = arena; startFight(mode, fighters, arena); },
@@ -136,16 +136,19 @@ function showArenas(mode: Mode, fighters: FightSetup['fighters']) {
 }
 
 function startFight(mode: Mode, fighters: FightSetup['fighters'], arena: ArenaDef) {
+  const leave = [
+    { label: 'Return to Character Select', run: () => showSelect(mode) },
+    { label: 'Return to Main Menu', run: () => showTitle(true) },
+  ];
+  const again = () => { scenes.closeOverlay(); fight.reset(); };
   const fight: FightScene = new FightScene({
     fighters, arena, p1: mode.p1, p2: mode.p2,
-    rematchPressed: () => keyboard.wasPressed('Enter') || keyboard.wasPressed('KeyR'),
+    // the winner goes on celebrating behind the menu
+    onFinished: () => scenes.openOverlay(new ChoiceOverlay('BATTLE OVER', [{ label: 'Play Again', run: again }, ...leave],
+      menuInput(), true, 'after', (dt) => fight.update(dt))),
     onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
       resume: () => scenes.closeOverlay(),
-      others: [
-        { label: 'Restart Battle', run: () => { scenes.closeOverlay(); fight.reset(); } },
-        { label: 'Return to Character Select', run: () => showSelect(mode) },
-        { label: 'Return to Main Menu', run: () => showTitle(true) },
-      ],
+      others: [{ label: 'Restart Battle', run: again }, ...leave],
     })),
   });
   showFight(fight);
@@ -203,8 +206,7 @@ function startTournamentFight([a, b]: [Entrant, Entrant], devices: (PlayerDevice
     fighters: [a.def, a.def.id === b.def.id ? alternateColours(b.def) : b.def],
     arena: ARENAS.find((arena) => arena.id === 'tournament')!,
     p1: driver(devices[0]), p2: driver(devices[1]),
-    rematchPressed: () => keyboard.wasPressed('Enter'),
-    onFinished,
+    onFinished, // back to the bracket by itself
     onPause: (player) => scenes.openOverlay(new PauseOverlay(player, fight.match.fighters[player], menuInput(), {
       resume: () => scenes.closeOverlay(),
       others: [{ label: 'Back to the Bracket', run: toBracket }], // the fight starts over from there

@@ -6,6 +6,7 @@ import type { ArmchairSpecial } from '../../model/specials/ArmchairSpecial';
 import type { BeamSpecial } from '../../model/specials/BeamSpecial';
 import type { FieldSpecial } from '../../model/specials/FieldSpecial';
 import type { HairSpecial } from '../../model/specials/HairSpecial';
+import type { LateSpecial } from '../../model/specials/LateSpecial';
 import type { PiuPiuSpecial } from '../../model/specials/PiuPiuSpecial';
 import type { ToastSpecial } from '../../model/specials/ToastSpecial';
 import type { WarmupSpecial } from '../../model/specials/WarmupSpecial';
@@ -14,6 +15,7 @@ import { ArmchairSpecialView } from './ArmchairSpecialView';
 import { BeamSpecialView } from './BeamSpecialView';
 import { FieldSpecialView } from './FieldSpecialView';
 import { HairSpecialView } from './HairSpecialView';
+import { LateSpecialView } from './LateSpecialView';
 import { PiuPiuSpecialView } from './PiuPiuSpecialView';
 import type { SpecialView } from './SpecialView';
 import { ToastSpecialView } from './ToastSpecialView';
@@ -29,6 +31,7 @@ const KINDS: Record<SpecialDef['kind'], (f: FighterModel, scene: THREE.Scene) =>
   warmup: (f, scene) => new WarmupSpecialView(f, f.special as WarmupSpecial, scene),
   airRaid: (f, scene) => new AirRaidSpecialView(f, f.special as AirRaidSpecial, scene),
   hair: (f, scene) => new HairSpecialView(f, f.special as HairSpecial, scene),
+  late: (f, scene) => new LateSpecialView(f, f.special as LateSpecial, scene),
 };
 
 export const createSpecialView = (f: FighterModel, scene: THREE.Scene): SpecialView =>

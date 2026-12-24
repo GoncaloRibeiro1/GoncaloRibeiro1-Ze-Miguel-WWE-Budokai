@@ -106,6 +106,21 @@ export const SWOON_POSES = {
   dizzy2: pose(-22, -20, [132, 114], [-38, 16], [20, -46], [-8, -36]),
 } satisfies Record<string, Pose>;
 
+/** Waiting at the dinner table until old age, and Zé Miguel turning up for the toast (view/specials/LateSpecialView.ts). */
+export const LATE_POSES = {
+  walkA:     pose(3, -3, [34, 14], [-30, 18], [26, -10], [-22, -20]),
+  walkB:     pose(3, -3, [-26, 18], [28, 16], [-18, -24], [24, -8]),
+  host:      pose(0, -2, [34, 78], [-10, 20], [8, -10], [-10, -8]),       // glass in hand
+  host2:     pose(2, 1, [38, 82], [-13, 24], [8, -12], [-10, -10]),
+  wait:      pose(-4, 8, [28, 84], [30, 96], [14, -14], [-10, -8]),       // is he coming or not?
+  tired:     pose(20, 10, [18, 62], [-8, 24], [24, -44], [-16, -26]),
+  tired2:    pose(25, 15, [12, 60], [-12, 24], [26, -50], [-14, -32]),
+  old:       pose(40, -22, [-26, 44], [-62, 70], [26, -56], [-2, -44]),   // bent over a stick, a hand on the back
+  old2:      pose(43, -22, [-28, 42], [-62, 72], [27, -59], [-1, -47]),
+  cheers:    pose(-3, -6, [112, 26], [-14, 24], [10, -10], [-12, -8]),
+  oldCheers: pose(24, -24, [94, 20], [-50, 66], [24, -50], [-6, -40]),
+} satisfies Record<string, Pose>;
+
 /** João at the door of his plane, and under his glider (view/specials/AirRaidSpecialView.ts). */
 export const RAID_POSES = {
   aim:    pose(-12, -4, [196, -52], [62, 24], [30, -34], [-24, -14]),   // missile up beside his head, the other arm pointing at the target

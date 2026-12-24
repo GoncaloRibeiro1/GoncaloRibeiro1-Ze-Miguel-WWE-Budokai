@@ -164,8 +164,28 @@ export interface HairDef {
   damage: number;
 }
 
+export type SeasonId = 'summer' | 'autumn' | 'winter';
+
+/** Zé Miguel's when he isn't at a wedding: he is so late for the family dinner that the opponent dies of old age. All of it is a cutscene. */
+export interface LateDef {
+  kind: 'late';
+  name: string;
+  kiCost: number;
+  apart: readonly number[]; // metres between the two of them, a table in the middle: the first one there's room for
+  // all times in seconds
+  arriveTime: number;   // the opponent walking up to the table
+  seasonTime: number;   // each season they wait
+  seasons: readonly SeasonId[];
+  strollTime: number;   // him coming in, in no hurry
+  raiseTime: number;    // glasses up, until they clink
+  cheersTime: number;   // …until the table vanishes
+  fallTime: number;     // the opponent going over; the damage comes with the thud
+  lieTime: number;      // after it the fight goes on, with them still on the floor
+  damage: number;
+}
+
 /** Every kind of special there is: new ones join here. */
-export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef;
+export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef;
 
 // three sizes of beam: quick ones are hard to avoid, heavy ones hurt but give you time to react
 const STANDARD: Omit<BeamDef, 'name'> = {
@@ -194,6 +214,8 @@ export const SPECIALS = {
   dinis:         { ...QUICK,    name: 'REMATE DE LEIXÕES' },
   zemiguel:      { kind: 'hair', name: 'CHARME FATAL', kiCost: 60, messyTime: 1.1, sweepTime: 1, poseTime: 1.1,
     swoonTime: 1.4, fallTime: 0.45, lieTime: 0.9, damage: 35 },
+  zeAtrasado:    { kind: 'late', name: 'JÁ COMEÇOU?', kiCost: 60, apart: [4, 3.4, 2.8, 2.3], // every Zé Miguel but the wedding one
+    arriveTime: 1.5, seasonTime: 1.4, seasons: ['summer', 'autumn', 'winter'], strollTime: 2.8, raiseTime: 0.55, cheersTime: 0.65, fallTime: 0.55, lieTime: 0.8, damage: 35 },
   pedro:         { kind: 'warmup', name: 'ONDA ALGARVIA', kiCost: 60, hopTime: 0.26, looseHops: 2, snapHops: 5, rubHops: 5, openTime: 0.6, window: 0.3, damage: 37,
     beam: { fireTime: 0.9, recovery: 0.4, hits: 8, width: 0.95, speed: 30 } },
   zeaugusto:     { kind: 'armchair', name: 'HORA DA SESTA', kiCost: 60, callTime: 0.5, dropTime: 0.8, followSpeed: 7.0, lockTime: 0.15, radius: 1, recovery: 0.8,

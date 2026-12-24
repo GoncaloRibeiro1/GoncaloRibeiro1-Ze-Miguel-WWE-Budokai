@@ -4,6 +4,7 @@ import { ArmchairSpecial } from './ArmchairSpecial';
 import { BeamSpecial } from './BeamSpecial';
 import { FieldSpecial } from './FieldSpecial';
 import { HairSpecial } from './HairSpecial';
+import { LateSpecial } from './LateSpecial';
 import { PiuPiuSpecial } from './PiuPiuSpecial';
 import type { SpecialMove } from './SpecialMove';
 import { ToastSpecial } from './ToastSpecial';
@@ -19,6 +20,7 @@ const KINDS: { [K in SpecialDef['kind']]: (def: Extract<SpecialDef, { kind: K }>
   warmup: (def) => new WarmupSpecial(def),
   airRaid: (def) => new AirRaidSpecial(def),
   hair: (def) => new HairSpecial(def),
+  late: (def) => new LateSpecial(def),
 };
 
 export function createSpecial(id: SpecialId): SpecialMove {

@@ -56,6 +56,10 @@ export type MatchEvent =
   | { type: 'gliderOpen'; fighter: FighterModel }                // jumped out of the plane
   | { type: 'hairSweep'; fighter: FighterModel }                 // a hand through his hair
   | { type: 'swoon'; fighter: FighterModel }                     // `fighter` can't resist it
+  | { type: 'season'; fighter: FighterModel; index: number }     // …is still waiting, and a new season starts
+  | { type: 'dinner'; fighter: FighterModel }                    // `fighter` turns up at the family's table
+  | { type: 'strollIn'; fighter: FighterModel }                  // late, but here at last
+  | { type: 'dinnerGone'; fighter: FighterModel }
   | { type: 'drunk'; fighter: FighterModel }                     // had one too many
   | { type: 'fieldWarn'; field: KiFieldModel }                   // the middle of the ring is about to burn
   | { type: 'fieldLit'; field: KiFieldModel }

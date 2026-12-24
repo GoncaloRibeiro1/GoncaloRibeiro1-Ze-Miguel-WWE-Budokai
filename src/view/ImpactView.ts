@@ -125,7 +125,7 @@ export class ImpactView {
       const f = e.fighter;
       fx.shock(this.waist(f), f.def.aura, 1.8);
       camera.shake(0.2); camera.punch(0.6);
-      hud.showCallout(f.index, `${f.special.name}!!`);
+      if (!f.special.unannounced) hud.showCallout(f.index, `${f.special.name}!!`);
     });
     // a special clash is a cutscene of its own (ShowdownView): here only the flashes, and the name of what comes out of it
     events.on('specialClash', () => hud.flash(0.5));

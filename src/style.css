@@ -182,6 +182,11 @@ html, body {
 .menu .moves .option { margin-top: 8px; font-size: 18px; }
 
 /* mission failed: the same panel in red, over a darkened scene */
+/* after a fight: at the bottom, with the winner celebrating above and "K.O.!" moved up */
+#pause.after { background: none; place-items: end center; padding-bottom: 4vh; box-sizing: border-box; }
+#pause.after h2 { display: none; }
+body:has(#pause.after) #banner { top: 12%; }
+body:has(#pause.after) #controls { visibility: hidden; }
 #pause.failed { background: radial-gradient(#1a000499, #0a0002e6); }
 #pause.failed .panel { --line: #ff8f86; background: linear-gradient(#4a0a12ee, #2a0408f0 60%, #3d0810ee); box-shadow: 0 0 0 2px #35060c, inset 0 0 0 2px #35060c, 0 10px 60px #000; }
 #pause.failed .corner { background: #4a0a12; box-shadow: 0 0 0 2px #35060c; }
@@ -361,6 +366,14 @@ html, body {
 #arenas .arrow { border: calc(24 * var(--u)) solid transparent; cursor: pointer; filter: drop-shadow(0 0 calc(3 * var(--u)) #000); }
 #arenas .arrow.l { border-right: calc(34 * var(--u)) solid #ffe14a; border-left-width: 0; }
 #arenas .arrow.r { border-left: calc(34 * var(--u)) solid #ffe14a; border-right-width: 0; }
+#arenas.locked .arrow { visibility: hidden; }
+/* 2 players: each one's lock on this arena */
+#arenas .locks { display: flex; justify-content: center; gap: calc(24 * var(--u)); margin-top: calc(16 * var(--u)); }
+#arenas .locks div { width: calc(250 * var(--u)); padding: calc(6 * var(--u)) 0; font-size: calc(22 * var(--u)); cursor: pointer; text-shadow: 0 0 4px #000, 2px 2px 0 #000a;
+  border: calc(3 * var(--u)) solid var(--c); background: #05060bb0; }
+#arenas .locks .p1 { --c: #2f9be8; } #arenas .locks .p2 { --c: #f0566a; }
+#arenas .locks .on { background: var(--c); border-color: #fff; animation: logo-slam .22s ease-out; }
+#arenas.locked .locks div:not(.on) { animation: blink 1s steps(2) infinite; }
 #arenas .dots { margin: calc(14 * var(--u)) 0 calc(4 * var(--u)); }
 #arenas .dots i { display: inline-block; width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin: 0 calc(5 * var(--u)); border-radius: 50%; background: #fff6; }
 #arenas .dots i.on { background: #ffe14a; }

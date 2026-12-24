@@ -42,6 +42,7 @@ export interface Outfit {
   sash?: string;            // martial arts belt in this colour, knotted at the front
   barefoot?: boolean;       // `boots` is then the skin colour
   flag?: { color: string; marks: string }; // the 44 flag tied around the waist, open at the front
+  under?: string;           // a t-shirt under the jumper: seen at the neck and just below the hem
   belly?: number;           // 0 = flat, 8 = a proud one, 20 = very round
   scarf?: { color: string; marks: string }; // football scarf, both ends hanging down the chest
   tie?: { color: string; marks: string; pattern: 'stripes' | 'dots' };
@@ -313,7 +314,7 @@ export const ROSTER: RosterEntry[] = [
     id: 'zemiguel',
     name: 'ZÉ MIGUEL',
     aura: 0xffe14a,
-    special: 'zemiguel',
+    special: 'zeAtrasado',
     canFly: true,
     stats: { power: 1.1, toughness: 1.05 },
     look: {
@@ -331,7 +332,12 @@ export const ROSTER: RosterEntry[] = [
         face: { side: 'zemiguel-kid-side.svg', front: 'zemiguel-kid-front.svg', back: 'zemiguel-kid-back.svg', size: 1.42 },
       } },
       { id: 'teen', label: 'Teen', juice: true },
-      { id: 'adult', label: 'Adult', main: true, stats: { power: 1.08, toughness: 1.02 }, look: {
+      { id: 'casual', label: 'Casual', main: true, stats: { power: 1.08, toughness: 1.02 }, look: {
+        skin: '#e6b591', top: '#630404', pants: '#04101f', boots: '#f0f0f0', wrist: '#630404', hair: 'long', hairColor: '#17161b', bulk: 1.04, height: 1,
+        outfit: { sleeves: 'long', trim: '#630404', under: '#f6f6fa' },
+        face: { side: 'zemiguel-casual-side.svg', front: 'zemiguel-casual-front.svg', size: 1.1 },
+      } },
+      { id: 'adult', label: 'Casamento', special: 'zemiguel', stats: { power: 1.08, toughness: 1.02 }, look: {
         skin: '#e6b591', pants: '#19222d', wrist: '#17202a', hair: 'long', hairColor: '#17161b', bulk: 1.04, height: 1,
         outfit: { sleeves: 'long', trim: '#e6e9f2', jacket: '#1c2733', jacketTrim: '#33445a',
           tie: { color: '#a9bccb', marks: '#3c4f63', pattern: 'dots' } },

@@ -31,7 +31,6 @@ export interface StoryDeps {
   menuInput: () => MenuInput;
   player: () => IController;
   /** Enter: it isn't part of what a controller says. */
-  enterPressed: () => boolean;
   showFight(fight: FightScene): void;
   leave(): void;
 }
@@ -159,7 +158,6 @@ export class StoryMode {
       rules: { firstPunch: step.firstPunch, start: step.start },
       intro: step.intro,
       bystanders: step.bystanders?.map(({ who, x, z }) => ({ def: CAST[who], x, z })),
-      rematchPressed: this.deps.enterPressed,
       onFinished: (winner) => scenes.openOverlay(new DialogueOverlay(winner === 0 ? step.won : step.lost, menuInput(), () => this.finished({ won: winner === 0 }))),
       onPause: () => pause(),
     });
