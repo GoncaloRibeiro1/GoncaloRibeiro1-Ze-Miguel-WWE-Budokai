@@ -31,6 +31,9 @@ export class KeyboardController implements IController {
   /** Was this key pressed since the last read()? (check before calling read) */
   wasPressed(code: string) { return this.pressed.has(code); }
 
+  /** End of the frame: a press nobody read is dropped, or it would fire later in some other screen. */
+  forgetPresses() { this.pressed.clear(); }
+
   read(_dt: number): Intent {
     const it = emptyIntent();
     const d = this.down;

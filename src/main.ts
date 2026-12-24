@@ -7,8 +7,10 @@ import { FightScene, type ControllerFactory, type FightSetup } from './scenes/Fi
 import { firstPick, pickedDef, SelectScene, type Pick } from './scenes/SelectScene';
 import { TitleScene } from './scenes/TitleScene';
 import { PauseOverlay } from './scenes/PauseOverlay';
+import { SidesOverlay, type SideDevice } from './scenes/SidesOverlay';
 import { preloadFaces } from './view/faces';
 import { initAudio } from './view/AudioView';
+import type { IController } from './controller/IController';
 import { KeyboardController } from './controller/KeyboardController';
 import { GamepadController } from './controller/GamepadController';
 import { CombinedController } from './controller/CombinedController';
@@ -33,6 +35,13 @@ const pads = [new GamepadController(0), new GamepadController(1)];
 const anyDevice = new CombinedController(keyboard, ...pads);
 const menuInput = () => new MenuInput(anyDevice, keyboard); // anyone can navigate menus
 
+/** With 2 players each one has a device of their own. */
+interface PlayerDevice extends SideDevice { controller: IController }
+const playerDevices = (): PlayerDevice[] => [
+  { kind: 'keyboard', controller: keyboard, input: new MenuInput(keyboard, keyboard), connected: () => true },
+  ...pads.map((pad): PlayerDevice => ({ kind: 'pad', controller: pad, input: new MenuInput(pad), connected: () => pad.isConnected })),
+];
+
 const scenes = new SceneManager();
 let title: TitleScene | null = null;
 // remembered between screens
@@ -47,6 +56,8 @@ interface Mode {
   /** Menu input per human. Only one: they also pick the opponent. */
   inputs: () => MenuInput[];
   p2Tag: string;
+  /** Leaving character select. */
+  back: () => void;
 }
 
 function showTitle(skipPress: boolean) {
@@ -62,21 +73,23 @@ function showTitle(skipPress: boolean) {
       lastLevel = level;
       showSelect({
         p1: () => anyDevice, p2: (me, opp) => new CpuController(me, opp, CPU_LEVELS[level]),
-        inputs: () => [menuInput()], p2Tag: 'CPU',
+        inputs: () => [menuInput()], p2Tag: 'CPU', back: () => showTitle(true),
       });
     },
-    startVersus: () => {
-      // two pads: one each (P1 may also use the keyboard). One pad: it goes to P2.
-      const two = GamepadController.connected().length >= 2;
-      const d1 = two ? new CombinedController(keyboard, pads[0]) : keyboard, d2 = pads[two ? 1 : 0];
-      showSelect({ p1: () => d1, p2: () => d2, inputs: () => [new MenuInput(d1, keyboard), new MenuInput(d2)], p2Tag: '2P' });
-    },
-    versusDevices: () => {
-      const n = GamepadController.connected().length;
-      return n >= 2 ? ['Controller 1', 'Controller 2'] : n === 1 ? ['Keyboard', 'Controller'] : null;
-    },
+    chooseSides,
   }, lastLevel, skipPress, ROSTER[0]);
   scenes.switchTo(title);
+}
+
+/** 2 players: over the main menu, each device picks 1P or 2P. */
+function chooseSides() {
+  scenes.openOverlay(new SidesOverlay(playerDevices(), {
+    start: (d1, d2) => showSelect({
+      p1: () => d1.controller, p2: () => d2.controller, inputs: () => [d1.input, d2.input], p2Tag: '2P',
+      back: () => { showTitle(true); chooseSides(); },
+    }),
+    back: () => scenes.closeOverlay(),
+  }));
 }
 
 function showSelect(mode: Mode) {
@@ -87,7 +100,7 @@ function showSelect(mode: Mode) {
       lastFighters = fighters;
       startFight(mode, fighters);
     },
-    back: () => showTitle(true),
+    back: mode.back,
   }));
 }
 
@@ -123,5 +136,6 @@ await preloadFaces();
 showTitle(false);
 new GameLoop((dt) => {
   scenes.update(dt);
+  keyboard.forgetPresses();
   scenes.render(renderer);
 }).start();

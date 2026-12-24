@@ -302,3 +302,30 @@ html, body {
 #select.go .vs { animation: select-go .28s ease-in-out infinite alternate; z-index: 2; }
 @keyframes select-go { to { transform: scale(1.18); } }
 #select .help { left: calc(440 * var(--u)); width: calc(400 * var(--u)); bottom: calc(6 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); line-height: 1.5; white-space: nowrap; text-shadow: 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000; }
+
+/* ---------- 2 players: who is 1P and who is 2P, over the main menu ---------- */
+#sides { position: fixed; inset: 0; display: none; place-items: center; background: #02061ab0; --u: min(100vw / 1280, 100vh / 720); }
+#sides.show { display: grid; }
+#sides .panel { width: calc(860 * var(--u)); min-width: 0; padding: calc(24 * var(--u)) calc(36 * var(--u)); }
+#sides .lanes { position: relative; padding-top: calc(54 * var(--u)); }
+#sides .lane { position: absolute; top: 0; bottom: 0; width: 33.33%; box-sizing: border-box; border: calc(3 * var(--u)) solid var(--c); border-radius: calc(12 * var(--u));
+  background: color-mix(in srgb, var(--c) 22%, transparent); font: 900 calc(38 * var(--u))/1.3 'Arial Black', Verdana, sans-serif; text-shadow: 2px 2px 0 #03101f; }
+#sides .lane.p1 { left: 0; --c: #2f9be8; }
+#sides .lane.p2 { right: 0; --c: #f0566a; }
+#sides .row { position: relative; height: calc(138 * var(--u)); }
+#sides .device { position: absolute; left: 33.33%; width: 33.33%; top: 0; color: #c3c7da; transition: left .13s ease-out, color .13s; }
+#sides .device[data-pos='-1'] { left: 0; color: #2f9be8; }
+#sides .device[data-pos='1'] { left: 66.67%; color: #f0566a; }
+#sides .device svg { display: block; margin: 0 auto; height: calc(100 * var(--u)); }
+#sides .device span { font-size: calc(18 * var(--u)); color: #fff; text-shadow: 2px 2px 0 #03101f; }
+#sides .device em { display: none; position: absolute; left: 0; right: 0; top: calc(26 * var(--u)); rotate: -8deg; animation: logo-slam .22s ease-out;
+  font: 400 calc(48 * var(--u))/1 'Game Title', 'Arial Black', Impact, sans-serif; color: #ffe14a; -webkit-text-stroke: calc(8 * var(--u)) #a3200c; paint-order: stroke fill; }
+#sides .device.is-ready em { display: block; }
+#sides .go { position: absolute; top: calc(36 * var(--u)); border: calc(14 * var(--u)) solid transparent; animation: blink 1s steps(2) infinite; }
+#sides .go.l { left: calc(4 * var(--u)); border-right-color: #ffe14a; border-left-width: 0; }
+#sides .go.r { right: calc(4 * var(--u)); border-left-color: #ffe14a; border-right-width: 0; }
+#sides .device[data-pos='-1'] .go.l, #sides .device[data-pos='1'] .go.r, #sides .is-ready .go { visibility: hidden; }
+#sides .help { margin-top: calc(18 * var(--u)); font-size: calc(17 * var(--u)); color: #d5e6f2; }
+#sides .missing svg { height: calc(150 * var(--u)); color: #c3c7da; animation: select-glow .8s ease-in-out infinite alternate; }
+#sides .missing p { margin: calc(12 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(26 * var(--u)); }
+#sides .missing small { display: block; margin-bottom: calc(16 * var(--u)); font-size: calc(18 * var(--u)); color: #a9cbe0; }

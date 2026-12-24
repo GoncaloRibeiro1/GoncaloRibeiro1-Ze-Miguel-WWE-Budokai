@@ -15,6 +15,9 @@ export class GamepadController implements IController {
     return [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p?.connected);
   }
 
+  /** Is there a pad in this slot? */
+  get isConnected() { return this.slot < GamepadController.connected().length; }
+
   read(_dt: number): Intent {
     const it = emptyIntent();
     const pad = GamepadController.connected()[this.slot];

@@ -143,11 +143,14 @@ export class FightScene implements Scene {
 
     const rematchKey = this.setup.rematchPressed?.() ?? false; // before read() clears presses
     const pIn = this.p1.read(dt);
-    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || rematchKey)) {
+    const p2Raw = this.p2.read(dt);
+    const p2Human = p2Raw.space === 'camera'; // the CPU thinks in world space, and mustn't ask for a rematch
+    const p2Again = p2Human && (p2Raw.start || p2Raw.punch);
+    if (match.over && this.overT > 2 && (pIn.start || pIn.punch || p2Again || rematchKey)) {
       this.reset();
       return; // this press is used up: it mustn't also pause (or punch in) the new fight
     }
-    const cIn = !match.over ? this.p2.read(dt) : emptyIntent();
+    const cIn = !match.over ? p2Raw : emptyIntent();
     if (!match.over && (pIn.start || cIn.start) && this.setup.onPause) {
       this.setup.onPause(pIn.start ? 0 : 1);
       return; // frozen from this very frame

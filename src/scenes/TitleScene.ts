@@ -8,16 +8,15 @@ import { TitleView } from '../view/TitleView';
 
 // ============================================================
 //  Title screen (over a CPU vs CPU demo fight) and main menu. Pages: press any button → main menu →
-//  difficulty (1 player) or who plays with what (2 players).
+//  difficulty (1 player). 2 players opens SidesOverlay on top of the menu.
 //  A new mode (Story...) is a new option in `mainPage`.
 // ============================================================
 
 /** What the menu needs from main.ts, which knows the devices and the other scenes. */
 export interface TitleActions {
   startVsCpu(level: CpuLevelId): void;
-  startVersus(): void;
-  /** Which device each player would use right now; null = not enough devices for 2 players. */
-  versusDevices(): [p1: string, p2: string] | null;
+  /** 2 players: choose sides first. */
+  chooseSides(): void;
 }
 
 interface Page { title: string; options: { label: string; hint: string; run: () => void }[]; back?: () => void }
@@ -34,7 +33,6 @@ export class TitleScene implements Scene {
   private index = 0;
   private woken = false;
   private inMoves = false;
-  private devices = ''; // what the 2-player page currently says
 
   /** `demo`: the fight behind the menu. `level`: the difficulty highlighted first.
    *  `showcase`: whose move list Controls shows.
@@ -60,7 +58,6 @@ export class TitleScene implements Scene {
       return;
     }
     if (this.inMoves) { if (confirm || back) this.closeMoves(); return; }
-    if (this.page.title === VERSUS && String(this.actions.versusDevices()) !== this.devices) this.open(this.versusPage()); // plugged in / out
     const n = this.page.options.length;
     if (move) this.select((this.index + move + n) % n);
     if (back && this.page.back) { menuSfx.back(); this.page.back(); } else if (confirm) this.confirm();
@@ -81,7 +78,7 @@ export class TitleScene implements Scene {
       title: 'Main Menu',
       options: [
         { label: '1 Player', hint: 'Fight against the computer.\nHow strong should it be?', run: () => this.open(this.levelPage(), LEVELS.findIndex((l) => l.id === this.level)) },
-        { label: '2 Players', hint: 'Grab a controller and settle it\nwith someone on the same couch!', run: () => this.open(this.versusPage()) },
+        { label: '2 Players', hint: 'Grab a controller and settle it\nwith someone on the same couch!', run: () => this.actions.chooseSides() },
         { label: 'Controls', hint: 'Every button, combo\nand technique.', run: () => { this.inMoves = true; this.view.showMoves(this.showcase); } },
       ],
     };
@@ -92,20 +89,6 @@ export class TitleScene implements Scene {
       title: 'Difficulty',
       options: LEVELS.map(({ id, label, hint }) => ({ label, hint, run: () => this.actions.startVsCpu(id) })),
       back: () => this.open(this.mainPage()),
-    };
-  }
-
-  private versusPage(): Page {
-    const d = this.actions.versusDevices();
-    this.devices = String(d);
-    const back = () => this.open(this.mainPage(), 1);
-    return {
-      title: VERSUS,
-      options: [
-        ...(d ? [{ label: 'Fight!', hint: `1P: ${d[0]}\n2P: ${d[1]}`, run: () => this.actions.startVersus() }] : []),
-        { label: 'Back', hint: d ? 'Return to the main menu.' : 'Connect a controller and\npress any button on it.', run: back },
-      ],
-      back,
     };
   }
 
@@ -129,5 +112,3 @@ export class TitleScene implements Scene {
 
   private confirm() { menuSfx.confirm(); this.page?.options[this.index].run(); }
 }
-
-const VERSUS = '2 Players';
