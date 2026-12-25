@@ -2,10 +2,13 @@ import { SPECIALS, type SpecialDef, type SpecialId } from '../../data/specials';
 import { AirRaidSpecial } from './AirRaidSpecial';
 import { ArmchairSpecial } from './ArmchairSpecial';
 import { BeamSpecial } from './BeamSpecial';
+import { DunkSpecial } from './DunkSpecial';
 import { FieldSpecial } from './FieldSpecial';
 import { HairSpecial } from './HairSpecial';
 import { LateSpecial } from './LateSpecial';
 import { PiuPiuSpecial } from './PiuPiuSpecial';
+import { SoreLoserSpecial } from './SoreLoserSpecial';
+import { RoadTripSpecial } from './RoadTripSpecial';
 import type { SpecialMove } from './SpecialMove';
 import { ToastSpecial } from './ToastSpecial';
 import { WarmupSpecial } from './WarmupSpecial';
@@ -21,6 +24,9 @@ const KINDS: { [K in SpecialDef['kind']]: (def: Extract<SpecialDef, { kind: K }>
   airRaid: (def) => new AirRaidSpecial(def),
   hair: (def) => new HairSpecial(def),
   late: (def) => new LateSpecial(def),
+  roadTrip: (def) => new RoadTripSpecial(def),
+  dunk: (def) => new DunkSpecial(def),
+  soreLoser: (def) => new SoreLoserSpecial(def),
 };
 
 export function createSpecial(id: SpecialId): SpecialMove {

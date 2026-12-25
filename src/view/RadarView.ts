@@ -22,7 +22,7 @@ export class RadarView {
   private flash = 0;
   private ring = 1;
 
-  constructor(private plan: FloorPlan, private target: { x: number; z: number }) {
+  constructor(private plan: FloorPlan, public target: { x: number; z: number }) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = this.back.width = this.back.height = SIZE;
     this.root.replaceChildren(canvas);

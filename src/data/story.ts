@@ -1,27 +1,34 @@
 import type { ArenaId } from './arenas';
 import { resolveVersion, ROSTER, type CharacterDef } from './characters';
+import type { Lesson } from './controls';
 import type { CpuLevelId } from './cpu';
 import type { FurnitureKind } from './floorPlan';
 import type { FootballLevelId } from './football';
+import { FOR_SCHOOL, type Outfit, type SetId, type TableItem } from './storySets';
 
 // ============================================================
 //  Story mode, as data: missions made of steps, played in order.
 //  The game saves after every step (model/StoryProgress.ts), and
 //  saves remember steps by `id`: don't rename those lightly.
-//  A new mission = an entry in MISSIONS. A new kind of set for a
-//  cutscene = a class in view/story/index.ts.
+//  A new mission = an entry in MISSIONS. A new room for a cutscene =
+//  an entry in data/storySets.ts; a new kind of set = a class in
+//  view/story/index.ts.
 // ============================================================
 
-export type CastId = 'ze' | 'joao' | 'pedro';
+export type CastId = 'ze' | 'joao' | 'pedro' | 'natalia' | 'zeaugusto';
 
+const adult = (id: string): CharacterDef => ROSTER.find((c) => c.id === id)!;
 const kid = (id: string): CharacterDef => {
   const who = ROSTER.find((c) => c.id === id)!;
   return resolveVersion(who, who.versions!.findIndex((v) => v.id === 'kid'));
 };
-export const CAST: Record<CastId, CharacterDef> = { ze: kid('zemiguel'), joao: kid('joao'), pedro: kid('pedro') };
+export const CAST: Record<CastId, CharacterDef> = { ze: kid('zemiguel'), joao: kid('joao'), pedro: kid('pedro'), natalia: adult('natalia'), zeaugusto: adult('zeaugusto') };
 
-/** What the camera shows: the sofa from behind with the TV, the TV alone, or one of them up close. */
-export type ShotId = 'sofa' | 'tv' | CastId;
+/** What the camera shows, or one of them up close. Which ones there are depends on the set. black: nothing, the picture fades out. */
+export type ShotId = 'sofa' | 'tv' | 'wide' | 'stairs' | 'door' | 'trousers' | 'black' | CastId;
+
+/** Someone walks from spot to spot (x, z) in a cutscene. `after`: seconds they wait first. `gone`: out of the picture at the end. */
+export interface Walk { who: CastId; to: readonly (readonly [number, number])[]; after?: number; gone?: boolean }
 
 export interface Line {
   /** null = the narrator. */
@@ -32,16 +39,20 @@ export interface Line {
   angry?: boolean;
   shot?: ShotId; // stays until another line changes it
   /** Something has to happen on the set before the next line. A cue goes without text. */
-  cue?: 'tvKo';
+  cue?: 'tvKo' | 'walk';
+  /** Starts with the line. With the cue 'walk', the next line waits until they are there. */
+  walk?: readonly Walk[];
 }
 
-export type StageId = 'sofa';
+export type StageId = 'sofa' | SetId;
 
 export interface CutsceneStep { kind: 'cutscene'; id: string; stage: StageId; lines: readonly Line[] }
 
 export interface FightStep {
   kind: 'fight';
   id: string;
+  /** The buttons it's played with, shown big before it starts. Only for something new. */
+  teaches?: Lesson;
   /** The player is the first one. */
   fighters: readonly [CastId, CastId];
   arena: ArenaId;
@@ -61,24 +72,44 @@ export interface FightStep {
   lost: readonly Line[];
 }
 
-/** `sits`: on the edge of the sofa, looking at the television (+z), instead of watching. */
-interface Standing { who: CastId; x: number; z: number; sits?: boolean }
+/** `sits`: on the edge of the sofa, looking at the television (+z), instead of watching.
+ *  `calm`: arms down, not ready for a fight. */
+interface Standing { who: CastId; x: number; z: number; sits?: boolean; calm?: boolean }
 
-/** Walk through a building to fetch something, with the radar; then decide what to do with it. */
+/** Walk through a building to fetch something, with the radar; then take it somewhere, or decide what to do with it. */
 export interface ErrandStep {
   kind: 'errand';
   id: string;
+  /** The buttons it's played with, shown big before it starts. Only for something new. */
+  teaches?: Lesson;
   who: CastId;
+  wears?: Outfit;
   arena: ArenaId;
   start: readonly [number, number];
+  /** Towards where (default: +x). */
+  facing?: readonly [number, number];
   fetch: FurnitureKind;
   objective: string; // on the scroll
   action: string;    // next to the button, once it's in reach
   found: string;     // shown big when they have it
+  /** It's something they open, not something they pick up. */
+  opens?: boolean;
   bystanders: readonly Standing[];
   intro: readonly Line[];
+  /** It has to be taken to another piece of furniture: this is what it looks like on the way, and on the dining table. */
+  deliver?: { item: TableItem; to: FurnitureKind; objective: string; action: string; done: string };
+  /** The others, carrying things to the table meanwhile. */
+  helpers?: readonly HelperDef[];
   /** What is chosen is saved under this step's id. */
-  choice: { title: string; options: readonly { id: string; label: string }[] };
+  choice?: { title: string; options: readonly { id: string; label: string }[] };
+}
+
+/** Fetches one thing after the other (from and to: where they stand for it), then waits at `rest`. */
+export interface HelperDef {
+  who: CastId;
+  start: readonly [number, number];
+  trips: readonly { item: TableItem; from: readonly [number, number]; to: readonly [number, number] }[];
+  rest: readonly [number, number];
 }
 
 /** Someone to play Futebol de Cave against, and what changes with them. */
@@ -98,6 +129,8 @@ export interface FootballOpponent {
 export interface FootballStep {
   kind: 'football';
   id: string;
+  /** The buttons it's played with, shown big before it starts. Only for something new. */
+  teaches?: Lesson;
   player: CastId;
   /** The first one is who you start against. */
   opponents: readonly FootballOpponent[];
@@ -139,6 +172,17 @@ export const MISSIONS: readonly Mission[] = [
         kind: 'fight', id: 'primeiro-soco', fighters: ['ze', 'joao'], arena: 'basement', level: 'easy', firstPunch: true,
         start: [[-6, 0.45], [-3.5, 0.45]], // between the sofa and the TV
         attacked: true, intro: 'DEFENDE-TE!',
+        teaches: {
+          title: 'COMO LUTAR',
+          buttons: [
+            { control: 'move', does: 'Mover' },
+            { control: 'punch', does: 'Soco', note: 'Um que acerte acaba a luta' },
+            { control: 'kick', does: 'Pontapé', note: 'Magoa, mas não acaba a luta' },
+            { control: 'block', does: 'Defender', note: 'Segura o botão' },
+            { control: 'dash', does: 'Investida', note: 'Para o lado ou para trás, desvia' },
+            { control: 'jump', does: 'Saltar' },
+          ],
+        },
         bystanders: [{ who: 'pedro', x: -4.75, z: -1.85 }],
         won: [
           { who: 'joao', text: 'AU! Isso doeu!', angry: true },
@@ -162,6 +206,14 @@ export const MISSIONS: readonly Mission[] = [
     steps: [
       {
         kind: 'errand', id: 'buscar-o-stick', who: 'ze', arena: 'basement', start: [-4.5, 0.4], fetch: 'hockeyStick',
+        teaches: {
+          title: 'USA O RADAR',
+          buttons: [
+            { control: 'move', does: 'Andar' },
+            { control: 'punch', does: 'Pegar', note: 'Quando estiveres ao pé do stick' },
+          ],
+          tip: 'A luz laranja no radar é o que procuras. Quanto mais perto, mais depressa apita!',
+        },
         objective: 'Encontra o stick!', action: 'Pegar no stick', found: 'Apanhaste o STICK DE HÓQUEI!',
         bystanders: [{ who: 'joao', x: -3, z: -1.35 }, { who: 'pedro', x: -4.75, z: -1.85 }],
         intro: [
@@ -173,6 +225,14 @@ export const MISSIONS: readonly Mission[] = [
       },
       {
         kind: 'football', id: 'jogo', player: 'ze', stick: 'buscar-o-stick',
+        teaches: {
+          title: 'FUTEBOL DE CAVE',
+          buttons: [
+            { control: 'move', does: 'Mover e apontar' },
+            { control: 'kick', does: 'Chutar', note: 'Segura para chutar com mais força' },
+            { control: 'punch', does: 'Carrinho', note: 'Quando alguém tiver 2 golos, se não estiveres a ganhar' },
+          ],
+        },
         intro: {
           keep: [
             { who: 'ze', text: 'O stick é meu! Tu jogas com os pés.' },
@@ -227,6 +287,104 @@ export const MISSIONS: readonly Mission[] = [
               { who: 'ze', text: 'Escorreguei! Isto não conta!', angry: true },
             ],
           },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'calcas-castanhas', title: 'As calças castanhas',
+    steps: [
+      {
+        kind: 'cutscene', id: 'chamada-para-jantar', stage: 'stairs',
+        lines: [
+          { who: null, text: 'O jogo acabou. E das escadas já vem um cheirinho bom…', shot: 'wide' },
+          { who: 'natalia', text: 'Meninos! O jantar está quase pronto!', shot: 'stairs', walk: [{ who: 'natalia', to: [[1, -1.45]] }] },
+          { who: 'joao', text: 'Só mais um jogo, mãe!', to: 'natalia', shot: 'wide' },
+          { who: 'natalia', text: 'Nem mais um! Já para cima, que ainda falta pôr a mesa.', to: 'joao', angry: true, shot: 'stairs' },
+          { who: 'ze', text: 'E o que é o jantar?', to: 'natalia', shot: 'ze' },
+          { who: 'natalia', text: 'Sobes e já vês!', to: 'ze', shot: 'stairs' },
+          { who: 'pedro', text: 'O último a chegar lava a loiça!', to: 'ze', shot: 'wide' },
+          { who: null, text: '', cue: 'walk', walk: [
+            { who: 'natalia', to: [[1, -4.15]], gone: true },
+            { who: 'pedro', to: [[0.6, -0.9], [1, -1.7], [1, -4.15]], after: 0.5, gone: true },
+            { who: 'joao', to: [[1, -0.6], [1, -4.15]], after: 1.1, gone: true },
+            { who: 'ze', to: [[0.8, -0.6], [1, -1.7], [1, -4.15]], after: 1.5, gone: true },
+          ] },
+        ],
+      },
+      {
+        kind: 'errand', id: 'por-a-mesa', who: 'ze', arena: 'house', start: [4.3, 1.5], facing: [0, 1], fetch: 'hobCounter',
+        teaches: {
+          title: 'PÔR A MESA',
+          buttons: [
+            { control: 'move', does: 'Andar' },
+            { control: 'punch', does: 'Pegar e pousar', note: 'O mesmo botão para as duas coisas' },
+          ],
+          tip: 'Primeiro o radar leva-te aos pratos. Depois, à mesa!',
+        },
+        objective: 'Vai buscar os pratos ao armário!', action: 'Tirar os pratos', found: 'Apanhaste os PRATOS!',
+        deliver: { item: 'plates', to: 'diningTable', objective: 'Leva os pratos para a mesa!', action: 'Pôr os pratos', done: 'MESA POSTA!' },
+        bystanders: [{ who: 'natalia', x: 5.13, z: 4.05, calm: true }],
+        helpers: [
+          { who: 'joao', start: [2.5, 1.5], rest: [1.15, 7.6],
+            trips: [{ item: 'glasses', from: [2.65, 3.2], to: [0.95, 4.5] }, { item: 'jug', from: [2.65, 3.2], to: [0.95, 5.8] }] },
+          { who: 'pedro', start: [3.4, 1.4], rest: [0.4, 8.2],
+            trips: [{ item: 'cutlery', from: [2.65, 4], to: [0.95, 5.8] }, { item: 'bread', from: [2.65, 4], to: [0.95, 4.5] }] },
+        ],
+        intro: [
+          { who: 'natalia', text: 'Toca a pôr a mesa! João, os copos. Pedro, os talheres.' },
+          { who: 'natalia', text: 'Zé, tu levas os pratos. Estão no armário, por cima do fogão.' },
+          { who: 'ze', text: 'Porque é que o mais pesado é sempre para mim?' },
+          { who: 'joao', text: 'Leva o radar, não te vás perder na cozinha!' },
+        ],
+      },
+      {
+        kind: 'cutscene', id: 'jantar', stage: 'dinner',
+        lines: [
+          { who: null, text: 'Todos à mesa. Durante uns minutos, só se ouvem os garfos.', shot: 'wide' },
+          { who: 'zeaugusto', text: 'Então, como é que correu essa tarde?' },
+          { who: 'joao', text: 'Ganhei ao Zé na PS2!', to: 'zeaugusto' },
+          { who: 'ze', text: 'E no Futebol de Cave, quem é que ganhou? Hã?', to: 'joao' },
+          { who: 'natalia', text: 'Zé, já te deixei a roupa de amanhã em cima da cadeira.', to: 'ze', shot: 'natalia' },
+          { who: 'ze', text: 'Que roupa?', to: 'natalia', shot: 'ze' },
+          { who: 'natalia', text: 'As calças castanhas. Ficam-te tão bem!', to: 'ze', shot: 'natalia' },
+          { who: 'ze', text: 'AS CASTANHAS?! Nem pensar! Eu não vou de calças castanhas para a escola!', to: 'natalia', angry: true, shot: 'ze' },
+          { who: 'pedro', text: 'AHAHAH! Calças castanhas!', to: 'ze', shot: 'wide' },
+          { who: 'natalia', text: 'São novas, são quentinhas e vais com elas.', to: 'ze', shot: 'natalia' },
+          { who: 'ze', text: 'Vai-se rir a escola toda! Eu quero levar as azuis!', to: 'natalia', angry: true, shot: 'ze' },
+          { who: 'zeaugusto', text: 'As azuis estão para lavar. Ouve a tua mãe.', to: 'ze', shot: 'zeaugusto' },
+          { who: 'ze', text: 'Mas, ó pai…', to: 'zeaugusto', shot: 'ze' },
+          { who: 'zeaugusto', text: 'Não há mas nem meio mas! Amanhã levas as calças castanhas e acabou a conversa!', to: 'ze', angry: true, shot: 'zeaugusto' },
+          { who: 'natalia', text: 'E agora come, que isso arrefece.', to: 'ze', shot: 'wide' },
+          { who: 'ze', text: 'Isto não fica assim…', angry: true, shot: 'ze' },
+        ],
+      },
+      {
+        kind: 'cutscene', id: 'a-porta-de-casa', stage: 'frontDoor',
+        lines: [
+          { who: null, text: 'No dia seguinte, às oito da manhã…', shot: 'black' },
+          { who: 'ze', text: 'Não acredito nisto…', angry: true, shot: 'trousers' },
+          { who: 'ze', text: 'Castanhas. CASTANHAS!', angry: true, shot: 'ze' },
+          { who: 'natalia', text: 'Estás tão bonito! Vá, despacha-te, que ainda chegas tarde à escola.', to: 'ze', shot: 'wide' },
+          { who: 'zeaugusto', text: 'Vês? Não custou nada.', to: 'ze' },
+          { who: 'ze', text: 'O primeiro que se rir leva com o meu especial!', angry: true, shot: 'door', walk: [{ who: 'ze', to: [[0.1, -10.3]] }] },
+        ],
+      },
+      {
+        kind: 'errand', id: 'sair-de-casa', who: 'ze', wears: FOR_SCHOOL, arena: 'garden', start: [6.6, -9.3], facing: [-1, 0], fetch: 'gate',
+        objective: 'Sai pelo portão!', action: 'Abrir o portão', found: 'A CAMINHO DA ESCOLA!', opens: true,
+        bystanders: [],
+        intro: [
+          { who: 'ze', text: 'Pronto. Agora é sair pelo portão, sem ninguém me ver assim vestido…' },
+        ],
+      },
+      {
+        kind: 'cutscene', id: 'a-caminho-da-escola', stage: 'street',
+        lines: [
+          { who: 'natalia', text: 'Boa escola, filho! E não sujes as calças!', to: 'ze', shot: 'natalia' },
+          { who: 'ze', text: 'Fala mais baixo, mãe! Olha os vizinhos!', to: 'natalia', angry: true, shot: 'wide' },
+          { who: 'ze', text: 'Isto vai ser um dia muito, muito comprido…', shot: 'ze' },
+          CONTINUES,
         ],
       },
     ],

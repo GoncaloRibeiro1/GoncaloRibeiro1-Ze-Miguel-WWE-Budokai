@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ROSTER } from '../data/characters';
 import { FEEL } from '../data/config';
 import type { EventBus } from '../core/EventBus';
 import type { BlastClashModel } from '../model/BlastClashModel';
@@ -174,6 +175,28 @@ export class ImpactView {
       this.freeze(0.1);
       fx.spark(at, 0xffffff, 0.9);
       camera.shake(0.15);
+    });
+    events.on('hoopLand', (e) => {
+      this.freeze(0.06);
+      fx.dust(e.pos, 18, 1.7);
+      fx.shock(e.pos, 0xffffff, 1.2);
+      camera.shake(0.8);
+    });
+    events.on('dunkLeap', (e) => { camera.shake(0.2); fx.shock(this.waist(e.fighter), e.fighter.def.aura, 1); });
+    events.on('dunk', () => { this.freeze(0.1); camera.shake(0.6); hud.flash(0.35); }); // the sparks on the rim are the special's own
+    events.on('tableGoal', () => { this.freeze(0.12); camera.shake(0.3); hud.flash(0.25); });
+    events.on('tantrum', () => { this.freeze(0.05); camera.shake(1); hud.flash(0.35); });
+    events.on('carLand', (e) => { fx.dust(e.pos, 22, 2.2); camera.shake(0.7); });
+    events.on('carDoor', (e) => { // here is who's coming along
+      const { special } = e.fighter;
+      if (e.open && 'mate' in special) hud.showCallout(e.fighter.index, `+ ${ROSTER.find((c) => c.id === special.mate)?.name}!!`);
+      else camera.shake(0.12);
+    });
+    events.on('carHit', (e) => { // on top of the usual for a launch
+      this.freeze(0.16);
+      fx.spark(this.waist(e.fighter), 0xffe27a, 3); fx.shock(this.waist(e.fighter), 0xffffff, 2);
+      camera.shake(0.8);
+      hud.flash(0.35);
     });
     events.on('raceGo', () => { camera.shake(0.25); hud.flash(0.3); });
     events.on('raceEnd', () => { this.freeze(0.15); camera.shake(0.5); hud.flash(0.5); });

@@ -20,6 +20,7 @@ export class FadingPiece {
     let m = this.mats.get(key);
     if (!m) {
       m = flat ? new THREE.MeshBasicMaterial({ color, map }) : toon(color, map ? { map } : {});
+      if (this.opacity < 1) { m.opacity = this.opacity; m.transparent = true; m.depthWrite = false; } // something added while it's faded
       this.mats.set(key, m);
     }
     return m;

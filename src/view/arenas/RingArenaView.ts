@@ -19,7 +19,7 @@ class RopeSide {
   meshes: THREE.Mesh[] = [];
   base: Float32Array[] = [];
   amp = 0; vel = 0; center = 0; // center: -1..1 along the side
-  constructor(public normal: THREE.Vector3, public along: THREE.Vector3, parent: THREE.Object3D, origin: THREE.Vector3, private half: number) {
+  constructor(public normal: THREE.Vector3, public along: THREE.Vector3, parent: THREE.Object3D, private origin: THREE.Vector3, private half: number) {
     const len = half * 2 + 0.3;
     for (const [i, h] of RING.ropeHeights.entries()) {
       const g = new THREE.CylinderGeometry(0.035, 0.035, len, 8, 24, true);
@@ -35,6 +35,11 @@ class RopeSide {
   hit(alongPos: number, strength: number) {
     this.center = THREE.MathUtils.clamp(alongPos / this.half, -0.8, 0.8);
     this.vel += strength;
+  }
+  /** Out of the picture when a cutscene films from down here, through them. */
+  see(eye: THREE.Vector3, filming: boolean) {
+    const through = filming && eye.y < RING.matY + 2.2 && eye.dot(this.normal) > this.origin.dot(this.normal) - 1.2;
+    for (const m of this.meshes) m.visible = !through;
   }
   update(dt: number) {
     // damped spring
@@ -264,9 +269,9 @@ export class RingArenaView implements ArenaView {
     side.hit(alongPos, strength * sign);
   }
 
-  update(dt: number) {
+  update(dt: number, eye: THREE.Vector3, _subjects: readonly THREE.Vector3[], focus?: THREE.Vector3) {
     this.t += dt;
-    for (const r of this.ropes) r.update(dt);
+    for (const r of this.ropes) { r.update(dt); r.see(eye, !!focus); }
     // crowd bounce
     this.crowd.forEach((c, i) => { c.position.y = 4.2 + Math.abs(Math.sin(this.t * 7 + i)) * 0.06; });
     // spotlight shimmer

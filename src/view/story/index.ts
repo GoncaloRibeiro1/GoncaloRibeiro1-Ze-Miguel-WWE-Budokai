@@ -1,8 +1,8 @@
 import type { StageId } from '../../data/story';
+import { SETS } from '../../data/storySets';
+import { RoomStage } from './RoomStage';
 import { SofaStage } from './SofaStage';
 import type { Stage } from './Stage';
 
-/** A new set for cutscenes: add its class here. */
-const STAGES: Record<StageId, new () => Stage> = { sofa: SofaStage };
-
-export const createStage = (id: StageId) => new STAGES[id]();
+/** The sets of the cutscenes: the sofa has a class of its own, a room of the house only needs an entry in data/storySets.ts. */
+export const createStage = (id: StageId): Stage => (id === 'sofa' ? new SofaStage() : new RoomStage(SETS[id]));

@@ -5,6 +5,7 @@ import type { IController } from '../controller/IController';
 import { NoKi } from '../controller/NoKi';
 import type { SceneManager } from '../core/SceneManager';
 import { ARENAS } from '../data/arenas';
+import type { Lesson } from '../data/controls';
 import { CPU_LEVELS } from '../data/cpu';
 import { FOOTBALL_LEVELS } from '../data/football';
 import { CAST, type CutsceneStep, type ErrandStep, type FightStep, type FootballOpponent, type FootballStep, type Line, type Mission } from '../data/story';
@@ -17,6 +18,7 @@ import { CutsceneScene, DialogueOverlay } from './CutsceneScene';
 import { ErrandScene } from './ErrandScene';
 import { FightScene } from './FightScene';
 import { FootballScene } from './FootballScene';
+import { LessonOverlay } from './LessonOverlay';
 import { PauseOverlay } from './PauseOverlay';
 
 // ============================================================
@@ -64,9 +66,9 @@ export class StoryMode {
     const { step } = place;
     switch (step.kind) {
       case 'cutscene': this.playCutscene(step); break;
-      case 'fight': this.playFight(step); break;
+      case 'fight': this.playFight(step); this.teach(step.teaches); break;
       case 'errand': this.playErrand(step); break;
-      case 'football': this.playFootball(step, step.opponents[0], step.intro[this.stickChoice(step)]); break;
+      case 'football': this.playFootball(step, step.opponents[0], step.intro[this.stickChoice(step)], step.teaches); break;
     }
   }
 
@@ -108,20 +110,29 @@ export class StoryMode {
     scenes.openOverlay(new DialogueOverlay(lines, menuInput(), then));
   }
 
+  /** Then the scene that has just been set up starts. Nothing to teach: straight away. */
+  private teach(lesson?: Lesson) {
+    const { scenes, menuInput, player } = this.deps, start = () => scenes.closeOverlay();
+    if (lesson) scenes.openOverlay(new LessonOverlay(lesson, menuInput(), player(), start)); else start();
+  }
+
   private playErrand(step: ErrandStep) {
     const { scenes, menuInput, player } = this.deps;
     scenes.switchTo(new ErrandScene(step, player(), {
-      found: () => scenes.openOverlay(new ChoiceOverlay(step.choice.title, step.choice.options.map(({ id, label }) => (
-        { label, run: () => this.finished({ chosen: id }) })), menuInput(), true)),
+      found: () => {
+        const { choice } = step;
+        if (!choice) { this.finished(); return; }
+        scenes.openOverlay(new ChoiceOverlay(choice.title, choice.options.map(({ id, label }) => ({ label, run: () => this.finished({ chosen: id }) })), menuInput(), true));
+      },
       pause: () => this.pause(),
     }));
-    this.talk(step.intro, () => scenes.closeOverlay());
+    this.talk(step.intro, () => this.teach(step.teaches));
   }
 
   private stickChoice(step: FootballStep) { return this.save.chosen?.[step.stick] === 'give' ? 'give' : 'keep'; }
 
   /** `lines`: said before it starts; none when it's just being played again. */
-  private playFootball(step: FootballStep, rival = step.opponents[0], lines?: readonly Line[]) {
+  private playFootball(step: FootballStep, rival = step.opponents[0], lines?: readonly Line[], lesson?: Lesson) {
     const { scenes, player } = this.deps, choice = this.stickChoice(step);
     scenes.switchTo(new FootballScene({
       players: [CAST[step.player], CAST[rival.who]],
@@ -134,7 +145,7 @@ export class StoryMode {
       },
       onPause: () => this.pause({ label: 'Restart Match', run: () => this.playFootball(step, rival) }),
     }));
-    if (lines) this.talk(lines, () => scenes.closeOverlay());
+    if (lines) this.talk(lines, () => this.teach(lesson));
   }
 
   /** The story doesn't go on until it's won: the same one again, or somebody else. */

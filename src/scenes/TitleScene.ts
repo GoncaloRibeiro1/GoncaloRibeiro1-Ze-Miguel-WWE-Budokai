@@ -57,7 +57,7 @@ export class TitleScene implements Scene {
 
   enter() {
     this.demo.enter?.();
-    this.view = new TitleView((i) => this.select(i), (i) => { this.select(i); this.confirm(); }, () => this.closeMoves());
+    this.view = new TitleView((i) => this.select(i), (i) => { this.select(i); this.confirm(); }, (by) => this.turnMoves(by), () => this.closeMoves());
     if (this.skipPress) this.open(this.mainPage()); else this.view.showPress();
   }
 
@@ -72,7 +72,7 @@ export class TitleScene implements Scene {
       if (this.woken) { menuSfx.confirm(); this.open(this.mainPage()); }
       return;
     }
-    if (this.inMoves) { if (confirm || back) this.closeMoves(); return; }
+    if (this.inMoves) { if (confirm || back) this.closeMoves(); else if (side) this.turnMoves(side); return; }
     const n = this.page.options.length;
     if (move) this.select((this.index + move + n) % n);
     if (side) this.page.options[this.index].adjust?.(side);
@@ -197,6 +197,7 @@ export class TitleScene implements Scene {
     menuSfx.move();
   }
 
+  private turnMoves(by: number) { menuSfx.move(); this.view.turnMoves(by); }
   private closeMoves() { this.inMoves = false; menuSfx.back(); this.view.showMoves(null); }
 
   private confirm() { menuSfx.confirm(); this.page?.options[this.index].run(); }

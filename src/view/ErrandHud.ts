@@ -7,11 +7,19 @@ export class ErrandHud {
   private shoutEl = document.getElementById('shout')!;
   private shown = '';
 
-  constructor(objective: string, private action: string) {
+  private action = '';
+
+  constructor() {
     this.scroll.innerHTML = '<i></i><span></span><u></u>';
+    document.body.classList.add('on-story');
+  }
+
+  /** What to do now, and what the button does once it's in reach. */
+  aim(objective: string, action: string) {
     this.scroll.querySelector('span')!.textContent = objective;
     this.scroll.classList.add('show');
-    document.body.classList.add('on-story');
+    this.action = action;
+    this.shown = '';
   }
 
   update(inReach: boolean, device: InputDevice = 'keyboard') {

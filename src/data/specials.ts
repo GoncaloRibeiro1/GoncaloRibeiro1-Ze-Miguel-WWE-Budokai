@@ -184,8 +184,75 @@ export interface LateDef {
   damage: number;
 }
 
+/** Tiago's: a hoop comes down behind the opponent, and he dunks on them. All of it is a cutscene. */
+export interface DunkDef {
+  kind: 'dunk';
+  name: string;
+  kiCost: number;
+  runUp: readonly number[]; // metres he runs to reach the opponent: the first one there's room for
+  hoopBehind: number;   // metres from the opponent to the foot of the hoop
+  landDist: number;     // metres from the opponent he comes down
+  // all times in seconds
+  bounceAt: number;     // the ball falls out of the sky and bounces, then up to his hand
+  ballTime: number;     // …and until the cut to the opponent
+  hoopFallTime: number;
+  lookTime: number;     // the opponent wondering what it's for
+  runTime: number;
+  dribbles: number;     // bounces during the run
+  flyTime: number;      // from take-off until the ball goes in
+  ballDropTime: number; // from the rim to the opponent's head: the damage
+  hangTime: number;     // swinging on the rim
+  dropTime: number;     // letting go of it
+  poseTime: number;     // after it the fight goes on, with the opponent still on the floor
+  damage: number;
+}
+
+/** Tomás's: he lets in the last ball at table football and throws a tantrum. All of it is a cutscene. */
+export interface SoreLoserDef {
+  kind: 'soreLoser';
+  name: string;
+  kiCost: number;
+  apart: readonly number[]; // metres between the two of them, the table in the middle: the first one there's room for
+  // all times in seconds
+  playTime: number;     // the four of them playing
+  knocks: number;       // how often the ball is hit meanwhile (up to 7)
+  aimTime: number;      // close up: the last ball, held under a player's foot
+  ballTime: number;     // …and on its way into his goal
+  goalHold: number;     // looking at the empty goal
+  sadTime: number;      // his lip starts to wobble, while the others celebrate
+  screamTime: number;   // the tantrum; the other three jump
+  goneTime: number;     // from everyone vanishing until the cut to the opponent
+  echoTime: number;     // …until the scream gets to them: the damage
+  lieTime: number;      // after it the fight goes on, with them still on the floor
+  damage: number;
+}
+
+/** Guga's: he drives into the arena, a friend gets in, and they run the opponent over. All of it is a cutscene. */
+export interface RoadTripDef {
+  kind: 'roadTrip';
+  name: string;
+  kiCost: number;
+  mates: readonly string[]; // who gets in (a character's id): the first one who isn't in this fight
+  runUp: readonly number[]; // metres from the opponent the car stops: the first one there's room for
+  carLength: number;    // metres (the drawing: view/specials/car.ts)
+  landDist: number;     // metres from the opponent he comes down
+  // all times in seconds
+  flyInTime: number;    // the car in the air, on its way into the arena
+  brakeTime: number;
+  boardTime: number;    // standing there while the friend gets in…
+  doorOpenAt: number;   // …counted from when it stops (he walks up to it until then)
+  sitAt: number;        // in his seat, with the door still open
+  doorShutAt: number;
+  revTime: number;      // the two of them, ready to go
+  runTime: number;      // from there to the opponent
+  hopTime: number;      // out through the roof and onto his feet
+  poseTime: number;     // after it the fight goes on
+  toss: number;         // m/s upwards the opponent is thrown (higher = longer in the air: the car has to get through underneath)
+  damage: number;
+}
+
 /** Every kind of special there is: new ones join here. */
-export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef;
+export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef | DunkDef | SoreLoserDef | RoadTripDef;
 
 // three sizes of beam: quick ones are hard to avoid, heavy ones hurt but give you time to react
 const STANDARD: Omit<BeamDef, 'name'> = {
@@ -227,20 +294,24 @@ export const SPECIALS = {
   daniel:        { ...STANDARD, name: 'TEMPESTADE DE NEVE' },
   marcia:        { ...STANDARD, name: 'ONDA LARANJA' },
   nala:          { ...QUICK,    name: 'SUPER LATIDO' },
-  guga:          { ...STANDARD, name: 'RAIO AEFEUP' },
+  guga:          { kind: 'roadTrip', name: 'BOLEIA DO GUGA', kiCost: 60, mates: ['leo', 'joao'], runUp: [8, 7.2, 6.4, 5.7, 5, 4.4], carLength: 5.1, landDist: 1.7,
+    flyInTime: 0.75, brakeTime: 0.5, boardTime: 3.1, doorOpenAt: 1.15, sitAt: 2.15, doorShutAt: 2.7, revTime: 1.3, runTime: 0.75, hopTime: 0.95, poseTime: 0.9, toss: 10.5, damage: 35 },
   leo:           { kind: 'toast', name: 'PENÁLTI ARGENTINO', kiCost: 20, fetchTime: 2.2, shotsTime: 1.4, beersTime: 1.8, toastTime: 2.2, readyTime: 1.2,
     presses: 28, raceTime: 8, resultTime: 1.6, damage: 20, drunkFrom: 3, drunk: { time: 15, walk: 0.45, attack: 0.55 } },
   filipa:        { ...QUICK,    name: 'VENTO DO PINHAL' },
   anaribeiro:    { ...QUICK,    name: 'VOLTA RÁPIDA 44' },
   daniela:       { ...STANDARD, name: 'BRILHO ROSA' },
-  tiago:         { ...QUICK,    name: 'TRIPLO DE FOGO' },
+  tiago:         { kind: 'dunk', name: 'AFUNDANÇO DE FOGO', kiCost: 60, runUp: [5.5, 4.7, 4, 3.3, 2.7], hoopBehind: 1.5, landDist: 1.5,
+    bounceAt: 0.4, ballTime: 1.7, hoopFallTime: 0.45, lookTime: 0.85, runTime: 1.05, dribbles: 3, flyTime: 1.35, ballDropTime: 0.1,
+    hangTime: 0.95, dropTime: 0.4, poseTime: 0.7, damage: 35 },
   vitoria:       { ...QUICK,    name: 'REMATE DE AMARANTE' },
   joaopedro:     { ...QUICK,    name: 'CINTURÃO VERMELHO' },
   julia:         { ...QUICK,    name: 'CORAÇÃO GIGANTE' },
   lauracerqueira:{ ...QUICK,    name: 'GOLO DE OURO' },
   pedrojorge:    { ...QUICK,    name: 'SPRINT FINAL' },
   carla:         { ...STANDARD, name: 'ESPÍRITO NATALÍCIO' },
-  tomas:         { ...QUICK,    name: 'REMATE DO 19' },
+  tomas:         { kind: 'soreLoser', name: 'MAU PERDER', kiCost: 60, apart: [4, 3.4, 2.8, 2.3], playTime: 2.5, knocks: 7, aimTime: 0.45, ballTime: 0.22, goalHold: 0.55,
+    sadTime: 1.7, screamTime: 2.3, goneTime: 0.45, echoTime: 0.4, lieTime: 0.9, damage: 35 },
   zecerqueira:   { ...HEAVY,    name: 'COLETE REFLETOR' },
   alice:         { ...STANDARD, name: 'CHAMA ESCARLATE' },
   lola:          { ...STANDARD, name: 'PÔR DO SOL' },

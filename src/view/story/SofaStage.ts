@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EventBus } from '../../core/EventBus';
 import { ARENAS } from '../../data/arenas';
 import { RING } from '../../data/config';
-import { CAST, type CastId, type Line, type ShotId } from '../../data/story';
+import { CAST, type CastId, type Line } from '../../data/story';
 import type { MatchEvent } from '../../model/events';
 import { createArenaView } from '../arenas';
 import type { ArenaView } from '../arenas/ArenaView';
@@ -21,14 +21,16 @@ const Y = RING.matY;
 const SOFA = { x: -4.74, z: -0.86 }, TV = { x: -4.8, y: 1.01, z: 1.385 };
 const SEAT = 0.6;            // metres between them
 const SHOULDERS = 0.9;       // above the floor, sitting down
-const LEFT_TO_RIGHT: readonly CastId[] = ['ze', 'pedro', 'joao'];
-const PLAYERS: readonly [CastId, CastId] = ['ze', 'joao'];
-const seat = (who: CastId) => SOFA.x - (LEFT_TO_RIGHT.indexOf(who) - 1) * SEAT;
+type KidId = 'ze' | 'pedro' | 'joao';
+type SofaShot = 'sofa' | 'tv' | KidId; // the sofa from behind with the TV, the TV alone, or one of them up close
+const LEFT_TO_RIGHT: readonly KidId[] = ['ze', 'pedro', 'joao'];
+const PLAYERS: readonly [KidId, KidId] = ['ze', 'joao'];
+const seat = (who: KidId) => SOFA.x - (LEFT_TO_RIGHT.indexOf(who) - 1) * SEAT;
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, Y + y, z);
 
 interface Framing { pos: THREE.Vector3; look: THREE.Vector3; fov: number }
-const upClose = (who: CastId): Framing => ({ pos: v(seat(who) * 0.7 + SOFA.x * 0.3, 1.72, -2.9), look: v(seat(who) * 0.8 + SOFA.x * 0.2, 1.02, SOFA.z), fov: 34 });
-const SHOTS: Record<ShotId, Framing> = {
+const upClose = (who: KidId): Framing => ({ pos: v(seat(who) * 0.7 + SOFA.x * 0.3, 1.72, -2.9), look: v(seat(who) * 0.8 + SOFA.x * 0.2, 1.02, SOFA.z), fov: 34 });
+const SHOTS: Record<SofaShot, Framing> = {
   sofa: { pos: v(-4.77, 2.2, -3.1), look: v(-4.77, 0.7, 0.4), fov: 38 },
   tv: { pos: v(-4.8, 1.25, -0.5), look: v(-4.8, 0.9, TV.z), fov: 39 },
   ze: upClose('ze'), joao: upClose('joao'), pedro: upClose('pedro'),
@@ -42,8 +44,8 @@ export class SofaStage implements Stage {
   private room: ArenaView;
   private tv = new TvMatch([CAST[PLAYERS[0]].name, CAST[PLAYERS[1]].name]);
   private glow = new THREE.PointLight(0xa9c8ff, 0.7, 4);
-  private kids: Record<CastId, SofaKid>;
-  private shot: ShotId = 'sofa';
+  private kids: Record<KidId, SofaKid>;
+  private shot: SofaShot = 'sofa';
   private shotT = 0;
   private clock = 0;
   private speaker: CastId | null = null;
@@ -56,7 +58,7 @@ export class SofaStage implements Stage {
     screen.rotation.y = Math.PI;
     this.glow.position.set(TV.x, Y + 1.1, TV.z - 0.5);
     this.scene.add(screen, this.glow);
-    const sit = (who: CastId) => new SofaKid(CAST[who], v(seat(who), SHOULDERS, SOFA.z), this.scene);
+    const sit = (who: KidId) => new SofaKid(CAST[who], v(seat(who), SHOULDERS, SOFA.z), this.scene);
     this.kids = { ze: sit('ze'), joao: sit('joao'), pedro: sit('pedro') };
     this.film();
   }
@@ -66,12 +68,12 @@ export class SofaStage implements Stage {
   perform(line: Line) {
     this.speaker = line.who;
     if (line.cue === 'tvKo') { this.lost = true; this.tv.finish(); }
-    if (line.shot && line.shot !== this.shot) { this.shot = line.shot; this.shotT = 0; }
+    if (line.shot && line.shot in SHOTS && line.shot !== this.shot) { this.shot = line.shot as SofaShot; this.shotT = 0; }
     for (const who of LEFT_TO_RIGHT) {
       const kid = this.kids[who];
       // whoever is spoken to looks back
       const towards = who === line.who ? line.to : line.to === who ? line.who : undefined;
-      kid.turned = towards ? (LEFT_TO_RIGHT.indexOf(towards) < LEFT_TO_RIGHT.indexOf(who) ? -1 : 1) : 0;
+      kid.turned = towards ? (LEFT_TO_RIGHT.indexOf(towards as KidId) < LEFT_TO_RIGHT.indexOf(who) ? -1 : 1) : 0;
       kid.angry = who === line.who && !!line.angry;
     }
   }

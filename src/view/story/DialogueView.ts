@@ -1,6 +1,7 @@
 import { CAST, type CastId, type Line } from '../../data/story';
 import { storySfx } from '../AudioView';
 import { drawPortrait } from '../rig';
+import { crossLook } from './crossFace';
 
 // ============================================================
 //  The dialogue box (#dialogue in index.html): portrait, name and
@@ -9,7 +10,7 @@ import { drawPortrait } from '../rig';
 
 const SPEED = 42;  // letters per second
 const BLIP = 0.075; // seconds between two sounds of the voice
-const VOICE: Record<CastId, number> = { ze: 330, joao: 440, pedro: 390 };
+const VOICE: Record<CastId, number> = { ze: 330, joao: 440, pedro: 390, natalia: 290, zeaugusto: 150 };
 
 export class DialogueView {
   private root = document.getElementById('dialogue')!;
@@ -37,7 +38,8 @@ export class DialogueView {
     this.textEl.textContent = '';
     if (!line?.who) return;
     this.root.querySelector('b')!.textContent = CAST[line.who].name;
-    drawPortrait(this.root.querySelector('canvas')!, CAST[line.who].look, 1);
+    const { look } = CAST[line.who];
+    drawPortrait(this.root.querySelector('canvas')!, line.angry ? crossLook(look) : look, 1);
   }
 
   get typing() { return !!this.line && this.shown < this.line.text.length; }

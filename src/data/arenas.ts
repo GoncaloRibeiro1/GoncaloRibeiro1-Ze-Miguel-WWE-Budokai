@@ -6,6 +6,7 @@
 
 import type { FloorPlan } from './floorPlan';
 import { BASEMENT } from './basement';
+import { GARDEN } from './garden';
 import { HOUSE } from './house';
 
 /** ropes: they throw you back in. ringOut: touch the grass outside and you lose. walls: a building, see `plan`. */
@@ -47,6 +48,19 @@ export const ARENAS = [
     edge: 'walls', half: 2, inner: 2, flyOut: 0, cameraMaxDist: 18, cameraRadius: 100,
     plan: BASEMENT, preview: { x: -2.2, z: 1.6, radius: 13.5, height: 18 },
   },
+  {
+    id: 'garden', name: 'Casa, Jardim', hint: 'Grass, the terrace and a parked car. Nobody gets over the walls.',
+    edge: 'walls', half: 2.8, inner: 2.8, flyOut: 0, cameraMaxDist: 18, cameraRadius: 100,
+    plan: GARDEN, preview: { x: 2, z: -3, radius: 19, height: 13 },
+  },
 ] as const satisfies readonly ArenaDef[];
 
 export type ArenaId = (typeof ARENAS)[number]['id'];
+
+/** An arena as the story finds it: people live there, so no door has a padlock on it. */
+export function storyArena(id: ArenaId): ArenaDef {
+  const arena: ArenaDef = ARENAS.find((a) => a.id === id)!;
+  if (!arena.plan) return arena;
+  const walls = arena.plan.walls.map((w) => ({ ...w, doors: w.doors?.map((d) => (d.kind === 'locked' ? { ...d, kind: 'closed' as const } : d)) }));
+  return { ...arena, plan: { ...arena.plan, walls } };
+}

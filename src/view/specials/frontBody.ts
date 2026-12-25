@@ -97,11 +97,26 @@ function leg(ctx: Ctx, L: Look, side: number, bend: number, hop: number) {
   const line = new Path2D(); line.moveTo(...hip); line.lineTo(...knee); line.lineTo(...foot);
   const shoe = new Path2D(); shoe.ellipse(62 * side, -20 + hop * 6, 34, 17 + hop * 8, 0, 0, Math.PI * 2);
   shape(ctx, shoe, L.boots, 9);
+  if (L.outfit?.shorts) return bareLeg(ctx, L, hip, knee, foot);
   ctx.lineCap = 'butt';
   ctx.lineWidth = 82; ctx.strokeStyle = OUTLINE; ctx.stroke(line);
   ctx.lineWidth = 66; ctx.strokeStyle = L.pants ?? '#333'; ctx.stroke(line);
   ctx.lineWidth = 3; ctx.strokeStyle = shade(L.pants ?? '#333', 0.72); // crease at the knee
   ctx.beginPath(); ctx.moveTo(knee[0] - 24, knee[1]); ctx.lineTo(knee[0] + 14, knee[1] + 7); ctx.stroke();
+  ctx.lineCap = 'round';
+}
+
+/** Shorts to the knee, a bare shin and a white sock. */
+function bareLeg(ctx: Ctx, L: Look, hip: P, knee: P, foot: P) {
+  const bar = (a: P, b: P, w: number, color: string) => {
+    for (const [width, c] of [[w + 16, OUTLINE], [w, color]] as const) { ctx.lineWidth = width; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  };
+  ctx.lineCap = 'butt';
+  bar(mix(hip, knee, 0.6), foot, 44, L.skin);
+  bar(mix(knee, foot, 0.52), foot, 47, '#f4f5fa');
+  bar(hip, mix(hip, knee, 0.88), 72, L.pants ?? '#333');
+  const hem = mix(hip, knee, 0.88);
+  ctx.lineWidth = 8; ctx.strokeStyle = OUTLINE; ctx.beginPath(); ctx.moveTo(hem[0] - 44, hem[1]); ctx.lineTo(hem[0] + 44, hem[1]); ctx.stroke();
   ctx.lineCap = 'round';
 }
 

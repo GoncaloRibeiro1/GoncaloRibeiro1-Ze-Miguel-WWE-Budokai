@@ -131,6 +131,59 @@ export const RAID_POSES = {
   landed: pose(20, -12, [40, 70], [-30, 50], [58, -92], [-6, -70]),     // knees giving
 } satisfies Record<string, Pose>;
 
+/** Tiago with his basketball, and whoever he dunks on (view/specials/DunkSpecialView.ts). */
+export const DUNK_POSES = {
+  catch:   pose(-4, -14, [64, 60], [50, 66], [22, -36], [-16, -22]),    // looking up for the ball
+  spin:    pose(-3, -10, [88, 66], [-34, 82], [16, -14], [-14, -8]),   // on a fingertip, the other hand on the hip
+  runA:    pose(20, -10, [44, 40], [-54, 70], [58, -46], [-38, -58]),
+  runB:    pose(20, -10, [44, 40], [30, 90], [-34, -62], [54, -50]),
+  soar:    pose(-4, -8, [176, -8], [58, 30], [84, -34], [-58, -26]),    // legs wide apart, the ball as high as it goes
+  slam:    pose(16, 2, [150, 8], [-46, 40], [52, -80], [-6, -84]),
+  hang:    pose(2, -6, [176, 2], [168, 6], [34, -50], [10, -66]),
+  hang2:   pose(-8, -4, [186, 0], [178, 4], [2, -40], [-26, -46]),
+  startle: pose(-20, -8, [70, 40], [96, 34], [34, -18], [-26, -30]),    // what was THAT
+  lookUp:  pose(-14, -26, [64, 90], [40, 104], [20, -34], [-22, -26]),
+  cower:   pose(20, 14, [118, 96], [104, 104], [38, -84], [-8, -70]),   // arms over the head
+} satisfies Record<string, Pose>;
+
+/** At the table football, and what comes after it (view/specials/SoreLoserSpecialView.ts). */
+export const TABLE_POSES = {
+  play:   pose(14, 6, [2, 42], [12, 48], [18, -20], [-16, -12]),       // bent over, a hand on each rod
+  play2:  pose(18, 4, [-6, 58], [4, 38], [22, -26], [-18, -14]),
+  sulk:   pose(6, 20, [26, 112], [20, 116], [8, -8], [-8, -6]),         // drying his eyes
+  sulk2:  pose(9, 24, [28, 112], [22, 116], [8, -10], [-8, -8]),
+} satisfies Record<string, Pose>;
+
+/** Guga's friend getting a lift (view/specials/RoadTripSpecialView.ts). */
+export const LIFT_POSES = {
+  thumb:  pose(-3, -4, [74, 14], [-14, 24], [12, -10], [-12, -8]),      // at the roadside, thumb out
+  thumb2: pose(-1, -2, [88, 10], [-12, 26], [13, -13], [-11, -10]),
+  handle: pose(12, 0, [62, 18], [-16, 30], [22, -22], [-18, -14]),
+  getIn:  pose(14, 4, [30, 60], [24, 66], [84, -96], [40, -104]),      // head down, one leg in first
+} satisfies Record<string, Pose>;
+
+/** Around the house in the story: carrying things to the table, and sitting at it (view/story, scenes/ErrandScene). */
+export const HOME_POSES = {
+  stand:   pose(0, -2, [-6, 24], [-12, 28], [10, -12], [-8, -8]),
+  stand2:  pose(2, -1, [-4, 27], [-10, 31], [11, -15], [-8, -10]),
+  tell:    pose(3, -6, [58, 62], [-10, 30], [12, -14], [-10, -8]),       // a hand goes along with the words
+  tell2:   pose(5, -3, [74, 40], [-8, 34], [13, -16], [-10, -9]),
+  scold:   pose(12, -10, [84, 12], [36, 96], [18, -20], [-14, -8]),      // finger pointed, the other hand on the hip
+  scold2:  pose(15, -8, [92, 6], [36, 98], [20, -24], [-15, -9]),
+  walkA:   pose(5, -4, [30, 26], [-28, 30], [30, -14], [-24, -26]),
+  walkB:   pose(5, -4, [-24, 28], [28, 26], [-20, -28], [28, -12]),
+  carry:   pose(-3, 2, [22, 66], [16, 72], [12, -14], [-10, -10]),
+  carry2:  pose(-2, 3, [24, 66], [18, 72], [13, -17], [-10, -12]),
+  carryA:  pose(-2, 2, [22, 66], [16, 72], [30, -16], [-24, -28]),
+  carryB:  pose(-2, 2, [25, 64], [19, 70], [-20, -30], [28, -14]),
+  sit:     pose(3, 2, [26, 66], [18, 74], [84, -80], [78, -76]),
+  bite:    pose(9, 8, [46, 104], [20, 74], [84, -80], [78, -76]),        // fork to the mouth
+  chat:    pose(4, -4, [60, 58], [18, 74], [84, -80], [78, -76]),
+  chat2:   pose(8, -2, [74, 40], [20, 72], [84, -80], [78, -76]),
+  protest: pose(16, -12, [92, 38], [84, 46], [84, -80], [78, -76]),
+  protest2: pose(10, -14, [112, 34], [104, 40], [84, -80], [78, -76]),
+} satisfies Record<string, Pose>;
+
 /** How a fighter stands and walks: [from, to] poses to swing between. The detailed bodies stand open, so you see face and chest. */
 export const stance = (L: Look): { idle: [Pose, Pose]; walk: [Pose, Pose] } => (L.gear || L.outfit || L.fur
   ? { idle: [POSES.wrestle, POSES.wrestle2], walk: [POSES.wrestleWalkA, POSES.wrestleWalkB] }

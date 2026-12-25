@@ -4,9 +4,15 @@ import { drawFromBehind } from './backBody';
 import { TEX } from './EffectsView';
 import { drawStick, stickInHands } from './football/stick';
 import { clonePose, drawFighter, lerpPose, POSES, RIG_GROUND, RIG_SIZE, type Pose } from './rig';
-import { v } from './rigMath';
+import { v, type Joints } from './rigMath';
 
 const SPRITE_H = 2.7, CANVAS = 512; // as big as the fighters
+
+export interface KidProp {
+  front?: boolean;
+  side(c: CanvasRenderingContext2D, joints: Joints): void;
+  back?(c: CanvasRenderingContext2D): void;
+}
 
 /** Someone walking about in the story (model/Walker.ts), on a billboard: any pose from the side, or walking away from the camera. */
 export class KidView {
@@ -16,6 +22,8 @@ export class KidView {
   private tex: THREE.CanvasTexture;
   private pose = clonePose(POSES.idle);
   private facing = 1;
+  /** Something they have with them, seen from the side and from behind. `front`: held in front of them with both hands. */
+  prop: KidProp | null = null;
 
   /** `tilt`: how much of the camera's angle from above the picture leans back with. */
   constructor(readonly def: CharacterDef, scene: THREE.Scene, private tilt = 0) {
@@ -41,6 +49,8 @@ export class KidView {
     this.shadow.position.copy(at); this.shadow.position.y += 0.012;
   }
 
+  set visible(on: boolean) { this.mesh.visible = this.shadow.visible = on; }
+
   /** Just above their head, in the world. */
   top(out: THREE.Vector3) {
     this.mesh.updateWorldMatrix(true, false);
@@ -51,7 +61,7 @@ export class KidView {
   drawSide(dt: number, want: Pose, side: number, stick: boolean, quick = false) {
     this.pose = lerpPose(this.pose, want, 1 - Math.exp(-(quick ? 34 : 15) * dt));
     if (Math.abs(side) > 0.2) this.facing = side > 0 ? 1 : -1;
-    drawFighter(this.ctx, this.pose, this.def.look, this.facing, 0, stick ? stickInHands(this.def.look) : undefined);
+    drawFighter(this.ctx, this.pose, this.def.look, this.facing, 0, stick ? stickInHands(this.def.look) : this.prop ? (c, j) => this.prop!.side(c, j) : undefined);
     this.tex.needsUpdate = true;
   }
 
@@ -60,7 +70,7 @@ export class KidView {
     drawFromBehind(this.ctx, this.def.look, stride, stick ? (c, hand) => {
       drawStick(c, hand, v(-0.34, -0.94)); // over the shoulder
       c.beginPath(); c.arc(hand.x, hand.y, 7, 0, Math.PI * 2); c.fillStyle = this.def.look.skin; c.fill(); c.stroke();
-    } : undefined);
+    } : this.prop?.back && ((c) => this.prop!.back!(c)), !!this.prop?.front);
     this.tex.needsUpdate = true;
   }
 }

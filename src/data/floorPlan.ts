@@ -8,7 +8,7 @@
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 
-export type FloorKind = 'darkWood' | 'wood' | 'marble' | 'tile' | 'stairs' | 'step';
+export type FloorKind = 'darkWood' | 'wood' | 'marble' | 'tile' | 'stairs' | 'step' | 'grass' | 'paving';
 
 /** A piece of floor. `rise`: it climbs along that axis, from `level` at the low end of the axis to `to` at the high end. */
 export interface FloorDef extends Rect {
@@ -17,8 +17,8 @@ export interface FloorDef extends Rect {
   rise?: { axis: 'x' | 'z'; to: number };
 }
 
-/** open: just a doorway. locked / front: a closed door, as solid as the wall. */
-export interface DoorDef { at: number; width: number; kind: 'open' | 'locked' | 'front' }
+/** open: just a doorway. closed / locked / front: a shut door, as solid as the wall (locked: with a padlock on it). */
+export interface DoorDef { at: number; width: number; kind: 'open' | 'closed' | 'locked' | 'front' }
 
 /** A wall along one axis: at `at` on the other one, `from`..`to` along its own. */
 export interface WallDef {
@@ -26,6 +26,8 @@ export interface WallDef {
   at: number;
   from: number;
   to: number;
+  /** Garden walls: how high they look (nobody gets over them all the same). Default: up to the ceiling. */
+  height?: number;
   doors?: readonly DoorDef[];
   /** Centres of the windows, along the wall. */
   windows?: readonly number[];
@@ -39,7 +41,9 @@ export type Facing = 'n' | 's' | 'e' | 'w';
 export type FurnitureKind =
   | 'sofa' | 'chessTable' | 'dresser' | 'diningTable' | 'chair' | 'shelf' | 'tv' | 'rifle' | 'rug'
   | 'counter' | 'sinkCounter' | 'hobCounter' | 'toilet' | 'basin' | 'railing' | 'stairwell' | 'doormat' | 'lamp'
-  | 'snookerTable' | 'tableFootball' | 'tvPs2' | 'hockeyStick' | 'glassTable' | 'sideTable';
+  | 'snookerTable' | 'tableFootball' | 'tvPs2' | 'hockeyStick' | 'glassTable' | 'sideTable'
+  // outdoors
+  | 'gate' | 'pillar' | 'flowerPot' | 'tree' | 'bush' | 'gardenRail' | 'annex' | 'vines' | 'lounger' | 'estateCar';
 
 export interface FurnitureDef {
   kind: FurnitureKind;

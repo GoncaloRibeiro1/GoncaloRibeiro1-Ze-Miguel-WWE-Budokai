@@ -25,15 +25,17 @@ export function listCombos(): ComboEntry[] {
   return out.sort((a, b) => a.buttons.length - b.buttons.length);
 }
 
-export interface Technique { name: string; keys: string; pad: string; note: string; ki?: number; flyersOnly?: boolean }
+export interface Technique { name: string; keys: string; pad: string; note: string; ki?: number; flyersOnly?: boolean;
+  /** The drawing of the controller / keyboard already says it all. */
+  drawn?: boolean }
 
 export const TECHNIQUES: Technique[] = [
-  { name: 'Move', keys: 'WASD / ↑↓←→', pad: 'stick', note: 'up / down circles the ring' },
-  { name: 'Punch · Kick', keys: 'J · K', pad: '□ · △', note: 'mix them: see the combos' },
-  { name: 'Jump', keys: 'Space', pad: '✕', note: '' },
+  { name: 'Move', keys: 'WASD / ↑↓←→', pad: 'stick', note: 'up / down circles the ring', drawn: true },
+  { name: 'Punch · Kick', keys: 'J · K', pad: '□ · △', note: 'mix them: see the combos', drawn: true },
+  { name: 'Jump', keys: 'Space', pad: '✕', note: '', drawn: true },
   { name: 'Dash', keys: 'Shift', pad: 'R1', note: 'homes in, or dodges sideways / back' },
   { name: 'Block', keys: 'I', pad: 'L1', note: 'hold (no use against specials)' },
-  { name: 'Charge ki', keys: 'O', pad: 'R2', note: 'hold' },
+  { name: 'Charge ki', keys: 'O', pad: 'R2', note: 'hold', drawn: true },
   { name: 'Ki blast', keys: 'L', pad: '○', note: 'from any distance', ki: KI.blastCost },
   { name: 'Blast clash', keys: 'on screen', pad: 'on screen', note: 'when two ki blasts meet: first to press it wins' },
   { name: 'Special clash', keys: 'on screen', pad: 'on screen', note: 'both call their special at once: best of 3' },

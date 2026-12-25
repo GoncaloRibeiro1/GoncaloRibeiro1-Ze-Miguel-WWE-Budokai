@@ -1,6 +1,6 @@
 import type { FighterModel } from '../model/FighterModel';
+import { ControlsPanel } from './ControlsPanel';
 import { MenuPanel } from './MenuPanel';
-import { moveListHtml } from './moveListHtml';
 
 // ============================================================
 //  Draws the pause menu (DOM, #pause in index.html) over the
@@ -11,18 +11,15 @@ import { moveListHtml } from './moveListHtml';
 export class PauseView {
   private root = document.getElementById('pause')!;
   private menu: MenuPanel;
-  private moves: MenuPanel;
+  private moves: ControlsPanel;
 
   /** `player`: 0 = P1, 1 = P2. The mouse reports through onHover / onPick. */
   constructor(player: number, fighter: FighterModel, labels: string[],
-    onHover: (i: number) => void, onPick: (i: number) => void, onMovesClick: () => void) {
+    onHover: (i: number) => void, onPick: (i: number) => void, onMovesTurn: (by: number) => void, onMovesClick: () => void) {
     this.root.innerHTML = '';
     this.menu = new MenuPanel(this.root, `${player + 1}P PAUSE`);
     this.menu.options(labels, onHover, onPick);
-    this.moves = new MenuPanel(this.root, 'MOVE LIST');
-    this.moves.el.classList.add('moves');
-    this.moves.el.insertAdjacentHTML('beforeend', moveListHtml(fighter.def));
-    this.moves.el.addEventListener('click', onMovesClick);
+    this.moves = new ControlsPanel(this.root, 'MOVE LIST', fighter.def, onMovesTurn, onMovesClick);
     this.showMoves(false);
     this.root.classList.add('show');
   }
@@ -31,8 +28,11 @@ export class PauseView {
 
   showMoves(on: boolean) {
     this.menu.el.hidden = on;
-    this.moves.el.hidden = !on;
+    this.moves.hidden = !on;
+    if (on) this.moves.turn(0);
   }
+
+  turnMoves(by: number) { this.moves.turn(by); }
 
   close() {
     this.root.classList.remove('show');

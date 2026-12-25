@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import type { FurnitureKind } from '../../data/floorPlan';
+import type { TableItem } from '../../data/storySets';
 
 /** What a fight needs from the drawing of its arena. Views subscribe to the match events themselves. */
 export interface ArenaView {
@@ -9,4 +10,6 @@ export interface ArenaView {
   reset(): void;
   /** Buildings: someone took it, so it isn't there any more. */
   take?(kind: FurnitureKind): void;
+  /** The house: put on the dining table. */
+  lay?(item: TableItem): void;
 }

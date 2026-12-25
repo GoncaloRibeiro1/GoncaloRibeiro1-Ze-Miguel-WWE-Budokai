@@ -169,17 +169,77 @@ html, body {
   color: #a9cbe0; text-shadow: 2px 2px 0 #03101f, -1px -1px 0 #03101f;
 }
 .menu .option.on { color: #fff34a; }
-.menu .moves { padding: 18px 30px 16px; }
-.menu .moves h2 { font-size: clamp(22px, 3vw, 34px); margin-bottom: 2px; }
-.menu .who { color: #fff; font-style: italic; letter-spacing: 2px; margin-bottom: 8px; }
-.menu .cols { display: flex; gap: 34px; justify-content: center; align-items: flex-start; text-align: left; }
-.menu table { border-collapse: collapse; font-size: clamp(11px, 1.15vw, 14px); color: #d5e6f2; }
+/* the controls: laid out like the main menu (1 pixel of 1280 x 720 = --u), so it always fits */
+.menu .moves { --u: min(100vw / 1280, 100vh / 720); width: calc(1130 * var(--u)); padding: calc(12 * var(--u)) calc(30 * var(--u)) calc(8 * var(--u)); background: linear-gradient(#0b2a55, #06304f 60%, #0a2347); }
+.menu .moves h2 { font-size: calc(32 * var(--u)); margin-bottom: calc(2 * var(--u)); -webkit-text-stroke-width: calc(6 * var(--u)); }
+.menu .tabs { display: flex; justify-content: center; align-items: center; gap: calc(12 * var(--u)); margin-bottom: calc(6 * var(--u)); font-size: calc(17 * var(--u)); }
+.menu .tabs u { cursor: pointer; color: #fff34a; text-decoration: none; }
+.menu .tabs span { padding: calc(3 * var(--u)) calc(20 * var(--u)); border: 2px solid #c9c4f566; border-radius: 99px; color: #a9cbe0; cursor: pointer; }
+.menu .tabs .on { color: #0a2347; background: #fff34a; border-color: #fff34a; font-weight: 700; }
+.menu .moves .device-art { display: block; height: calc(272 * var(--u)); margin: 0 auto; }
+.menu .who { color: #fff; font-style: italic; letter-spacing: 2px; font-size: calc(14 * var(--u)); margin: calc(3 * var(--u)) 0; }
+.menu .cols { display: flex; gap: calc(34 * var(--u)); justify-content: center; align-items: flex-start; text-align: left; }
+.menu table { border-collapse: collapse; font-size: calc(12.5 * var(--u)); line-height: 1.2; color: #d5e6f2; }
 .menu th { color: #ff9d5a; font-weight: 700; text-align: left; }
-.menu th, .menu td { padding: 4px 7px; white-space: nowrap; border-bottom: 1px solid #c9c4f52e; }
+.menu th, .menu td { padding: calc(2.4 * var(--u)) calc(7 * var(--u)); white-space: nowrap; border-bottom: 1px solid #c9c4f52e; }
 .menu td.keys { color: #fff; font-weight: 700; }
-.menu td.name { color: #fff34a; }
+.menu td.tech { color: #fff34a; }
 .menu .num { text-align: right; color: #ffcf6a; }
-.menu .moves .option { margin-top: 8px; font-size: 18px; }
+.menu .moves .option { margin-top: calc(4 * var(--u)); padding: 0; font-size: calc(17 * var(--u)); }
+
+/* ---------- the controller and the keyboard, drawn big (view/deviceDrawing.ts) ---------- */
+.device-art { font-family: Verdana, 'DejaVu Sans', sans-serif; font-weight: 700; }
+.device-art text { dominant-baseline: central; }
+.device-art .body { fill: #2b3158; stroke: #e9eefc; stroke-width: 4; }
+.device-art .touch { fill: #1b1f3c; stroke: #0c0f1e; stroke-width: 2; }
+.device-art .cap { fill: #171a30; stroke: var(--c); stroke-width: 3; }
+.device-art .top { fill: #343b66; stroke: var(--c); stroke-width: 2; }
+.device-art .plain { --c: #6a7299; }
+.device-art .shape { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.device-art .small { fill: var(--c); font-size: 15px; text-anchor: middle; }
+.device-art .lead { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; }
+.device-art .lead.under { stroke: #05070f; stroke-width: 6; }
+.device-art .label { fill: var(--c); font-size: 21px; }
+.device-art .note { fill: #d5e6f2; font-size: 13px; font-weight: 400; }
+.device-art.keyboard .cap { fill: var(--c); stroke: #0c0f1e; stroke-width: 2; }
+.device-art .edge { fill: color-mix(in srgb, var(--c), #000 45%); stroke: #0c0f1e; stroke-width: 2; }
+.device-art .key { fill: #0c0f1e; font-size: 20px; text-anchor: middle; }
+.device-art .does { fill: #0c0f1e; font-size: 12.5px; text-anchor: middle; }
+.device-art .dim { --c: #4b5378; }
+.device-art .dim .key { fill: #8b93b8; }
+.device-art.pad .lit .cap { fill: var(--c); stroke: #fff; }
+.device-art.pad .lit .shape, .device-art.pad .lit .small { stroke: #0c0f1e; fill: #0c0f1e; }
+.device-art.pad .lit .shape { fill: none; }
+.device-art.pad .lit .small { stroke: none; }
+.device-art .lit { animation: lit .5s ease-in-out infinite alternate; }
+@keyframes lit { from { filter: drop-shadow(0 0 2px var(--c)); } to { filter: drop-shadow(0 0 12px var(--c)); } }
+
+/* ---------- story: the buttons of what's about to start ---------- */
+#lesson { --u: min(100vw / 1280, 100vh / 720); position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: calc(18 * var(--u)); text-align: center; cursor: pointer; background: radial-gradient(#123a78f5, #050a1ffa 80%); font-family: Verdana, 'DejaVu Sans', sans-serif; }
+#lesson.show { display: flex; }
+#lesson h2 { margin: 0; font: italic 900 calc(56 * var(--u))/1.1 'Arial Black', Verdana, sans-serif; letter-spacing: calc(2 * var(--u)); color: #ffe14a; -webkit-text-stroke: calc(10 * var(--u)) #a3200c; paint-order: stroke fill; animation: logo-slam .3s ease-out; }
+#lesson .device-art { height: calc(250 * var(--u)); }
+#lesson .buttons { display: flex; justify-content: center; align-items: flex-start; gap: calc(16 * var(--u)); }
+#lesson .buttons > div { display: flex; flex-direction: column; align-items: center; width: calc(188 * var(--u)); }
+#lesson .buttons:not(:has(> :nth-child(4))) > div { width: calc(330 * var(--u)); } /* few buttons: more room for each */
+#lesson strong { margin-top: calc(12 * var(--u)); font-size: calc(24 * var(--u)); line-height: 1.15; text-shadow: 2px 2px 0 #000; }
+#lesson small { margin-top: calc(5 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1.3; color: #cfe0f2; }
+#lesson p { margin: 0; font-size: calc(20 * var(--u)); color: #ffd978; }
+#lesson .go { font-size: calc(22 * var(--u)); animation: blink 1s steps(2) infinite; }
+#lesson .go b { color: #ffe14a; }
+#lesson .button { box-sizing: border-box; display: grid; place-items: center; height: calc(96 * var(--u)); min-width: calc(96 * var(--u)); font: 900 calc(52 * var(--u))/1 'Arial Black', 'DejaVu Sans', sans-serif; }
+#lesson .button.keyboard, #lesson .wasd b { color: #0c0f1e; background: var(--c); border-radius: calc(16 * var(--u)); box-shadow: 0 calc(6 * var(--u)) 0 color-mix(in srgb, var(--c), #000 45%); }
+#lesson .button.pad { color: var(--c); border-radius: 50%; background: radial-gradient(circle at 40% 30%, #4a5070, #1b1f33 70%); box-shadow: 0 0 0 calc(4 * var(--u)) #e9eefc; }
+#lesson .button.word { padding: 0 calc(18 * var(--u)); font-size: calc(32 * var(--u)); }
+#lesson .button.pad.word { border-radius: calc(22 * var(--u)); }
+#lesson .wasd { grid-template: repeat(2, calc(44 * var(--u))) / repeat(3, calc(46 * var(--u))); gap: calc(7 * var(--u)); }
+#lesson .wasd b { display: grid; place-items: center; width: 100%; height: 100%; font-size: calc(24 * var(--u)); border-radius: calc(8 * var(--u)); }
+#lesson .wasd b:first-child { grid-area: 1 / 2; }
+#lesson .wasd b:nth-child(2) { grid-area: 2 / 1; } #lesson .wasd b:nth-child(3) { grid-area: 2 / 2; } #lesson .wasd b:last-child { grid-area: 2 / 3; }
+#lesson .stick { grid-template: 1fr 2.6fr 1fr / 1fr 2.6fr 1fr; width: calc(96 * var(--u)); color: var(--c); }
+#lesson .stick i { font: calc(17 * var(--u))/1 sans-serif; }
+#lesson .stick i:first-child { grid-area: 1 / 2; } #lesson .stick i:nth-child(2) { grid-area: 2 / 1; } #lesson .stick i:nth-child(4) { grid-area: 2 / 3; } #lesson .stick i:last-child { grid-area: 3 / 2; }
+#lesson .stick b { grid-area: 2 / 2; display: grid; place-items: center; width: 100%; height: 100%; font-size: calc(26 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 40% 30%, #4a5070, #1b1f33 70%); box-shadow: 0 0 0 calc(3 * var(--u)) #e9eefc; }
 
 /* mission failed: the same panel in red, over a darkened scene */
 /* after a fight: at the bottom, with the winner celebrating above and "K.O.!" moved up */

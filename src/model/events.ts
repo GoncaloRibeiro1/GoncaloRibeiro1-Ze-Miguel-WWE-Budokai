@@ -60,6 +60,23 @@ export type MatchEvent =
   | { type: 'dinner'; fighter: FighterModel }                    // `fighter` turns up at the family's table
   | { type: 'strollIn'; fighter: FighterModel }                  // late, but here at last
   | { type: 'dinnerGone'; fighter: FighterModel }
+  | { type: 'ballDrop'; fighter: FighterModel }                  // a basketball is falling into his hands
+  | { type: 'ballBounce'; fighter: FighterModel }
+  | { type: 'hoopFall'; fighter: FighterModel }                  // a hoop is on its way down
+  | { type: 'hoopLand'; pos: Vector3 }                           // …and its foot hit the floor here
+  | { type: 'dunkLeap'; fighter: FighterModel }
+  | { type: 'dunk'; fighter: FighterModel }                      // the ball goes through the hoop
+  | { type: 'tableKnock'; fighter: FighterModel }                // table football: a rod hits the ball
+  | { type: 'tableGoal'; fighter: FighterModel }                 // …and it's in `fighter`'s goal
+  | { type: 'sob'; fighter: FighterModel }                       // about to cry
+  | { type: 'tantrum'; fighter: FighterModel }                   // screaming his head off
+  | { type: 'friendsGone'; fighter: FighterModel }               // the table and everyone round it vanish
+  | { type: 'carIn'; fighter: FighterModel }                     // a car is flying into the arena
+  | { type: 'carLand'; pos: Vector3 }                            // …touches down here, and brakes
+  | { type: 'carDoor'; fighter: FighterModel; open: boolean }
+  | { type: 'carRev'; fighter: FighterModel }
+  | { type: 'carGo'; fighter: FighterModel }
+  | { type: 'carHit'; fighter: FighterModel }                    // `fighter` has been run over
   | { type: 'drunk'; fighter: FighterModel }                     // had one too many
   | { type: 'fieldWarn'; field: KiFieldModel }                   // the middle of the ring is about to burn
   | { type: 'fieldLit'; field: KiFieldModel }

@@ -2,7 +2,8 @@ import type { Look } from '../../data/characters';
 import { POUR, type ToastSpecial } from '../../model/specials/ToastSpecial';
 import { OUTLINE, shade } from '../rigMath';
 import { BOTTLE_H, CUP_H, drawBottle, drawCup, drawShot, GRIP_H, SHOT_H, type Drink } from './drinks';
-import { blob, drawFrontBody, fingers, FLOOR, mix, NECK, WIDTH, type Ctx, type P } from './frontBody';
+import { blob, drawFrontBody, fingers, FLOOR, mix, WIDTH, type Ctx, type P } from './frontBody';
+import { frontPrint } from './frontPrints';
 import { shape } from './phoneCloseup';
 
 // ============================================================
@@ -59,7 +60,7 @@ export function drawBarScene(ctx: Ctx, L: Look, s: ToastSpecial, drinks: [Drink,
   ctx.save();
   onMat();
   ctx.beginPath(); ctx.rect(-WIDTH, -FLOOR, WIDTH * 2, FLOOR + TOP + 4); ctx.clip();
-  const arms = drawFrontBody(ctx, L, { hands, bend, nod: fetching ? 0 : 4 }, () => shirt(ctx, L));
+  const arms = drawFrontBody(ctx, L, { hands, bend, nod: fetching ? 0 : 4 }, () => frontPrint(ctx, L));
   ctx.restore();
   onMat();
   bar(ctx);
@@ -87,18 +88,6 @@ export function drawBarScene(ctx: Ctx, L: Look, s: ToastSpecial, drinks: [Drink,
     hand(ctx, L.skin, ha, side, holding, side > 0 && lifted ? TILT * tip : 0);
   });
   ctx.restore();
-}
-
-/** What is printed on his shirt, from the front: the Boca band, or the Porto stripes of the Kid version. */
-function shirt(ctx: Ctx, L: Look) {
-  const { print, trim } = L.outfit!;
-  ctx.fillStyle = trim;
-  if (print === 'boca') {
-    ctx.fillRect(-97, NECK + 92, 194, 66);
-    ctx.font = `900 46px 'Arial Black', 'DejaVu Sans', sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = L.top; ctx.fillText('PEPSI', 0, NECK + 127, 150);
-  } else if (print === 'porto') for (const x of [-66, -13, 40]) ctx.fillRect(x, NECK + 2, 26, 220);
 }
 
 function at(ctx: Ctx, [x, y]: P, draw: () => void) { ctx.save(); ctx.translate(x, y); draw(); ctx.restore(); }

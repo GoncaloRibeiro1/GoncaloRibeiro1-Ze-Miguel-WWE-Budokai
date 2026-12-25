@@ -30,14 +30,14 @@ export class PauseOverlay implements Overlay {
 
   enter() {
     this.view = new PauseView(this.player, this.fighter, this.options.map((o) => o.label),
-      (i) => this.select(i), (i) => { this.select(i); this.confirm(); }, () => this.back());
+      (i) => this.select(i), (i) => { this.select(i); this.confirm(); }, (by) => this.turnMoves(by), () => this.back());
     this.view.highlight(this.index);
     menuSfx.open();
   }
 
   update(dt: number) {
-    const { move, confirm, back } = this.input.read(dt);
-    if (this.inMoves) { if (confirm || back) this.back(); return; }
+    const { move, side, confirm, back } = this.input.read(dt);
+    if (this.inMoves) { if (confirm || back) this.back(); else if (side) this.turnMoves(side); return; }
     if (move) this.select((this.index + move + this.options.length) % this.options.length);
     if (back) this.back(); else if (confirm) this.confirm();
   }
@@ -58,6 +58,8 @@ export class PauseOverlay implements Overlay {
     menuSfx.back();
     if (this.inMoves) this.setMoves(false); else this.actions.resume();
   }
+
+  private turnMoves(by: number) { menuSfx.move(); this.view.turnMoves(by); }
 
   private setMoves(on: boolean) { this.inMoves = on; this.view.showMoves(on); }
 }

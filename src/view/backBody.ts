@@ -11,8 +11,9 @@ import { OUTLINE, shade, v, type V } from './rigMath';
 
 const HIP = 84, SHOULDER = 142, FACE_H = 58; // above the floor; the head as high as the rig's
 
-/** `stride`: -1..1, which leg is in front (0 = standing). `prop`: something in the right hand, drawn on top. */
-export function drawFromBehind(c: CanvasRenderingContext2D, L: Look, stride: number, prop?: (c: CanvasRenderingContext2D, hand: V) => void) {
+/** `stride`: -1..1, which leg is in front (0 = standing). `prop`: something in the right hand, drawn on top.
+ *  `carrying`: both hands are in front of them, busy with something. */
+export function drawFromBehind(c: CanvasRenderingContext2D, L: Look, stride: number, prop?: (c: CanvasRenderingContext2D, hand: V) => void, carrying = false) {
   const o = L.outfit, b = L.bulk, coat = o?.jacket ?? L.top, wide = 13 + 11 * b, waist = 9 + 10 * b, s = c.canvas.width / RIG_SIZE, k = s * (L.height ?? 1);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, c.canvas.width, c.canvas.width);
@@ -31,7 +32,7 @@ export function drawFromBehind(c: CanvasRenderingContext2D, L: Look, stride: num
     line(15 * b, shade(L.pants, side * stride < -0.1 ? 0.84 : 1), v(x, -HIP), v(x * 1.06, -HIP * 0.52 - back * 6), v(foot.x, foot.y - 5));
   }
   const hands = [-1, 1].map((side) => {
-    const swing = stride * side, sh = v(side * wide * 0.92, -SHOULDER + 9), el = v(side * (wide + 5), -SHOULDER + 38), ha = v(side * (wide + 3 - Math.abs(swing) * 5), -SHOULDER + 66 - Math.abs(swing) * 9);
+    const swing = stride * side, sh = v(side * wide * 0.92, -SHOULDER + 9), el = v(side * (wide + 5), -SHOULDER + 38), ha = carrying ? v(side * wide * 0.6, -SHOULDER + 44) : v(side * (wide + 3 - Math.abs(swing) * 5), -SHOULDER + 66 - Math.abs(swing) * 9);
     c.beginPath(); c.arc(ha.x, ha.y + 2, 6.5, 0, Math.PI * 2); c.fillStyle = L.skin; c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 2.5; c.stroke();
     line(12.5 * Math.min(1.15, b), coat, sh, el, ha);
     return ha;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { toon } from '../toon';
 import { snookerLegs, type FurnitureDef, type FurnitureKind } from '../../data/floorPlan';
 import type { FadingPiece } from './FadingPiece';
+import { GARDEN_DRAW } from './gardenFurniture';
 import { booksTexture, chessTexture, darkStairsTexture, rugTexture, worktopTexture } from './houseArt';
 
 // ============================================================
@@ -10,7 +11,7 @@ import { booksTexture, chessTexture, darkStairsTexture, rugTexture, worktopTextu
 //  their depth, H = height (data/house.ts, data/basement.ts). A new kind: a function here.
 // ============================================================
 
-type Draw = (p: FadingPiece, W: number, D: number, H: number) => void;
+export type Draw = (p: FadingPiece, W: number, D: number, H: number) => void;
 
 export const DARK_WOOD = 0x4a2c1c;
 const DARKER = 0x331c11, LIGHTER = 0x5e3a25, BRASS = 0xc9a25e;
@@ -304,6 +305,7 @@ const hockeyStick: Draw = (p, W) => {
 const DRAW: Record<FurnitureKind, Draw> = {
   sofa, chessTable, dresser, diningTable, chair, shelf, tv, rifle, rug, counter, sinkCounter, hobCounter, toilet, basin, railing, stairwell, doormat, lamp,
   snookerTable, tableFootball, tvPs2, hockeyStick, glassTable, sideTable,
+  ...GARDEN_DRAW,
 };
 
 const TURN = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 };

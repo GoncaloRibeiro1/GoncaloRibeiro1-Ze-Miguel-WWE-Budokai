@@ -1,8 +1,7 @@
 import type { CharacterDef } from '../data/characters';
 import { GAME_TITLE } from '../data/game';
+import { ControlsPanel } from './ControlsPanel';
 import { groupPicture } from './groupPicture';
-import { MenuPanel } from './MenuPanel';
-import { moveListHtml } from './moveListHtml';
 
 // ============================================================
 //  Draws the title screen (DOM, #title in index.html).
@@ -22,9 +21,9 @@ export class TitleView {
   private root = document.getElementById('title')!;
   private stage: HTMLElement | null = null;
   private page: TitlePage | null = null;
-  private moves: MenuPanel | null = null;
+  private moves: ControlsPanel | null = null;
 
-  constructor(private onHover: (i: number) => void, private onPick: (i: number) => void, private onMovesClick: () => void) {
+  constructor(private onHover: (i: number) => void, private onPick: (i: number) => void, private onMovesTurn: (by: number) => void, private onMovesClick: () => void) {
     document.body.classList.add('on-title'); // hides the demo fight's HUD
   }
 
@@ -70,17 +69,17 @@ export class TitleView {
 
   /** The move list over the menu; null closes it. */
   showMoves(def: CharacterDef | null) {
-    this.moves?.el.parentElement?.remove();
+    this.root.querySelector('.over')?.remove();
     this.moves = null;
     if (!def) return;
     const cover = document.createElement('div');
     cover.className = 'over';
     this.root.append(cover);
-    this.moves = new MenuPanel(cover, 'CONTROLS');
-    this.moves.el.classList.add('moves');
-    this.moves.el.insertAdjacentHTML('beforeend', moveListHtml(def));
+    this.moves = new ControlsPanel(cover, 'CONTROLS', def, this.onMovesTurn, this.onMovesClick);
     cover.addEventListener('click', this.onMovesClick);
   }
+
+  turnMoves(by: number) { this.moves?.turn(by); }
 
   close() {
     this.root.innerHTML = '';

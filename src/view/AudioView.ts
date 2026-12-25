@@ -91,6 +91,22 @@ const sfx = {
   dinner: () => { for (const [i, f] of [523, 659, 784, 659, 880, 784, 1047].entries()) { tone(f, f, 0.24, 0.14, 'triangle', i * 0.16); if (i % 2 === 0) tone(f / 4, f / 4, 0.22, 0.16, 'triangle', i * 0.16); } noise(1.6, 700, 0.8, 0.12, 'bandpass', 900); }, // a party tune, people talking
   strollIn: () => { for (const [f, at, d] of [[1175, 0, 0.3], [1319, 0.35, 0.2], [1568, 0.6, 0.45], [1319, 1.2, 0.2], [1175, 1.45, 0.25], [988, 1.75, 0.6]]) tone(f, f * 1.015, d, 0.12, 'sine', at); }, // whistling to himself
   dinnerGone: () => { noise(0.45, 900, 0.7, 0.6, 'bandpass', 250); tone(500, 90, 0.3, 0.3, 'triangle'); }, // puff
+  ballDrop: () => tone(1500, 500, 0.38, 0.08, 'sine'),
+  ballBounce: () => { noise(0.05, 420, 1, 0.7); tone(230, 85, 0.13, 0.6); tone(620, 520, 0.06, 0.07, 'triangle'); }, // "tump", with a ring to it
+  hoopFall: () => tone(1700, 300, 0.45, 0.16, 'sine'),
+  hoopLand: () => { noise(0.35, 420, 0.9, 1); tone(85, 28, 0.4, 0.9, 'triangle'); for (const [f, g] of [[410, 0.16], [655, 0.1], [1090, 0.06]]) tone(f, f * 0.97, 0.9, g, 'triangle'); }, // thud, and the pole humming
+  dunkLeap: () => { noise(1.1, 500, 0.8, 0.45, 'bandpass', 3200); tone(180, 760, 1.1, 0.1, 'sawtooth'); },
+  dunk: () => { noise(0.2, 1500, 1, 0.9); for (const [f, g] of [[523, 0.2], [840, 0.13], [1390, 0.08]]) tone(f, f * 0.96, 0.6, g, 'triangle'); noise(0.3, 3500, 1.2, 0.35, 'bandpass', 1400); noise(1.8, 1300, 0.5, 0.4, 'bandpass'); }, // the rim, the net, the crowd
+  tableKnock: () => { noise(0.04, 1700, 3, 0.7, 'bandpass'); tone(540, 260, 0.05, 0.25, 'triangle'); }, // "tac"
+  tableGoal: () => { noise(0.06, 900, 2, 0.9, 'bandpass'); tone(210, 70, 0.16, 0.7, 'triangle'); for (const at of [0.12, 0.2, 0.26]) tone(170, 120, 0.05, 0.3, 'triangle', at); for (const [i, f] of [523, 659, 784].entries()) tone(f, f, 0.2, 0.1, 'square', 0.3 + i * 0.09); }, // "toc", rolling inside, and someone is pleased
+  sob: () => { for (const at of [0.25, 0.7, 1.05, 1.32]) { tone(520, 640, 0.09, 0.12, 'triangle', at); tone(600, 400, 0.16, 0.12, 'triangle', at + 0.1); } }, // "snif… snif"
+  tantrum: () => { for (const [at, d] of [[0, 0.95], [1.05, 0.5], [1.62, 0.65]]) { tone(480, 1080, 0.12, 0.2, 'sawtooth', at); for (let k = 0; k < Math.floor((d - 0.12) / 0.07); k++) tone(k % 2 ? 1090 : 980, k % 2 ? 980 : 1090, 0.075, 0.2, 'sawtooth', at + 0.12 + k * 0.07); tone(1000, 560, 0.14, 0.18, 'sawtooth', at + d); } noise(2, 2300, 1.5, 0.22, 'bandpass', 1500); }, // "UAAAAH! uaah! UAAAH!"
+  carIn: () => { tone(90, 210, 0.75, 0.3, 'sawtooth'); noise(0.75, 500, 0.8, 0.35, 'bandpass', 1500); for (const at of [0.12, 0.34]) for (const f of [415, 523]) tone(f, f, 0.16, 0.13, 'square', at); }, // beep beep
+  carLand: () => { noise(0.3, 350, 1, 1); tone(75, 30, 0.3, 0.8, 'triangle'); noise(0.5, 2600, 6, 0.6, 'bandpass', 1700); tone(1250, 820, 0.48, 0.09, 'sawtooth'); }, // thud, screech
+  carDoor: (open: boolean) => { if (open) { noise(0.05, 1800, 3, 0.4, 'bandpass'); tone(320, 220, 0.08, 0.15, 'triangle'); } else { noise(0.14, 380, 1, 1); tone(120, 55, 0.14, 0.7, 'triangle'); } },
+  carRev: () => { for (const at of [0, 0.5]) { tone(70, 230, 0.26, 0.32, 'sawtooth', at); tone(230, 85, 0.22, 0.24, 'sawtooth', at + 0.26); tone(36, 115, 0.3, 0.3, 'square', at); } }, // vrum vrum
+  carGo: () => { tone(80, 340, 0.8, 0.34, 'sawtooth'); tone(41, 170, 0.8, 0.2, 'square'); noise(0.5, 2200, 5, 0.55, 'bandpass', 3000); },
+  carHit: () => { noise(0.3, 900, 0.8, 1, 'lowpass', 120); tone(110, 30, 0.35, 1, 'triangle'); noise(0.12, 3200, 2, 0.5, 'bandpass'); tone(330, 90, 1.1, 0.2, 'sawtooth', 0.1); for (const at of [0.75, 0.95]) for (const f of [415, 523]) tone(f, f, 0.12, 0.07, 'square', at); },
   swoon: () => { for (const at of [0, 0.42, 0.84]) { tone(72, 48, 0.12, 0.7, 'sine', at); tone(64, 42, 0.14, 0.5, 'sine', at + 0.15); } tone(1300, 330, 0.5, 0.12, 'sine', 1.35); }, // heartbeats, and over they go
   hiccup: () => { tone(260, 620, 0.09, 0.3, 'triangle'); tone(520, 300, 0.05, 0.12, 'sine', 0.09); },
   fieldWarn: () => { tone(70, 520, 1, 0.25, 'sawtooth'); noise(1, 300, 2, 0.35, 'bandpass', 3000); },
@@ -126,6 +142,7 @@ export const storySfx = {
 
 /** Fetching something in the story. `signal`: 0..1, how near it is. */
 export const errandSfx = {
+  put: () => { noise(0.05, 3200, 3, 0.25, 'bandpass'); tone(1900, 1500, 0.07, 0.08, 'triangle'); tone(2500, 2300, 0.09, 0.05, 'sine', 0.05); }, // crockery on the table
   beep: (signal: number) => { const f = 1250 + signal * 750; tone(f, f, 0.05 + 0.02 * (1 - signal), 0.05 + signal * 0.17, 'square'); if (signal > 0.6) tone(f * 1.5, f * 1.5, 0.045, 0.09 * signal, 'sine'); },
   found: () => { for (const [i, f] of [784, 988, 1175, 1568].entries()) { tone(f, f, i === 3 ? 0.7 : 0.16, 0.17, 'square', i * 0.12); tone(f / 2, f / 2, i === 3 ? 0.7 : 0.16, 0.12, 'triangle', i * 0.12); } },
 };
@@ -205,6 +222,23 @@ export class AudioView {
     events.on('dinner', () => sfx.dinner());
     events.on('strollIn', () => sfx.strollIn());
     events.on('dinnerGone', () => sfx.dinnerGone());
+    events.on('ballDrop', () => sfx.ballDrop());
+    events.on('ballBounce', () => sfx.ballBounce());
+    events.on('hoopFall', () => sfx.hoopFall());
+    events.on('hoopLand', () => sfx.hoopLand());
+    events.on('dunkLeap', () => sfx.dunkLeap());
+    events.on('dunk', () => sfx.dunk());
+    events.on('tableKnock', () => sfx.tableKnock());
+    events.on('tableGoal', () => sfx.tableGoal());
+    events.on('sob', () => sfx.sob());
+    events.on('tantrum', () => sfx.tantrum());
+    events.on('friendsGone', () => sfx.dinnerGone()); // the same puff
+    events.on('carIn', () => sfx.carIn());
+    events.on('carLand', () => sfx.carLand());
+    events.on('carDoor', (e) => sfx.carDoor(e.open));
+    events.on('carRev', () => sfx.carRev());
+    events.on('carGo', () => sfx.carGo());
+    events.on('carHit', () => sfx.carHit());
     events.on('fieldWarn', () => sfx.fieldWarn());
     events.on('fieldLit', () => sfx.fieldLit());
     events.on('fieldHit', () => sfx.fieldHit());
