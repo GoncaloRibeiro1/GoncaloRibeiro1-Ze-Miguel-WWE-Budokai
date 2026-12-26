@@ -251,8 +251,36 @@ export interface RoadTripDef {
   damage: number;
 }
 
+/** Dinis's: a penalty so hard that the opponent, in goal, catches it and goes out through the net with it. All of it is a cutscene. */
+export interface PenaltyDef {
+  kind: 'penalty';
+  name: string;
+  kiCost: number;
+  // metres, all in one straight line; `scales` shrinks them where there's no room (the first one that fits). The goal is always the same size
+  scales: readonly number[];
+  runUp: number;
+  shotDist: number;     // from the ball to the opponent
+  slideDist: number;    // from there to the goal line: how far they slide, plus the depth of the goal
+  fallDist: number;     // from the net to where they fall
+  goalWidth: number;
+  goalDepth: number;
+  endDist: number;      // from the goal line to where he ends up, celebrating
+  // all times in seconds
+  placeTime: number;    // putting the ball on the spot
+  goalFallTime: number;
+  lookTime: number;     // the opponent seeing the goal, and getting ready in it
+  readyTime: number;    // the whistle, a deep breath
+  runTime: number;
+  flyTime: number;
+  slideTime: number;    // holding the ball, pushed backwards
+  netTime: number;      // the net stretching until it rips
+  fallTime: number;     // …and until they hit the floor: the damage
+  poseTime: number;     // after it the fight goes on, with the opponent still on the floor
+  damage: number;
+}
+
 /** Every kind of special there is: new ones join here. */
-export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef | DunkDef | SoreLoserDef | RoadTripDef;
+export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef | DunkDef | SoreLoserDef | RoadTripDef | PenaltyDef;
 
 // three sizes of beam: quick ones are hard to avoid, heavy ones hurt but give you time to react
 const STANDARD: Omit<BeamDef, 'name'> = {
@@ -278,7 +306,9 @@ export const SPECIALS = {
   joao:          { ...AIR_RAID, motto: 'São 6 mesinhos e compensa' },
   joaoNovo:      { ...AIR_RAID, motto: 'Quem diria que daqui a uns aninhos estava pra estes lados' }, // Kid and Teen
   rita:          { ...QUICK,    name: 'MERRY RITA' },
-  dinis:         { ...QUICK,    name: 'REMATE DE LEIXÕES' },
+  dinis:         { kind: 'penalty', name: 'REMATE DE LEIXÕES', kiCost: 60, scales: [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42],
+    runUp: 1.7, shotDist: 3.3, slideDist: 2.3, fallDist: 1.6, goalWidth: 3.6, goalDepth: 0.9, endDist: 0.9,
+    placeTime: 1.5, goalFallTime: 0.45, lookTime: 1.15, readyTime: 0.7, runTime: 0.75, flyTime: 0.32, slideTime: 1.3, netTime: 0.6, fallTime: 0.45, poseTime: 1.4, damage: 35 },
   zemiguel:      { kind: 'hair', name: 'CHARME FATAL', kiCost: 60, messyTime: 1.1, sweepTime: 1, poseTime: 1.1,
     swoonTime: 1.4, fallTime: 0.45, lieTime: 0.9, damage: 35 },
   zeAtrasado:    { kind: 'late', name: 'JÁ COMEÇOU?', kiCost: 60, apart: [4, 3.4, 2.8, 2.3], // every Zé Miguel but the wedding one

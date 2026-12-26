@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from '../toon';
 import { RING } from '../../data/config';
 import type { FighterModel } from '../../model/FighterModel';
 import type { PiuPiuSpecial } from '../../model/specials/PiuPiuSpecial';
@@ -58,12 +59,14 @@ export class PiuPiuSpecialView implements SpecialView {
     };
     this.balloons = AROUND.slice(0, special.def.count).map((_, i) => {
       const { ctx, tex } = canvas(SIZE, SIZE);
-      return { sprite: sprite(tex, 20 + i), ctx, tail: 0 };
+      const balloon = sprite(tex, 20 + i);
+      repainted(balloon.material);
+      return { sprite: balloon, ctx, tail: 0 };
     });
     const { ctx, tex } = canvas(1024, 1024);
     this.bustCtx = ctx;
     const g = new THREE.PlaneGeometry(BUST, BUST); g.translate(0, BUST / 2, 0);
-    this.bust = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }));
+    this.bust = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false })));
     this.bust.renderOrder = 12; this.bust.visible = false;
     scene.add(this.bust);
     this.message = sprite(messageTexture(), 40);

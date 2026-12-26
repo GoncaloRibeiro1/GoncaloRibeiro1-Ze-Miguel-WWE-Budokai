@@ -17,7 +17,7 @@ import { FightCamera } from '../FightCamera';
 import { FighterView } from '../FighterView';
 import { createSpecialView } from '../specials';
 import type { SpecialView } from '../specials/SpecialView';
-import { disposeScene } from '../toon';
+import { disposeScene, repainted } from '../toon';
 
 // ============================================================
 //  What the kids are playing: a real match between two CPUs in the
@@ -80,7 +80,7 @@ export class TvMatch {
   screen(w: number, h: number) {
     const g = new THREE.PlaneGeometry(w, h), group = new THREE.Group();
     group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.target.texture })));
-    const bars = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.barsTex, transparent: true }));
+    const bars = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map: this.barsTex, transparent: true })));
     bars.position.z = 0.004;
     group.add(bars);
     return group;

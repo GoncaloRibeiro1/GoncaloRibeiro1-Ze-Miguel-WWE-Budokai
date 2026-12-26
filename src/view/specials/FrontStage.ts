@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from '../toon';
 import type { FighterModel } from '../../model/FighterModel';
 import type { Shot } from '../FightCamera';
 import { setAxes } from './axes';
@@ -24,7 +25,7 @@ export class FrontStage {
     const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
     const w = (WIDTH / UNIT) * this.size, h = (HEIGHT / UNIT) * this.size;
     const g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2 - ((HEIGHT - FLOOR) / UNIT) * this.size, 0);
-    this.body = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, fog: false })); // over the ropes
+    this.body = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, fog: false }))); // over the ropes
     this.body.renderOrder = 12; this.body.visible = false;
     scene.add(this.body);
   }

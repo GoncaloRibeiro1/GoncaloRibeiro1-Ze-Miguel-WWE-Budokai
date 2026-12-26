@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from './toon';
 import type { CharacterDef } from '../data/characters';
 import type { ArenaRules } from '../model/arenas/ArenaRules';
 import { TEX } from './EffectsView';
@@ -32,7 +33,7 @@ export class BystanderView {
     this.tex = new THREE.CanvasTexture(canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.PlaneGeometry(SPRITE_H, SPRITE_H).translate(0, SPRITE_H / 2 - ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * SPRITE_H, 0);
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5 }));
+    this.mesh = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5 })));
     this.mesh.position.set(who.x, 0, who.z);
     this.mesh.position.y = arena.floorAt(this.mesh.position);
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.65).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false }));

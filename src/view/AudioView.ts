@@ -97,6 +97,9 @@ const sfx = {
   hoopLand: () => { noise(0.35, 420, 0.9, 1); tone(85, 28, 0.4, 0.9, 'triangle'); for (const [f, g] of [[410, 0.16], [655, 0.1], [1090, 0.06]]) tone(f, f * 0.97, 0.9, g, 'triangle'); }, // thud, and the pole humming
   dunkLeap: () => { noise(1.1, 500, 0.8, 0.45, 'bandpass', 3200); tone(180, 760, 1.1, 0.1, 'sawtooth'); },
   dunk: () => { noise(0.2, 1500, 1, 0.9); for (const [f, g] of [[523, 0.2], [840, 0.13], [1390, 0.08]]) tone(f, f * 0.96, 0.6, g, 'triangle'); noise(0.3, 3500, 1.2, 0.35, 'bandpass', 1400); noise(1.8, 1300, 0.5, 0.4, 'bandpass'); }, // the rim, the net, the crowd
+  penaltyKick: () => { footballSfx.foot(); noise(0.35, 1100, 0.8, 1, 'lowpass', 120); tone(130, 32, 0.35, 1, 'triangle'); noise(0.4, 900, 0.9, 0.5, 'bandpass', 4200); }, // boom, fssshh
+  penaltySave: () => { noise(0.12, 900, 1, 1); tone(160, 50, 0.15, 0.8, 'triangle'); noise(1.8, 2400, 3, 0.45, 'bandpass', 900); tone(210, 90, 1.7, 0.1, 'sawtooth'); }, // smack, and shoes scraping along the floor
+  netRip: () => { for (let i = 0; i < 7; i++) tone(900 - i * 70, 300, 0.05, 0.16, 'sawtooth', i * 0.035); noise(0.35, 3800, 1.2, 0.8, 'bandpass', 1200); footballSfx.goal(); }, // rrrrip, and the crowd
   tableKnock: () => { noise(0.04, 1700, 3, 0.7, 'bandpass'); tone(540, 260, 0.05, 0.25, 'triangle'); }, // "tac"
   tableGoal: () => { noise(0.06, 900, 2, 0.9, 'bandpass'); tone(210, 70, 0.16, 0.7, 'triangle'); for (const at of [0.12, 0.2, 0.26]) tone(170, 120, 0.05, 0.3, 'triangle', at); for (const [i, f] of [523, 659, 784].entries()) tone(f, f, 0.2, 0.1, 'square', 0.3 + i * 0.09); }, // "toc", rolling inside, and someone is pleased
   sob: () => { for (const at of [0.25, 0.7, 1.05, 1.32]) { tone(520, 640, 0.09, 0.12, 'triangle', at); tone(600, 400, 0.16, 0.12, 'triangle', at + 0.1); } }, // "snif… snif"
@@ -228,6 +231,10 @@ export class AudioView {
     events.on('hoopLand', () => sfx.hoopLand());
     events.on('dunkLeap', () => sfx.dunkLeap());
     events.on('dunk', () => sfx.dunk());
+    events.on('penaltyWhistle', () => footballSfx.whistle());
+    events.on('penaltyKick', () => sfx.penaltyKick());
+    events.on('penaltySave', () => sfx.penaltySave());
+    events.on('netRip', () => sfx.netRip());
     events.on('tableKnock', () => sfx.tableKnock());
     events.on('tableGoal', () => sfx.tableGoal());
     events.on('sob', () => sfx.sob());

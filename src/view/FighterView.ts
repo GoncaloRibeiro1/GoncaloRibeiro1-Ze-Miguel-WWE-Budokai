@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from './toon';
 import type { FighterModel, State } from '../model/FighterModel';
 import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
@@ -67,7 +68,7 @@ export class FighterView {
     const g = new THREE.PlaneGeometry(SPRITE_H, SPRITE_H);
     const groundGap = ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * SPRITE_H;
     g.translate(0, SPRITE_H / 2 - groundGap, 0);
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+    this.mesh = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide })));
     scene.add(this.mesh);
     this.trail = new AfterimageTrail(scene, g, CANVAS, model.def.aura);
 

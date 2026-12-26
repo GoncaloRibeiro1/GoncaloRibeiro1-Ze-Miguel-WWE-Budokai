@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from './toon';
 import type { CharacterDef } from '../data/characters';
 import { drawFromBehind } from './backBody';
 import { TEX } from './EffectsView';
@@ -34,7 +35,7 @@ export class KidView {
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
     const g = new THREE.PlaneGeometry(SPRITE_H, SPRITE_H).translate(0, SPRITE_H / 2 - ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * SPRITE_H, 0);
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5 }));
+    this.mesh = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5 })));
     this.mesh.rotation.order = 'YXZ';
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.65).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false }));
     scene.add(this.mesh, this.shadow);

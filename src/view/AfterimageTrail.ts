@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from './toon';
 
 // ============================================================
 //  Dash afterimages: ghost copies of the fighter left along its
@@ -36,10 +37,10 @@ export class AfterimageTrail {
       canvas.width = canvas.height = size;
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      const mesh = new THREE.Mesh(geometry, repainted(new THREE.MeshBasicMaterial({
         map: tex, transparent: true, opacity: 0, depthWrite: false,
         blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      }));
+      })));
       mesh.visible = false;
       scene.add(mesh);
       this.ghosts.push({ ctx: canvas.getContext('2d')!, tex, mesh, life: 0 });

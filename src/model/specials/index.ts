@@ -6,6 +6,7 @@ import { DunkSpecial } from './DunkSpecial';
 import { FieldSpecial } from './FieldSpecial';
 import { HairSpecial } from './HairSpecial';
 import { LateSpecial } from './LateSpecial';
+import { PenaltySpecial } from './PenaltySpecial';
 import { PiuPiuSpecial } from './PiuPiuSpecial';
 import { SoreLoserSpecial } from './SoreLoserSpecial';
 import { RoadTripSpecial } from './RoadTripSpecial';
@@ -27,6 +28,7 @@ const KINDS: { [K in SpecialDef['kind']]: (def: Extract<SpecialDef, { kind: K }>
   roadTrip: (def) => new RoadTripSpecial(def),
   dunk: (def) => new DunkSpecial(def),
   soreLoser: (def) => new SoreLoserSpecial(def),
+  penalty: (def) => new PenaltySpecial(def),
 };
 
 export function createSpecial(id: SpecialId): SpecialMove {

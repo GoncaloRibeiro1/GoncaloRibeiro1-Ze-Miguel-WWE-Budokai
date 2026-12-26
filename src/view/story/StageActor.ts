@@ -6,7 +6,7 @@ import { dressFace } from '../faces';
 import { KidView } from '../KidView';
 import { HOME_POSES as H, lerpPose, RIG_SIZE, type Pose } from '../rig';
 import { OUTLINE } from '../rigMath';
-import { canvasTex } from '../toon';
+import { canvasTex, repainted } from '../toon';
 import { blob, drawFrontBody, FLOOR, HEIGHT, NECK, palm, UNIT, WIDTH, type P } from '../specials/frontBody';
 import { frontPrint, frontTie } from '../specials/frontPrints';
 import { SCHOOLBAG, schoolbagStraps } from './carried';
@@ -63,7 +63,7 @@ export class StageActor {
     const map = canvasTex(WIDTH * FRONT_PX, HEIGHT * FRONT_PX, () => {}), size = (standing * UNIT) / -FRONT_TOP; // metres of the world per metre of the drawing
     this.ctx = (map.image as HTMLCanvasElement).getContext('2d')!;
     const g = new THREE.PlaneGeometry(WIDTH / UNIT, HEIGHT / UNIT).translate(0, (FLOOR - HEIGHT / 2) / UNIT, 0).scale(size, size, size);
-    this.front = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 }));
+    this.front = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 })));
     scene.add(this.front);
   }
 

@@ -146,6 +146,25 @@ export const DUNK_POSES = {
   cower:   pose(20, 14, [118, 96], [104, 104], [38, -84], [-8, -70]),   // arms over the head
 } satisfies Record<string, Pose>;
 
+/** Dinis's penalty, and whoever is in goal (view/specials/PenaltySpecialView.ts). The run-up and the kick are FOOT_POSES. */
+export const PENALTY_POSES = {
+  hold:    pose(-2, 6, [34, 62], [28, 68], [12, -14], [-10, -10]),      // the ball in both hands
+  put:     pose(66, -34, [-40, 12], [-46, 16], [62, -104], [16, -88]),  // down it goes
+  breathe: pose(-4, -6, [-34, 82], [-40, 86], [14, -10], [-14, -8]),    // hands on his hips
+  breathe2: pose(-8, -10, [-38, 86], [-44, 90], [14, -10], [-14, -8]),
+  watch:   pose(12, -10, [30, 66], [16, 74], [26, -40], [-20, -22]),    // is it going in?
+  cheer:   pose(-6, -16, [164, 12], [150, 18], [20, -40], [-14, -38]),
+  cheer2:  pose(-2, -12, [176, -4], [164, 4], [8, -14], [-10, -12]),
+  startle: pose(-20, -8, [70, 40], [96, 34], [34, -18], [-26, -30]),
+  keeper:  pose(20, -16, [40, 44], [20, 56], [44, -74], [-14, -62]),    // bouncing on the line, hands ready
+  keeper2: pose(25, -20, [46, 40], [26, 52], [50, -86], [-10, -74]),
+  save:    pose(12, -4, [62, 28], [50, 40], [46, -30], [-34, -14]),     // round the ball, heels dug in
+  save2:   pose(15, 0, [58, 32], [46, 44], [48, -34], [-36, -16]),
+  net:     pose(-18, 4, [86, 26], [76, 36], [46, -24], [6, -34]),
+  net2:    pose(-22, 0, [90, 22], [80, 32], [50, -28], [10, -38]),
+  through: pose(-6, 10, [76, 34], [66, 44], [52, -20], [24, -44], -52), // still holding it
+} satisfies Record<string, Pose>;
+
 /** At the table football, and what comes after it (view/specials/SoreLoserSpecialView.ts). */
 export const TABLE_POSES = {
   play:   pose(14, 6, [2, 42], [12, 48], [18, -20], [-16, -12]),       // bent over, a hand on each rod

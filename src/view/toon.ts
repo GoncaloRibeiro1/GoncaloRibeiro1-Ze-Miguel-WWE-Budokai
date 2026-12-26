@@ -23,6 +23,14 @@ export function canvasTex(w: number, h: number, draw: (ctx: CanvasRenderingConte
   return t;
 }
 
+/** For a material whose map is a canvas redrawn while playing. An sRGB canvas is very slow to send to the GPU (about 18 ms each
+ *  on a laptop saving power), so it goes as it is and the shader decodes the colours: the same picture, much sooner. */
+export function repainted<M extends THREE.MeshBasicMaterial | THREE.SpriteMaterial>(material: M): M {
+  material.map!.colorSpace = THREE.NoColorSpace;
+  material.defines = { ...material.defines, DECODE_VIDEO_TEXTURE: '' }; // three's own switch, made for videos
+  return material;
+}
+
 /** Release what a finished scene put on the GPU. */
 export function disposeScene(scene: THREE.Scene) {
   scene.traverse((o) => {

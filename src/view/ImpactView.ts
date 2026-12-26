@@ -184,6 +184,29 @@ export class ImpactView {
     });
     events.on('dunkLeap', (e) => { camera.shake(0.2); fx.shock(this.waist(e.fighter), e.fighter.def.aura, 1); });
     events.on('dunk', () => { this.freeze(0.1); camera.shake(0.6); hud.flash(0.35); }); // the sparks on the rim are the special's own
+    events.on('penaltyKick', (e) => {
+      const at = e.pos.clone(); at.y += 0.25;
+      this.freeze(0.12);
+      fx.spark(at, 0xff5030, 2.4); fx.shock(at, 0xffffff, 1.6); fx.dust(e.pos, 10, 1.3);
+      camera.shake(0.7); hud.flash(0.35);
+    });
+    events.on('penaltySave', (e) => {
+      const at = e.pos.clone(); at.y += 1.1;
+      this.freeze(0.14);
+      fx.spark(at, 0xffa020, 2.4); fx.shock(at, 0xffe27a, 1.7);
+      camera.shake(0.8); hud.flash(0.25);
+    });
+    events.on('netRip', (e) => {
+      const at = e.pos.clone(); at.y += 1.1;
+      this.freeze(0.1);
+      fx.shock(at, 0xffffff, 1.8);
+      for (let i = 0; i < 18; i++) { // bits of string
+        const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4;
+        fx.add(TEX.dust, at, 0xffffff, 0.14, 0.05, 0.5 + Math.random() * 0.4, false, new THREE.Vector3(Math.cos(a) * v, 1 + Math.random() * 4, Math.sin(a) * v));
+      }
+      camera.shake(0.6); hud.flash(0.3);
+      hud.showCallout(e.fighter.index, 'GOLO!!');
+    });
     events.on('tableGoal', () => { this.freeze(0.12); camera.shake(0.3); hud.flash(0.25); });
     events.on('tantrum', () => { this.freeze(0.05); camera.shake(1); hud.flash(0.35); });
     events.on('carLand', (e) => { fx.dust(e.pos, 22, 2.2); camera.shake(0.7); });

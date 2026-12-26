@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SeasonId } from '../../data/specials';
-import { canvasTex } from '../toon';
+import { canvasTex, repainted } from '../toon';
 import { OUTLINE } from '../rigMath';
 
 type Ctx = CanvasRenderingContext2D;
@@ -67,7 +67,7 @@ export class ScreenLayer {
   constructor(scene: THREE.Scene) {
     const map = canvasTex(SCREEN_W, SCREEN_H, () => {});
     this.ctx = (map.image as HTMLCanvasElement).getContext('2d')!;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), repainted(new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false })));
     this.mesh.renderOrder = 30; this.mesh.visible = false; this.mesh.frustumCulled = false;
     scene.add(this.mesh);
   }

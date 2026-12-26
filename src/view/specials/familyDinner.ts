@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ROSTER, resolveVersion, type CharacterDef } from '../../data/characters';
 import { dressFace } from '../faces';
 import { OUTLINE, shade } from '../rigMath';
-import { canvasTex, toon } from '../toon';
+import { canvasTex, toon, repainted } from '../toon';
 import { blob, drawFrontBody, fingers, FLOOR, HEAD, HEIGHT, mix, NECK, UNIT, WIDTH, type P } from './frontBody';
 
 // ============================================================
@@ -103,7 +103,7 @@ export class FamilyDinner {
       return cv.getContext('2d')!;
     });
     const g = new THREE.PlaneGeometry(WIDE, HIGH); g.translate(0, HIGH / 2, 0);
-    this.people = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 }));
+    this.people = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 })));
     this.table.position.z = 0.44;        // between them and the camera
     this.group.add(this.people, this.table);
     this.group.visible = false;

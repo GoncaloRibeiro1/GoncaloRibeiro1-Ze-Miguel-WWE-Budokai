@@ -8,6 +8,7 @@ import type { DunkSpecial } from '../../model/specials/DunkSpecial';
 import type { FieldSpecial } from '../../model/specials/FieldSpecial';
 import type { HairSpecial } from '../../model/specials/HairSpecial';
 import type { LateSpecial } from '../../model/specials/LateSpecial';
+import type { PenaltySpecial } from '../../model/specials/PenaltySpecial';
 import type { PiuPiuSpecial } from '../../model/specials/PiuPiuSpecial';
 import type { SoreLoserSpecial } from '../../model/specials/SoreLoserSpecial';
 import type { RoadTripSpecial } from '../../model/specials/RoadTripSpecial';
@@ -20,6 +21,7 @@ import { DunkSpecialView } from './DunkSpecialView';
 import { FieldSpecialView } from './FieldSpecialView';
 import { HairSpecialView } from './HairSpecialView';
 import { LateSpecialView } from './LateSpecialView';
+import { PenaltySpecialView } from './PenaltySpecialView';
 import { PiuPiuSpecialView } from './PiuPiuSpecialView';
 import { SoreLoserSpecialView } from './SoreLoserSpecialView';
 import type { SpecialView } from './SpecialView';
@@ -41,6 +43,7 @@ const KINDS: Record<SpecialDef['kind'], (f: FighterModel, scene: THREE.Scene) =>
   roadTrip: (f, scene) => new RoadTripSpecialView(f, f.special as RoadTripSpecial, scene),
   dunk: (f, scene) => new DunkSpecialView(f, f.special as DunkSpecial, scene),
   soreLoser: (f, scene) => new SoreLoserSpecialView(f, f.special as SoreLoserSpecial, scene),
+  penalty: (f, scene) => new PenaltySpecialView(f, f.special as PenaltySpecial, scene),
 };
 
 export const createSpecialView = (f: FighterModel, scene: THREE.Scene): SpecialView =>

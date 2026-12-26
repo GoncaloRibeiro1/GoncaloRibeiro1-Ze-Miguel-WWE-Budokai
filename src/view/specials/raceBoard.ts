@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from '../toon';
 import { OUTLINE } from '../rigMath';
 
 const W = 1280, H = 270, WIDE = 1.95, AWAY = 2; // the drawing; metres wide, that far from the camera
@@ -16,7 +17,7 @@ export class RaceBoard {
     cv.width = W; cv.height = H;
     this.ctx = cv.getContext('2d')!;
     const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, (WIDE * H) / W), new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, (WIDE * H) / W), repainted(new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false })));
     this.mesh.renderOrder = 45; this.mesh.visible = false;
     scene.add(this.mesh);
   }

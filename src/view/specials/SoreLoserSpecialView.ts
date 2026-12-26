@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from '../toon';
 import { mainVersion, resolveVersion, ROSTER, type Look } from '../../data/characters';
 import type { FighterModel } from '../../model/FighterModel';
 import type { SoreLoserSpecial } from '../../model/specials/SoreLoserSpecial';
@@ -53,7 +54,7 @@ class Cutout {
     this.ctx = cv.getContext('2d')!;
     const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
     const under = side ? ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * h : ((HEIGHT - FLOOR) / HEIGHT) * h;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2 - under, 0), new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 }));
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2 - under, 0), repainted(new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 })));
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false }));
     parent.add(this.mesh, this.shadow);
   }

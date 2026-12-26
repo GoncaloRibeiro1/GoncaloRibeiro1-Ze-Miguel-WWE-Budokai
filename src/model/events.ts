@@ -62,10 +62,14 @@ export type MatchEvent =
   | { type: 'dinnerGone'; fighter: FighterModel }
   | { type: 'ballDrop'; fighter: FighterModel }                  // a basketball is falling into his hands
   | { type: 'ballBounce'; fighter: FighterModel }
-  | { type: 'hoopFall'; fighter: FighterModel }                  // a hoop is on its way down
+  | { type: 'hoopFall'; fighter: FighterModel }                  // a hoop (or a goal) is on its way down
   | { type: 'hoopLand'; pos: Vector3 }                           // …and its foot hit the floor here
   | { type: 'dunkLeap'; fighter: FighterModel }
   | { type: 'dunk'; fighter: FighterModel }                      // the ball goes through the hoop
+  | { type: 'penaltyWhistle'; fighter: FighterModel }
+  | { type: 'penaltyKick'; fighter: FighterModel; pos: Vector3 } // the ball leaves from here
+  | { type: 'penaltySave'; fighter: FighterModel; pos: Vector3 } // `fighter` caught it, and it goes on pushing them back
+  | { type: 'netRip'; fighter: FighterModel; pos: Vector3 }      // …out through the net: `fighter` scored
   | { type: 'tableKnock'; fighter: FighterModel }                // table football: a rod hits the ball
   | { type: 'tableGoal'; fighter: FighterModel }                 // …and it's in `fighter`'s goal
   | { type: 'sob'; fighter: FighterModel }                       // about to cry

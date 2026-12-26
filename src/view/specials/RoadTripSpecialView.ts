@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from '../toon';
 import { mainVersion, resolveVersion, ROSTER, type Look } from '../../data/characters';
 import type { FighterModel } from '../../model/FighterModel';
 import type { RoadTripSpecial } from '../../model/specials/RoadTripSpecial';
@@ -50,7 +51,7 @@ export class RoadTripSpecialView implements SpecialView {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     this.friend = new THREE.Mesh(new THREE.PlaneGeometry(SPRITE_H, SPRITE_H).translate(0, SPRITE_H / 2 - ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * SPRITE_H, 0),
-      new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 }));
+      repainted(new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 })));
     this.friend.visible = false;
     scene.add(this.friend);
   }

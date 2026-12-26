@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { repainted } from '../toon';
 import type { CharacterDef } from '../../data/characters';
 import { faceImage } from '../faces';
 import { OUTLINE } from '../rigMath';
@@ -32,7 +33,7 @@ export class SofaKid {
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
     const g = new THREE.PlaneGeometry(METRES, METRES).translate(0, SHOULDER_Y / M - METRES / 2, 0);
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5 }));
+    this.mesh = new THREE.Mesh(g, repainted(new THREE.MeshBasicMaterial({ map: this.tex, alphaTest: 0.5 })));
     this.mesh.position.copy(at);
     scene.add(this.mesh);
   }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { alternateColours, resolveVersion, ROSTER } from './data/characters';
 import { ARENAS, type ArenaDef } from './data/arenas';
 import { CPU_LEVELS, type CpuLevelId } from './data/cpu';
+import { AdaptiveResolution } from './core/AdaptiveResolution';
 import { GameLoop } from './core/GameLoop';
 import { SceneManager } from './core/SceneManager';
 import { FightScene, type ControllerFactory, type FightSetup } from './scenes/FightScene';
@@ -36,8 +37,9 @@ import { placeOf } from './model/StoryProgress';
 //  with which controller, and starts the loop.
 // ============================================================
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const pixelRatio = Math.min(devicePixelRatio, 2);
+renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById('game')!.appendChild(renderer.domElement);
@@ -232,7 +234,9 @@ if (import.meta.env.DEV) (window as unknown as { scenes: SceneManager }).scenes 
 await preloadFaces();
 loadPiuPius(); // no need to wait for them
 showTitle(false);
+const resolution = new AdaptiveResolution((scale) => renderer.setPixelRatio(pixelRatio * scale));
 new GameLoop((dt) => {
+  resolution.frame(dt);
   scenes.update(dt);
   keyboard.forgetPresses();
   scenes.render(renderer);
