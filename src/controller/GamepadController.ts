@@ -4,6 +4,7 @@ import { clampStick, emptyIntent, type IController, type Intent } from './IContr
 // PlayStation / Xbox controller → Intent (browser "standard" mapping).
 // `slot`: 0 = the first connected pad, 1 = the second...
 const DEAD_ZONE = 0.2;
+const STEER_DEAD = 0.1; // the wheel answers sooner than walking does
 const FLICK = 0.6; // pushing the stick this far from rest counts as pressing that direction
 /** Button number → what it is in a fight. */
 const TAPS: Record<number, FightButton> = {
@@ -48,6 +49,9 @@ export class GamepadController implements IController {
     if (b[4]) it.block = true;      // L1
     if (b[7]) it.charge = true;     // R2
     if (b[6] && b[7] && b[1]) it.transform = true; // L2 + R2 + ○
+    it.gas = pad.buttons[7]?.value ?? 0; it.brake = pad.buttons[6]?.value ?? 0; // R2, L2: how far down they are
+    if (b[5]) it.drift = true;      // R1 (hold)
+    if (Math.abs(ax) > STEER_DEAD) it.steer = Math.sign(ax) * Math.min(1, (Math.abs(ax) - STEER_DEAD) / (0.95 - STEER_DEAD));
     if (edge(9)) it.start = true;   // Start
     for (const [i, button] of Object.entries(TAPS)) if (edge(Number(i))) it.tapped.push(button);
     const push = Math.hypot(ax, ay);

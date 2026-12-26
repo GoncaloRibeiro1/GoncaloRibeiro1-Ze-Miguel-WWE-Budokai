@@ -1,4 +1,6 @@
 import type { ArenaId } from './arenas';
+import { CHASE } from './drive';
+import { DRIVEWAY } from './garden';
 import type { CastId, ShotId } from './story';
 
 // ============================================================
@@ -8,7 +10,7 @@ import type { CastId, ShotId } from './story';
 //  heights are above its main floor.
 // ============================================================
 
-export type SetId = 'stairs' | 'dinner' | 'frontDoor' | 'street';
+export type SetId = 'stairs' | 'dinner' | 'frontDoor' | 'car';
 type Spot = readonly [x: number, z: number];
 type Point = readonly [x: number, y: number, z: number];
 
@@ -32,6 +34,8 @@ export interface SetDef {
   arena: ArenaId;
   cast: readonly Placed[];
   shots: Partial<Record<ShotId, Framing>>;
+  /** The family's car is there (view/story/StageCar.ts), where the garden's plan has it. */
+  car?: boolean;
   /** What is on the dining table. */
   laid?: readonly TableItem[];
 }
@@ -50,6 +54,9 @@ export const SEATS: readonly (Placed & { sits: true })[] = [
   { who: 'ze', at: [0.3, 3.9], dir: [-1, 0], sits: true },
   { who: 'joao', at: [0.3, 5.15], dir: [-1, 0], sits: true },
 ];
+
+const { car: PARKED } = DRIVEWAY;
+const CAR_CAMERA = { pos: [PARKED.x, CHASE.height, PARKED.z + CHASE.back], look: [PARKED.x, CHASE.look, PARKED.z - CHASE.ahead] } as const;
 
 export const SETS: Record<SetId, SetDef> = {
   /** The basement: the open floor between the sofa and the stairs up. */
@@ -93,17 +100,21 @@ export const SETS: Record<SetId, SetDef> = {
       door: { pos: [3.1, 1.7, -8.4], look: [-0.3, 1, -10.4], fov: 42 },
     },
   },
-  /** Outside the garden gate, on the pavement. The garden has its own (0, 0), see data/garden.ts. */
-  street: {
-    arena: 'garden',
+  /** The family's car, in the garden: in they get, and the gate opens. The garden has its own (0, 0), see data/garden.ts.
+   *  The last shot (gate) is where the camera is when the driving starts. */
+  car: {
+    arena: 'garden', car: true,
     cast: [
-      { who: 'ze', at: [4.2, -16.2], dir: [0, -1], wears: FOR_SCHOOL },
-      { who: 'natalia', at: [4.15, -11.6], dir: [0, -1] },
+      { who: 'ze', at: [-0.4, -6.7], dir: [-1, 0], wears: FOR_SCHOOL },
+      { who: 'natalia', at: [5.6, -8.6], dir: [-1, 0] },
+      { who: 'zeaugusto', at: [5.9, -9.9], dir: [-1, 0], offstage: true },
     ],
     shots: {
-      wide: { pos: [1.6, 2, -23.5], look: [4.8, 2.1, -12], fov: 48 },
-      ze: { pos: [4.2, 1.5, -18.4], look: [4.2, 1.25, -16.2], fov: 42 },
-      natalia: { pos: [4, 1.7, -14.3], look: [4.15, 1.4, -11.6], fov: 42 },
+      wide: { pos: [2.6, 2.7, -14.7], look: [-1.3, 0.85, -7.2], fov: 42 },
+      ze: { pos: [-0.35, 1.55, -9.3], look: [-0.45, 1.15, -6.7], fov: 42 },
+      natalia: { pos: [2.6, 1.6, -8.9], look: [5.6, 1.35, -8.6], fov: 42 },
+      zeaugusto: { pos: [-2.5, 1.75, -11.5], look: [-2.62, 1.3, -6.9], fov: 26 },
+      gate: { pos: CAR_CAMERA.pos, look: CAR_CAMERA.look, fov: CHASE.fov },
     },
   },
 };

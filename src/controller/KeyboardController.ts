@@ -51,6 +51,8 @@ export class KeyboardController implements IController {
     // only two keys: many keyboards can't report U + O + L together (the third one never arrives)
     it.transform = d.has('KeyO') && d.has('KeyU');
     for (const [code, button] of Object.entries(TAPS)) if (this.pressed.has(code)) it.tapped.push(button);
+    it.gas = d.has('KeyW') ? 1 : 0; it.brake = d.has('KeyS') ? 1 : 0; it.steer = (d.has('KeyD') ? 1 : 0) - (d.has('KeyA') ? 1 : 0);
+    it.drift = d.has('Space');
     this.pressed.clear();
     return clampStick(it);
   }

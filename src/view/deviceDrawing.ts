@@ -1,4 +1,4 @@
-import { BUTTONS, type Control } from '../data/controls';
+import { BUTTONS, type Control, type DriveControl, type FightControl } from '../data/controls';
 import type { DeviceKind } from './deviceIcons';
 
 // ============================================================
@@ -12,22 +12,29 @@ import type { DeviceKind } from './deviceIcons';
 export const COLOURS: Record<Control, string> = {
   move: '#ffe14a', punch: '#ff8ad0', kick: '#5ff0b0', ki: '#ff7b7b', jump: '#8fb8ff',
   dash: '#ffb45e', block: '#7fe3ff', charge: '#cfa8ff', descend: '#c3cee0', transform: '#b6ff5c', pause: '#ffffff',
+  gas: '#5ff0b0', brake: '#ff7b7b', steer: '#ffe14a', drift: '#ffb45e',
 };
 
 /** What a button does, and a detail about it. */
-export type Labels = Partial<Record<Control, readonly [name: string, note?: string]>>;
+export type Labels = Partial<Record<FightControl, readonly [name: string, note?: string]>>;
 
 export function drawDevice(kind: DeviceKind, labels: Labels): string { return kind === 'pad' ? pad(labels, null) : keyboard(labels, null); }
 export function drawLit(kind: DeviceKind, lit: readonly Control[]): string { return kind === 'pad' ? pad({}, lit) : keyboard({}, lit); }
 
-/** `lit` null = everything in its colour. */
-const group = (control: Control, lit: readonly Control[] | null, inside: string) =>
-  (lit && !lit.includes(control) ? `<g class="dim">${inside}</g>` : `<g class="${lit ? 'lit' : ''}" style="--c:${COLOURS[control]}">${inside}</g>`);
+/** The pedals and the wheel, on the controller. */
+const ON_PAD: Record<DriveControl, FightControl> = { gas: 'charge', brake: 'transform', steer: 'move', drift: 'dash' };
+
+/** `lit` null = everything in its colour. `drives`: what this button does when driving, if that is what is being explained. */
+const group = (control: FightControl, lit: readonly Control[] | null, inside: string, drives?: DriveControl) => {
+  const shown = !lit || lit.includes(control) ? control : drives && lit.includes(drives) ? drives : null;
+  return shown ? `<g class="${lit ? 'lit' : ''}" style="--c:${COLOURS[shown]}">${inside}</g>` : `<g class="dim">${inside}</g>`;
+};
+const onPad = (control: FightControl) => (Object.keys(ON_PAD) as DriveControl[]).find((d) => ON_PAD[d] === control);
 
 // ---------------- controller ----------------
 
 /** From the button (first point) to its label. */
-const LEADS: Record<Control, { line: string; x: number; y: number; side: 'start' | 'end' | 'middle' }> = {
+const LEADS: Record<FightControl, { line: string; x: number; y: number; side: 'start' | 'end' | 'middle' }> = {
   transform: { line: 'M346 62 L320 40 H290', x: 282, y: 40, side: 'end' },
   descend: { line: 'M545 236 V270 L532 283 H528', x: 500, y: 290, side: 'middle' },
   block: { line: 'M340 92 H290', x: 282, y: 92, side: 'end' },
@@ -42,12 +49,12 @@ const LEADS: Record<Control, { line: string; x: number; y: number; side: 'start'
 };
 
 function pad(labels: Labels, lit: readonly Control[] | null) {
-  const shoulder = (control: Control, x: number, y: number, h: number, on = lit) =>
-    group(control, on, `<rect class="cap" x="${x}" y="${y}" width="82" height="${h}" rx="9"/><text class="small" x="${x + 41}" y="${y + 13}">${BUTTONS.pad[control]}</text>`);
-  const face = (control: Control, x: number, y: number, shape: string) =>
+  const shoulder = (control: FightControl, x: number, y: number, h: number, on = lit) =>
+    group(control, on, `<rect class="cap" x="${x}" y="${y}" width="82" height="${h}" rx="9"/><text class="small" x="${x + 41}" y="${y + 13}">${BUTTONS.pad[control]}</text>`, onPad(control));
+  const face = (control: FightControl, x: number, y: number, shape: string) =>
     group(control, lit, `<circle class="cap" cx="${x}" cy="${y}" r="15"/><path class="shape" transform="translate(${x} ${y})" d="${shape}"/>`);
   const stick = (x: number) => `<circle class="cap" cx="${x}" cy="214" r="28"/><circle class="top" cx="${x}" cy="214" r="18"/>`;
-  const leads = (Object.entries(labels) as [Control, NonNullable<Labels[Control]>][]).map(([control, [name, note]]) => {
+  const leads = (Object.entries(labels) as [FightControl, NonNullable<Labels[FightControl]>][]).map(([control, [name, note]]) => {
     const { line, x, y, side } = LEADS[control];
     return `<g style="--c:${COLOURS[control]}"><path class="lead under" d="${line}"/><path class="lead" d="${line}"/>
       <text class="label" x="${x}" y="${note ? y - 7 : y}" text-anchor="${side}">${name}</text>${note ? `<text class="note" x="${x}" y="${y + 14}" text-anchor="${side}">${note}</text>` : ''}</g>`;
@@ -58,7 +65,7 @@ function pad(labels: Labels, lit: readonly Control[] | null) {
     <rect class="touch" x="462" y="116" width="76" height="52" rx="7"/>
     <rect class="touch" x="440" y="116" width="9" height="20" rx="4"/>
     ${group('pause', lit, '<rect class="cap" x="551" y="116" width="10" height="20" rx="5"/>')}
-    ${group('move', lit, `<path class="cap" d="M381 126 h22 v29 h29 v22 h-29 v29 h-22 v-29 h-29 v-22 h29 Z"/>${stick(455)}`)}
+    ${group('move', lit, `<path class="cap" d="M381 126 h22 v29 h29 v22 h-29 v29 h-22 v-29 h-29 v-22 h29 Z"/>${stick(455)}`, onPad('move'))}
     ${group('descend', lit, `${stick(545)}<text class="small" x="545" y="214">${BUTTONS.pad.descend}</text>`)}
     ${face('kick', 608, 136, 'M0 -8 L8 6 H-8 Z')}${face('ki', 638, 166, 'M7 0 A7 7 0 1 1 -7 0 A7 7 0 1 1 7 0')}
     ${face('jump', 608, 196, 'M-6 -6 L6 6 M6 -6 L-6 6')}${face('punch', 578, 166, 'M-6 -6 H6 V6 H-6 Z')}
@@ -69,9 +76,10 @@ function pad(labels: Labels, lit: readonly Control[] | null) {
 
 const KEY = 62, PITCH = 66; // key size, and from one key to the next
 
-interface Key { text: string; x: number; y: number; w?: number; control?: Control }
-const row = (text: string, x: number, y: number, controls: Record<string, Control>): Key[] =>
-  [...text].map((ch, i) => ({ text: ch, x: x + i * PITCH, y, control: controls[ch] }));
+interface Key { text: string; x: number; y: number; w?: number; control?: FightControl; drives?: DriveControl }
+const PEDALS: Record<string, DriveControl> = { W: 'gas', S: 'brake', A: 'steer', D: 'steer' };
+const row = (text: string, x: number, y: number, controls: Record<string, FightControl>): Key[] =>
+  [...text].map((ch, i) => ({ text: ch, x: x + i * PITCH, y, control: controls[ch], drives: PEDALS[ch] }));
 const KEYS: readonly Key[] = [
   { text: 'Esc', x: 14, y: 14, w: 84, control: 'pause' },
   ...row('QWERTYUIOP', 102, 14, { W: 'move', U: 'transform', I: 'block', O: 'charge' }),
@@ -79,19 +87,19 @@ const KEYS: readonly Key[] = [
   { text: 'Shift', x: 14, y: 14 + PITCH * 2, w: 130, control: 'dash' },
   ...row('ZXCVBNM', 148, 14 + PITCH * 2, { C: 'descend' }),
   { text: 'Shift', x: 610, y: 14 + PITCH * 2, w: 148, control: 'dash' },
-  { text: 'Space', x: 214, y: 14 + PITCH * 3, w: 326, control: 'jump' },
+  { text: 'Space', x: 214, y: 14 + PITCH * 3, w: 326, control: 'jump', drives: 'drift' },
   { text: '↑', x: 852, y: 14 + PITCH * 2, control: 'move' },
   ...['←', '↓', '→'].map((text, i): Key => ({ text, x: 786 + i * PITCH, y: 14 + PITCH * 3, control: 'move' })),
 ];
 
 function keyboard(labels: Labels, lit: readonly Control[] | null) {
-  const keys = KEYS.map(({ text, x, y, w = KEY, control }) => {
+  const keys = KEYS.map(({ text, x, y, w = KEY, control, drives }) => {
     const label = control && labels[control], mid = x + w / 2;
     const cap = `<rect class="edge" x="${x}" y="${y + 4}" width="${w}" height="${KEY - 4}" rx="9"/><rect class="cap" x="${x}" y="${y}" width="${w}" height="${KEY - 6}" rx="9"/>`;
     if (!control || (!lit && !label)) return `<g class="dim">${cap}<text class="key" x="${mid}" y="${y + 28}">${text}</text></g>`;
     // the wide keys have room for the detail too
     const does = label ? `<text class="does" x="${mid}" y="${y + 43}">${label[0]}${label[1] && w > 300 ? ` (${label[1]})` : ''}</text>` : '';
-    return group(control, lit, `${cap}<text class="key" x="${mid}" y="${y + (label ? 20 : 28)}">${text}</text>${does}`);
+    return group(control, lit, `${cap}<text class="key" x="${mid}" y="${y + (label ? 20 : 28)}">${text}</text>${does}`, drives);
   }).join('');
   return `<svg class="device-art keyboard" viewBox="0 0 998 288" aria-hidden="true"><rect class="body" x="3" y="3" width="992" height="282" rx="16"/>${keys}</svg>`;
 }
@@ -102,6 +110,9 @@ export function buttonCap(kind: DeviceKind, control: Control): string {
   if (control === 'move') {
     return kind === 'pad' ? `<span class="button stick" ${style}><i>▲</i><i>◀</i><b>${text}</b><i>▶</i><i>▼</i></span>`
       : `<span class="button wasd" ${style}>${[...text].map((ch) => `<b>${ch}</b>`).join('')}</span>`;
+  }
+  if (control === 'steer') {
+    return kind === 'pad' ? `<span class="button stick" ${style}><i></i><i>◀</i><b>${text}</b><i>▶</i><i></i></span>` : `<span class="button pair" ${style}>${[...text].map((ch) => `<b>${ch}</b>`).join('')}</span>`;
   }
   return `<span class="button ${kind}${text.length > 1 ? ' word' : ''}" ${style}>${text}</span>`;
 }

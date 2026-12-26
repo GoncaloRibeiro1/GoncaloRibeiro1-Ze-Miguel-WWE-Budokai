@@ -166,6 +166,44 @@ export const errandSfx = {
   found: () => { for (const [i, f] of [784, 988, 1175, 1568].entries()) { tone(f, f, i === 3 ? 0.7 : 0.16, 0.17, 'square', i * 0.12); tone(f / 2, f / 2, i === 3 ? 0.7 : 0.16, 0.12, 'triangle', i * 0.12); } },
 };
 
+/** The way to school, by car. */
+export const driveSfx = {
+  door: (open: boolean, delay = 0) => { setTimeout(() => sfx.carDoor(open), delay * 1000); },
+  start: () => { for (const at of [0, 0.13, 0.26, 0.39]) tone(95, 70, 0.1, 0.3, 'sawtooth', at); tone(60, 190, 0.35, 0.34, 'sawtooth', 0.52); tone(190, 62, 0.5, 0.24, 'sawtooth', 0.87); },
+  gate: (dur: number) => { noise(dur, 320, 3, 0.4, 'bandpass', 420); tone(92, 96, dur, 0.07, 'sawtooth'); tone(170, 60, 0.12, 0.5, 'triangle', dur); }, // it rolls, and stops
+  bump: (hard: number) => { noise(0.12 + hard * 0.2, 700, 1, 0.4 + hard * 0.6); tone(130, 40, 0.2, 0.3 + hard * 0.6, 'triangle'); if (hard > 0.5) noise(0.4, 3400, 3, 0.35, 'bandpass', 1800); },
+  honk: (near: number) => { for (const at of [0, 0.22]) for (const f of [349, 440]) tone(f, f, 0.17, 0.12 * near, 'square', at); },
+  screech: () => noise(0.16, 2500, 7, 0.22, 'bandpass', 2100),
+  tick: () => tone(1250, 1150, 0.05, 0.16, 'square'),
+  bell: () => { for (let i = 0; i < 26; i++) { tone(i % 2 ? 1180 : 1420, 1150, 0.07, 0.2, 'square', i * 0.06); tone(2650, 2500, 0.06, 0.07, 'triangle', i * 0.06); } }, // rrrrring
+  arrived: () => { for (const [i, f] of [523, 659, 784, 1047].entries()) tone(f, f, i === 3 ? 0.5 : 0.14, 0.2, 'square', i * 0.12); },
+};
+
+/** The engine's hum. Whoever drives calls `run` every frame: when they stop (a pause), so does the hum. */
+export class EngineSound {
+  private parts: { osc: OscillatorNode; ratio: number }[] = [];
+  private gain?: GainNode;
+
+  /** `speed`: 0..1. `gas`: how far down the pedal is. */
+  run(speed: number, gas: number) {
+    if (!ctx) return;
+    if (!this.gain) {
+      this.gain = ctx.createGain(); this.gain.gain.value = 0;
+      const low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 420;
+      low.connect(this.gain).connect(master);
+      this.parts = ([['sawtooth', 1], ['square', 0.5]] as const).map(([type, ratio]) => { const osc = ctx!.createOscillator(); osc.type = type; osc.connect(low); osc.start(); return { osc, ratio }; });
+    }
+    const t = ctx.currentTime, gears = speed * 4, revs = speed > 0.02 ? 0.35 + (gears % 1) * 0.5 + gears * 0.06 : gas * 0.4;
+    for (const { osc, ratio } of this.parts) osc.frequency.setTargetAtTime((52 + revs * 95) * ratio, t, 0.06);
+    const g = this.gain.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.09 + gas * 0.09, t, 0.05);
+    g.setTargetAtTime(0, t + 0.15, 0.06);
+  }
+
+  stop() { for (const { osc } of this.parts) osc.stop(); this.gain?.disconnect(); this.parts = []; this.gain = undefined; }
+}
+
 export const footballSfx = {
   whistle: () => { tone(2500, 2450, 0.3, 0.18, 'square'); tone(2650, 2600, 0.3, 0.1, 'square'); },
   foot: () => { noise(0.07, 700, 1, 0.8); tone(150, 60, 0.1, 0.6); },

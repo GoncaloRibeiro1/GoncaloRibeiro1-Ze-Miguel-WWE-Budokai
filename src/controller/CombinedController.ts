@@ -24,6 +24,9 @@ export class CombinedController implements IController {
       it.block ||= r.block; it.charge ||= r.charge; it.ascend ||= r.ascend; it.descend ||= r.descend;
       it.transform ||= r.transform;
       it.kickHeld ||= r.kickHeld;
+      it.gas = Math.max(it.gas, r.gas); it.brake = Math.max(it.brake, r.brake);
+      if (Math.abs(r.steer) > Math.abs(it.steer)) it.steer = r.steer;
+      it.drift ||= r.drift;
       it.start ||= r.start;
       it.tapped.push(...r.tapped);
     }

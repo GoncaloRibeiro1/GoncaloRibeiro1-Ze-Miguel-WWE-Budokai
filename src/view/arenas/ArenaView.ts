@@ -10,6 +10,8 @@ export interface ArenaView {
   reset(): void;
   /** Buildings: someone took it, so it isn't there any more. */
   take?(kind: FurnitureKind): void;
+  /** The garden: the big gate, 0 = shut .. 1 = open. */
+  openDriveway?(k: number): void;
   /** The house: put on the dining table. */
   lay?(item: TableItem): void;
 }

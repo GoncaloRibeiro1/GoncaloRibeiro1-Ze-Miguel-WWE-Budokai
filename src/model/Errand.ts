@@ -11,6 +11,7 @@ interface ErrandDef {
   start: readonly [number, number];
   facing?: readonly [number, number];
   fetch: FurnitureKind;
+  spot?: readonly [number, number];
   deliver?: { to: FurnitureKind };
 }
 
@@ -21,13 +22,13 @@ export class Errand {
   taken = false;
   /** …and where it had to go: nothing left to do. */
   done = false;
-  private readonly source: FurnitureDef;
+  private readonly source: { x: number; z: number };
   private readonly destination?: FurnitureDef;
   private far: number; // how far away the target was at the start
 
-  constructor(private readonly plan: FloorPlan, { start: [x, z], facing = [1, 0], fetch, deliver }: ErrandDef) {
+  constructor(private readonly plan: FloorPlan, { start: [x, z], facing = [1, 0], fetch, spot, deliver }: ErrandDef) {
     const find = (kind: FurnitureKind) => plan.furniture.find((f) => f.kind === kind)!;
-    this.source = find(fetch);
+    this.source = spot ? { x: spot[0], z: spot[1] } : find(fetch);
     this.destination = deliver && find(deliver.to);
     this.walker = new Walker(solidsOf(plan));
     this.walker.put(x, this.floor(x, z), z, x + facing[0], z + facing[1]);
@@ -35,13 +36,13 @@ export class Errand {
   }
 
   /** What they're after now. */
-  get target() { return this.taken && this.destination ? this.destination : this.source; }
+  get target(): { x: number; z: number } { return this.taken && this.destination ? this.destination : this.source; }
 
   /** To the middle of what is fetched, but only to the edge of where it goes: a table is big. */
   get distance() {
     const { x, z } = this.walker.pos, { target } = this;
-    if (target === this.source) return Math.hypot(target.x - x, target.z - z);
-    const r = footprint(target);
+    if (target !== this.destination) return Math.hypot(target.x - x, target.z - z);
+    const r = footprint(this.destination);
     return Math.hypot(x - Math.min(r.x1, Math.max(r.x0, x)), z - Math.min(r.z1, Math.max(r.z0, z)));
   }
 

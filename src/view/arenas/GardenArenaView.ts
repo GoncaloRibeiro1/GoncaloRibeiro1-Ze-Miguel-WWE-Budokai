@@ -3,7 +3,7 @@ import type { EventBus } from '../../core/EventBus';
 import type { ArenaDef } from '../../data/arenas';
 import { RING } from '../../data/config';
 import { groundAt, WALL_THICKNESS, type FloorPlan, type FurnitureDef, type FurnitureKind, type WallDef } from '../../data/floorPlan';
-import { ORIGIN } from '../../data/garden';
+import { DRIVEWAY, ORIGIN } from '../../data/garden';
 import type { MatchEvent } from '../../model/events';
 import { toon } from '../toon';
 import type { ArenaView } from './ArenaView';
@@ -38,7 +38,8 @@ export class GardenArenaView implements ArenaView {
   private paving = pathTexture();
   private granite = graniteTexture();
 
-  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>, def: ArenaDef) {
+  /** `surroundings` false: only the house and its garden, for whoever draws the rest of the town (view/drive/TownView.ts). */
+  constructor(scene: THREE.Scene, events: EventBus<MatchEvent>, def: ArenaDef, surroundings = true) {
     this.plan = def.plan!;
     this.group.position.set(ORIGIN.x, RING.matY, ORIGIN.z);
     scene.add(this.group);
@@ -46,9 +47,10 @@ export class GardenArenaView implements ArenaView {
     this.floors();
     for (const w of this.plan.walls) if (w.height) this.fence(w, w.height);
     this.house();
-    this.street();
+    if (surroundings) this.street();
     for (const f of this.plan.furniture) this.furnish(f);
     for (const p of this.pieces) p.measure();
+    if (!surroundings) return;
 
     scene.background = new THREE.Color(0x8fd0f5);
     scene.fog = new THREE.Fog(0xcdeaf8, 40, 120);
@@ -61,14 +63,16 @@ export class GardenArenaView implements ArenaView {
 
   reset() { this.marks.reset(); }
 
-  /** The gate opens: only the small one, the first on the plan. */
   take(kind: FurnitureKind) {
     const [piece] = this.furniture.get(kind) ?? [];
-    if (!piece) return;
-    if (kind !== 'gate') { this.group.remove(piece.group); return; }
-    piece.group.rotation.y += 1.9;
-    piece.group.position.x += 0.6; piece.group.position.z += 0.55;
-    piece.measure();
+    if (piece) this.group.remove(piece.group);
+  }
+
+  /** The cars' gate, the second one on the plan, slides along behind the wall. */
+  openDriveway(k: number) {
+    const { group } = this.furniture.get('gate')![1], { gate } = DRIVEWAY;
+    group.position.set(gate.x - ORIGIN.x - k * (gate.width - 0.15), group.position.y, gate.z - ORIGIN.z + 0.2 * Math.min(1, k * 6));
+    this.furniture.get('gate')![1].measure();
   }
 
   update(dt: number, eye: THREE.Vector3, subjects: readonly THREE.Vector3[], focus?: THREE.Vector3) { this.lines.update(dt, eye, subjects, focus); }

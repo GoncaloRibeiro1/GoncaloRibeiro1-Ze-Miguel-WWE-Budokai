@@ -40,6 +40,7 @@ export function disposeScene(scene: THREE.Scene) {
   scene.traverse((o) => {
     const { geometry, material } = o as THREE.Mesh;
     geometry?.dispose();
+    if (o instanceof THREE.InstancedMesh) o.dispose();
     for (const m of [material ?? []].flat()) {
       (m as THREE.MeshBasicMaterial).map?.dispose();
       m.dispose();

@@ -4,6 +4,7 @@ import type { Lesson } from './controls';
 import type { CpuLevelId } from './cpu';
 import type { FurnitureKind } from './floorPlan';
 import type { FootballLevelId } from './football';
+import { DRIVEWAY } from './garden';
 import { FOR_SCHOOL, type Outfit, type SetId, type TableItem } from './storySets';
 
 // ============================================================
@@ -25,7 +26,7 @@ const kid = (id: string): CharacterDef => {
 export const CAST: Record<CastId, CharacterDef> = { ze: kid('zemiguel'), joao: kid('joao'), pedro: kid('pedro'), natalia: adult('natalia'), zeaugusto: adult('zeaugusto') };
 
 /** What the camera shows, or one of them up close. Which ones there are depends on the set. black: nothing, the picture fades out. */
-export type ShotId = 'sofa' | 'tv' | 'wide' | 'stairs' | 'door' | 'trousers' | 'black' | CastId;
+export type ShotId = 'sofa' | 'tv' | 'wide' | 'stairs' | 'door' | 'trousers' | 'gate' | 'black' | CastId;
 
 /** Someone walks from spot to spot (x, z) in a cutscene. `after`: seconds they wait first. `gone`: out of the picture at the end. */
 export interface Walk { who: CastId; to: readonly (readonly [number, number])[]; after?: number; gone?: boolean }
@@ -39,10 +40,15 @@ export interface Line {
   angry?: boolean;
   shot?: ShotId; // stays until another line changes it
   /** Something has to happen on the set before the next line. A cue goes without text. */
-  cue?: 'tvKo' | 'walk';
-  /** Starts with the line. With the cue 'walk', the next line waits until they are there. */
+  cue?: 'tvKo' | 'act';
+  /** Starts with the line. With the cue 'act', the next line waits until they are there. */
   walk?: readonly Walk[];
+  /** The same, for the car (sets with one). */
+  car?: CarAct;
 }
+
+/** door: the passenger's opens. passenger / driver: gets in, and shuts it. start: the engine. gate: the garden's gate opens. */
+export type CarAct = 'door' | 'passenger' | 'driver' | 'start' | 'gate';
 
 export type StageId = 'sofa' | SetId;
 
@@ -89,6 +95,8 @@ export interface ErrandStep {
   /** Towards where (default: +x). */
   facing?: readonly [number, number];
   fetch: FurnitureKind;
+  /** Where they have to go for it, when it isn't its middle. It stays where it is. */
+  spot?: readonly [number, number];
   objective: string; // on the scroll
   action: string;    // next to the button, once it's in reach
   found: string;     // shown big when they have it
@@ -139,7 +147,24 @@ export interface FootballStep {
   intro: Readonly<Record<'keep' | 'give', readonly Line[]>>;
 }
 
-export type StoryStep = CutsceneStep | FightStep | ErrandStep | FootballStep;
+/** Drive through the town (data/town.ts) from the garden to the school, before its bell rings (BELL in data/drive.ts). Late: they do it again. */
+export interface DriveStep {
+  kind: 'drive';
+  id: string;
+  teaches?: Lesson;
+  driver: CastId;
+  passenger: CastId;
+  objective: string; // on the scroll
+  done: string;      // shown big on arrival
+  tooLate: string;   // …or when the bell rings
+  /** Said at the school: without having hit anything hard, or after a bump or two. */
+  clean: readonly Line[];
+  bumped: readonly Line[];
+  /** Said when the bell rings first. */
+  late: readonly Line[];
+}
+
+export type StoryStep = CutsceneStep | FightStep | ErrandStep | FootballStep | DriveStep;
 export interface Mission { id: string; title: string; steps: readonly StoryStep[] }
 
 const NEXT: Line = { who: null, text: 'Continua… no Futebol de Cave!' };
@@ -304,7 +329,7 @@ export const MISSIONS: readonly Mission[] = [
           { who: 'ze', text: 'E o que é o jantar?', to: 'natalia', shot: 'ze' },
           { who: 'natalia', text: 'Sobes e já vês!', to: 'ze', shot: 'stairs' },
           { who: 'pedro', text: 'O último a chegar lava a loiça!', to: 'ze', shot: 'wide' },
-          { who: null, text: '', cue: 'walk', walk: [
+          { who: null, text: '', cue: 'act', walk: [
             { who: 'natalia', to: [[1, -4.15]], gone: true },
             { who: 'pedro', to: [[0.6, -0.9], [1, -1.7], [1, -4.15]], after: 0.5, gone: true },
             { who: 'joao', to: [[1, -0.6], [1, -4.15]], after: 1.1, gone: true },
@@ -371,19 +396,57 @@ export const MISSIONS: readonly Mission[] = [
         ],
       },
       {
-        kind: 'errand', id: 'sair-de-casa', who: 'ze', wears: FOR_SCHOOL, arena: 'garden', start: [6.6, -9.3], facing: [-1, 0], fetch: 'gate',
-        objective: 'Sai pelo portão!', action: 'Abrir o portão', found: 'A CAMINHO DA ESCOLA!', opens: true,
+        kind: 'errand', id: 'sair-de-casa', who: 'ze', wears: FOR_SCHOOL, arena: 'garden', start: [6.6, -9.3], facing: [-1, 0],
+        fetch: 'estateCar', spot: DRIVEWAY.passengerDoor,
+        objective: 'Entra no carro!', action: 'Entrar no carro', found: 'PARA A ESCOLA!', opens: true,
         bystanders: [],
         intro: [
-          { who: 'ze', text: 'Pronto. Agora é sair pelo portão, sem ninguém me ver assim vestido…' },
+          { who: 'zeaugusto', text: 'Zé, vai andando para o carro, que hoje levo-te eu à escola!' },
+          { who: 'ze', text: 'De carro? Boa… assim ninguém me vê com isto vestido.' },
         ],
       },
       {
-        kind: 'cutscene', id: 'a-caminho-da-escola', stage: 'street',
+        kind: 'cutscene', id: 'a-caminho-da-escola', stage: 'car',
         lines: [
-          { who: 'natalia', text: 'Boa escola, filho! E não sujes as calças!', to: 'ze', shot: 'natalia' },
-          { who: 'ze', text: 'Fala mais baixo, mãe! Olha os vizinhos!', to: 'natalia', angry: true, shot: 'wide' },
-          { who: 'ze', text: 'Isto vai ser um dia muito, muito comprido…', shot: 'ze' },
+          { who: 'ze', text: 'Vou à frente!', shot: 'wide', car: 'door' },
+          { who: null, text: '', cue: 'act', walk: [{ who: 'ze', to: [[-1.25, -7.1]], gone: true }] },
+          { who: null, text: '', cue: 'act', car: 'passenger' },
+          { who: 'natalia', text: 'Boa escola, filho! E não sujes as calças!', shot: 'natalia' },
+          { who: 'zeaugusto', text: 'Já cá vou, já cá vou! Onde é que eu pus as chaves?', shot: 'wide', walk: [{ who: 'zeaugusto', to: [[1.4, -9.8], [-2.6, -9.9], [-4, -9.4], [-4, -7.2]], gone: true }] },
+          { who: null, text: '', cue: 'act' },
+          { who: null, text: '', cue: 'act', car: 'driver' },
+          { who: 'ze', text: 'Ó pai, deixas-me antes da escola? Eu faço o resto a pé…', shot: 'zeaugusto' },
+          { who: 'zeaugusto', text: 'Nem penses! Vou deixar-te mesmo à porta, para toda a gente ver essas calças!' },
+          { who: null, text: '', cue: 'act', shot: 'gate', car: 'start' },
+          { who: null, text: '', cue: 'act', car: 'gate' },
+        ],
+      },
+      {
+        kind: 'drive', id: 'ate-a-escola', driver: 'zeaugusto', passenger: 'ze',
+        teaches: {
+          title: 'AO VOLANTE',
+          buttons: [
+            { control: 'gas', does: 'Acelerar' },
+            { control: 'brake', does: 'Travar', note: 'Parado, faz marcha atrás' },
+            { control: 'steer', does: 'Virar' },
+            { control: 'drift', does: 'Drift', note: 'Mantém carregado enquanto viras' },
+          ],
+          tip: 'Segue as setas azuis e chega à escola antes do toque!',
+        },
+        objective: 'Chega à escola antes do toque!', done: 'CHEGÁMOS!', tooLate: 'JÁ TOCOU!',
+        clean: [
+          { who: 'zeaugusto', text: 'Cá estamos! E nem um risco no carro.' },
+          { who: 'ze', text: 'Está tanta gente à porta… Isto vai ser um dia muito, muito comprido.' },
+          CONTINUES,
+        ],
+        late: [
+          { who: 'ze', text: 'Já tocou… Que pena! Então podemos voltar para casa?' },
+          { who: 'zeaugusto', text: 'Nem penses! Vamos lá outra vez, e agora sem engonhar!' },
+        ],
+        bumped: [
+          { who: 'ze', text: 'Ó pai… acho que ficou um bocado do carro lá atrás.' },
+          { who: 'zeaugusto', text: 'Nem uma palavra à tua mãe! Vá, toca a sair, que está quase a tocar.', angry: true },
+          { who: 'ze', text: 'Está tanta gente à porta… Isto vai ser um dia muito, muito comprido.' },
           CONTINUES,
         ],
       },
