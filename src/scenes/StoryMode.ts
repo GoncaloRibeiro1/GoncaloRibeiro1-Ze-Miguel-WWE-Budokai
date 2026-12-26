@@ -8,13 +8,14 @@ import { ARENAS } from '../data/arenas';
 import type { Lesson } from '../data/controls';
 import { CPU_LEVELS } from '../data/cpu';
 import { FOOTBALL_LEVELS } from '../data/football';
-import { CAST, type CutsceneStep, type ErrandStep, type FightStep, type FootballOpponent, type FootballStep, type Line, type Mission } from '../data/story';
+import { CAST, type CutsceneStep, type DriveStep, type ErrandStep, type FightStep, type FootballOpponent, type FootballStep, type Line, type Mission } from '../data/story';
 import { advance, newStory, placeOf, replay, type Outcome, type StorySave } from '../model/StoryProgress';
 import { SAVE_SLOTS, type ISaveRepository } from '../persistence/SaveRepository';
 import { storySfx } from '../view/AudioView';
 import { toast } from '../view/toast';
 import { ChoiceOverlay } from './ChoiceOverlay';
 import { CutsceneScene, DialogueOverlay } from './CutsceneScene';
+import { DriveScene } from './DriveScene';
 import { ErrandScene } from './ErrandScene';
 import { FightScene } from './FightScene';
 import { FootballScene } from './FootballScene';
@@ -69,6 +70,7 @@ export class StoryMode {
       case 'fight': this.playFight(step); this.teach(step.teaches); break;
       case 'errand': this.playErrand(step); break;
       case 'football': this.playFootball(step, step.opponents[0], step.intro[this.stickChoice(step)], step.teaches); break;
+      case 'drive': this.playDrive(step, step.teaches); break;
     }
   }
 
@@ -127,6 +129,23 @@ export class StoryMode {
       pause: () => this.pause(),
     }));
     this.talk(step.intro, () => this.teach(step.teaches));
+  }
+
+  private playDrive(step: DriveStep, lesson?: Lesson) {
+    const { scenes, player } = this.deps;
+    scenes.switchTo(new DriveScene(step, player(), {
+      arrived: (clean) => this.talk(clean ? step.clean : step.bumped, () => this.finished()),
+      late: () => this.talk(step.late, () => {
+        const { menuInput, leave } = this.deps;
+        scenes.openOverlay(new ChoiceOverlay('MISSION FAILED', [
+          { label: 'Tentar outra vez', run: () => this.playDrive(step) },
+          { label: 'Return to Main Menu', run: leave },
+        ], menuInput(), true, 'failed'));
+        storySfx.failed();
+      }),
+      pause: () => this.pause({ label: 'Restart Drive', run: () => this.playDrive(step) }),
+    }));
+    this.teach(lesson);
   }
 
   private stickChoice(step: FootballStep) { return this.save.chosen?.[step.stick] === 'give' ? 'give' : 'keep'; }

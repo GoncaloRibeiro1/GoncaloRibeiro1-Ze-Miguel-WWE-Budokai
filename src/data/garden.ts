@@ -11,6 +11,9 @@ import type { FloorPlan } from './floorPlan';
 
 export const ORIGIN = { x: 8, z: 1 };
 
+/** Where the family's car is parked and how it gets out, in the arena's coordinates. Its nose points at the street (-z). */
+export const DRIVEWAY = { car: { x: -2.6, z: -6.6 }, gate: { x: 1.3, z: -15, width: 4 }, passengerDoor: [-1.6, -7.1] } as const;
+
 /** Outside walls without a height are the house itself: only what bodies bump into, drawn by view/arenas/GardenArenaView.ts. */
 const AT_THE_HOUSE: FloorPlan = {
   floors: [
@@ -38,7 +41,7 @@ const AT_THE_HOUSE: FloorPlan = {
     { kind: 'pillar', x: -2.8, z: -12.9, w: 0.4, d: 0.4, h: 2.9, facing: 'n' },
     { kind: 'flowerPot', x: -2.45, z: -8.05, w: 0.66, d: 0.66, h: 0.7, facing: 'n' },
     { kind: 'flowerPot', x: -1.6, z: -8, w: 0.6, d: 0.6, h: 0.62, facing: 'n' },
-    { kind: 'estateCar', x: -11.1, z: -7.6, w: 1.85, d: 4.6, h: 1.45, facing: 'n' },
+    { kind: 'estateCar', x: -10.6, z: -7.6, w: 2, d: 5, h: 1.75, facing: 'n' },
     { kind: 'tree', x: 1.9, z: -14.6, w: 0.3, d: 0.3, h: 3.4, facing: 'n' },
     { kind: 'tree', x: -11.4, z: 1.2, w: 0.34, d: 0.34, h: 4.2, facing: 'n' },
     { kind: 'bush', x: -11.8, z: -13.6, w: 1, d: 2.4, h: 1.2, facing: 'e' },

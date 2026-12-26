@@ -50,6 +50,17 @@ export class FadingPiece {
     return this.add(new THREE.BoxGeometry(w, h, d), this.mat(color), x, bottom + h / 2, z);
   }
 
+  /** Something built elsewhere, with its own materials: it fades like the rest. */
+  adopt(o: THREE.Object3D) {
+    this.group.add(o);
+    o.traverse((part) => {
+      for (const m of [(part as THREE.Mesh).material ?? []].flat()) {
+        if (m.transparent) this.clear.set(m, m.opacity);
+        this.mats.set(m.uuid, m);
+      }
+    });
+  }
+
   /** Once it is built and in place. */
   measure() { this.group.updateWorldMatrix(true, true); this.box.setFromObject(this.group); }
 

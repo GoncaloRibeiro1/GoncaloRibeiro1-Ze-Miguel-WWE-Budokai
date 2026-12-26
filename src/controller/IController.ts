@@ -26,6 +26,8 @@ export interface Intent {
   block: boolean; charge: boolean; ascend: boolean; descend: boolean;         // held
   transform: boolean; // held: the device's whole combination for it
   kickHeld: boolean; // the kick button is still down (Futebol de Cave charges the shot with it)
+  /** Driving: the pedals, 0..1, and the wheel, -1 (left)..1, and drifting (held). */
+  gas: number; brake: number; steer: number; drift: boolean;
   start: boolean;
   /** Every button that went down this frame, whatever it does. */
   tapped: FightButton[];
@@ -33,7 +35,7 @@ export interface Intent {
 
 export const emptyIntent = (space: IntentSpace = 'camera'): Intent => ({
   space, x: 0, y: 0, punch: false, kick: false, ki: false, jump: false, dash: false,
-  block: false, charge: false, ascend: false, descend: false, transform: false, kickHeld: false, start: false, tapped: [],
+  block: false, charge: false, ascend: false, descend: false, transform: false, kickHeld: false, gas: 0, brake: 0, steer: 0, drift: false, start: false, tapped: [],
 });
 
 export interface IController {

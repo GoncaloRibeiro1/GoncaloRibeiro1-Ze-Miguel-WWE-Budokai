@@ -5,13 +5,19 @@ import { drawBust } from '../rig';
 import { canvasTex, toon } from '../toon';
 
 // ============================================================
-//  Guga's blue estate car. Nose towards +X, passenger side (right)
+//  An estate car: Guga's blue one, or the family's dark one (LIVERY).
+//  Nose towards +X, passenger side (right)
 //  towards +Z, origin on the floor under its middle.
 //  The body is one skin bent over a side outline; the sides, the
 //  windows and the front are painted on canvases.
 // ============================================================
 
-const PAINT = '#3f6f9f', PAINT_DARK = '#2c5076', INK = '#0b0b12', CHROME = '#d9dee8';
+const INK = '#0b0b12', CHROME = '#d9dee8';
+export interface Livery { paint: string; dark: string; badge: string; plate: string; glassRoof: boolean }
+export const LIVERY = {
+  guga: { paint: '#3f6f9f', dark: '#2c5076', badge: 'G', plate: 'GU·64·GA', glassRoof: true },
+  family: { paint: '#4b525f', dark: '#2c3039', badge: 'Z', plate: 'ZE·03·MI', glassRoof: false },
+} satisfies Record<string, Livery>;
 const SCALE = 1.15;          // next to the fighters and their big heads
 const BELT = 1, ROOF = 1.54; // where the windows start and end
 const WHEEL = { r: 0.34, front: 1.36, rear: -1.36, z: 0.76 };
@@ -83,9 +89,15 @@ export class Car {
   private readonly door = new THREE.Group();
   private readonly gap: THREE.Mesh;
   private readonly beams: THREE.Sprite[] = [];
-  private readonly seats: { mesh: THREE.Mesh; front: THREE.Texture | null; side: THREE.Texture | null }[];
+  private readonly seats: { mesh: THREE.Mesh; front: THREE.Texture | null; side: THREE.Texture | null; back: THREE.Texture | null }[];
+  private readonly stops: THREE.Sprite[] = [];
+  /** The front wheels, radians: + = to the right. */
+  steer = 0;
+  /** The brake lights, 0..1. */
+  braking = 0;
 
-  constructor(scene: THREE.Scene, glow: THREE.Texture) {
+  constructor(scene: THREE.Object3D, glow: THREE.Texture, livery: Livery = LIVERY.guga) {
+    const { paint, dark } = livery;
     const both = { side: THREE.DoubleSide } as const;
     const add = (g: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D = this.body) => { const o = new THREE.Mesh(g, m); to.add(o); return o; };
     const ink = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
@@ -110,8 +122,8 @@ export class Car {
     for (const x of [WHEEL.front, WHEEL.rear]) { outline.lineTo(x + 0.42, 0.24); outline.absarc(x, 0.34, 0.43, -0.23, Math.PI + 0.23, false); }
     outline.closePath();
     const top = strip(TOP), sides = [-1, 1].map((k) => sidePiece(outline, (x, y) => skin([x, y], k)));
-    add(top, toon(PAINT, both));
-    const flank = toon(0xffffff, { map: sideTex(paintSide), ...both });
+    add(top, toon(paint, both));
+    const flank = toon(0xffffff, { map: sideTex((c) => paintSide(c, paint, dark)), ...both });
     for (const s of sides) add(s, flank);
     for (const g of [top, ...sides]) {
       const o = add(g, new THREE.MeshBasicMaterial({ color: INK, side: g === top ? THREE.BackSide : THREE.DoubleSide }));
@@ -120,28 +132,28 @@ export class Car {
       if (g !== top) o.position.z = g === sides[0] ? 0.03 : -0.03; // peeping out round the edges only
     }
     box(3.9, 0.3, 1.3, 0, 0.42, 0, '#15151d');
-    add(strip(NOSE, 0.012), new THREE.MeshToonMaterial({ map: noseTexture(), ...both, transparent: true }));
+    add(strip(NOSE, 0.012), new THREE.MeshToonMaterial({ map: noseTexture(livery), ...both, transparent: true }));
 
     // the cabin: painted sides, see-through glass, roof
     const frame = new THREE.Shape(CABIN.map(([x, y]) => new THREE.Vector2(x, y)));
-    const windows = new THREE.MeshBasicMaterial({ map: sideTex(paintWindows), transparent: true, depthWrite: false, ...both });
+    const windows = new THREE.MeshBasicMaterial({ map: sideTex((c) => paintWindows(c, paint)), transparent: true, depthWrite: false, ...both });
     for (const k of [-1, 1]) add(sidePiece(frame, (x, y) => [x, y, k * cabinZ(y)]), windows).renderOrder = 3;
     const pane = (a: XY, b: XY, m: THREE.Material, lift = 0) => add(mesh(
       [a, b].flatMap(([x, y]) => [-1, 1].map((k): [number, number, number] => [x, y + lift, k * cabinZ(y)])), [[0, 0], [1, 0], [0, 1], [1, 1]], [0, 1, 2, 1, 3, 2]), m);
     const glass = (tex: THREE.Texture) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, ...both });
     pane(CABIN[1], CABIN[2], glass(windscreenTexture(0.16))).renderOrder = 3;
     pane(CABIN[0], CABIN[3], glass(windscreenTexture(0.62))).renderOrder = 3;
-    pane(CABIN[3], CABIN[2], toon(PAINT, both), 0.03);
-    pane([-1.35, ROOF], [0.3, ROOF], new THREE.MeshBasicMaterial({ color: 0x141c2b, ...both }), 0.036); // the glass roof he leaves through
+    pane(CABIN[3], CABIN[2], toon(paint, both), 0.03);
+    if (livery.glassRoof) pane([-1.35, ROOF], [0.3, ROOF], new THREE.MeshBasicMaterial({ color: 0x141c2b, ...both }), 0.036); // the glass roof he leaves through
     const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     for (const k of [-1, 1]) {
       const lo = k * cabinZ(BELT), hi = k * cabinZ(ROOF);
-      rod(V(1.27, BELT, lo), V(0.34, ROOF, hi), 0.03, PAINT);
-      rod(V(-2.12, BELT, lo), V(-1.8, ROOF, hi), 0.045, PAINT);
-      rod(V(0.34, ROOF, hi), V(-1.8, ROOF, hi), 0.03, PAINT);
+      rod(V(1.27, BELT, lo), V(0.34, ROOF, hi), 0.03, paint);
+      rod(V(-2.12, BELT, lo), V(-1.8, ROOF, hi), 0.045, paint);
+      rod(V(0.34, ROOF, hi), V(-1.8, ROOF, hi), 0.03, paint);
       rod(V(0.2, ROOF + 0.1, hi), V(-1.6, ROOF + 0.1, hi), 0.024, CHROME); // roof rails
       for (const x of [0.2, -0.75, -1.6]) rod(V(x, ROOF, hi), V(x, ROOF + 0.1, hi), 0.02, CHROME);
-      box(0.13, 0.15, 0.2, 0.98, BELT + 0.08, k * 0.95, PAINT);
+      box(0.13, 0.15, 0.2, 0.98, BELT + 0.08, k * 0.95, paint);
       box(0.1, 0.42, 0.16, -2.19, 0.82, k * 0.68, '#c9202c');
     }
     box(0.05, 0.13, 0.5, -2.25, 0.62, 0, '#f3f4f8');
@@ -153,7 +165,7 @@ export class Car {
     const panel = sidePiece(doorShape, (x, y) => [x - HINGE, y, 0]);
     add(panel, flank, this.door);
     const rim = [V(0, BELT, 0), V(DOOR_END - HINGE, BELT, 0), V(DOOR_END - HINGE, ROOF - 0.05, 0), V(-0.42, ROOF - 0.05, 0), V(0, BELT, 0)];
-    for (let i = 1; i < rim.length; i++) rod(rim[i - 1], rim[i], 0.025, PAINT, this.door);
+    for (let i = 1; i < rim.length; i++) rod(rim[i - 1], rim[i], 0.025, paint, this.door);
     this.door.position.set(HINGE, 0, halfWidth(HINGE) + 0.02);
     this.body.add(this.door);
 
@@ -173,13 +185,20 @@ export class Car {
     this.seats = [-1, 1].map((k) => {
       const o = add(new THREE.PlaneGeometry(0.67, 0.67), new THREE.MeshBasicMaterial({ alphaTest: 0.5, ...both }));
       o.position.set(SEAT.x, SEAT.y, k * SEAT.z);
-      return { mesh: o, front: null, side: null };
+      return { mesh: o, front: null, side: null, back: null };
     });
     for (const k of [-1, 1]) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xfff3c4, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
       s.position.set(2.1, 0.72, k * 0.56);
+      s.visible = false;
       this.body.add(s);
       this.beams.push(s);
+      const stop = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xff2a1c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+      stop.position.set(-2.32, 0.86, k * 0.68);
+      stop.scale.setScalar(0.95);
+      stop.visible = false;
+      this.body.add(stop);
+      this.stops.push(stop);
     }
 
     this.group.add(this.body);
@@ -195,12 +214,14 @@ export class Car {
   /** Who sits there: 0 = driver, 1 = passenger. Null = empty. */
   seat(i: 0 | 1, look: Look | null) {
     const s = this.seats[i];
-    s.front?.dispose(); s.side?.dispose();
-    s.front = s.side = null;
+    s.front?.dispose(); s.side?.dispose(); s.back?.dispose();
+    s.front = s.side = s.back = null;
     s.mesh.visible = !!look;
     if (!look) return;
     s.front = canvasTex(384, 384, (c) => { const img = faceImage(look.face?.front); if (img) c.drawImage(img, 0, 0, 384, 384); });
     s.side = canvasTex(384, 384, (c) => drawBust(c.canvas, look, 1));
+    const behind = faceImage(look.face?.back);
+    if (behind) s.back = canvasTex(384, 384, (c) => c.drawImage(behind, 0, 0, 384, 384));
   }
 
   /** `dir`: the way its nose points (flat). `pitch`: nose up. `bounce`: metres the body sits lower on its springs. */
@@ -210,14 +231,15 @@ export class Car {
     group.position.copy(at);
     group.rotation.set(0, yaw, pitch, 'YXZ');
     this.body.position.y = -bounce;
-    for (const w of this.wheels) w.rotation.z = -rolled / (WHEEL.r * SCALE);
+    this.wheels.forEach((w, i) => { w.rotation.set(0, i < 2 ? -this.steer : 0, -rolled / (WHEEL.r * SCALE), 'YXZ'); });
+    for (const s of this.stops) { s.visible = this.braking > 0.05; s.material.opacity = this.braking * 0.8; }
     for (const b of this.beams) { b.scale.setScalar(0.4 + lights * 0.8); b.material.opacity = lights * 0.6; b.visible = lights > 0.01; }
     // the people in it are flat: turned to the camera, and drawn from the front or from the side
     const toCam = cam.position.clone().sub(at).setY(0).normalize(), ahead = toCam.dot(dir);
     const right = toCam.x * -dir.z + toCam.z * dir.x; // is the camera on the car's right?
     this.seats.forEach((s, i) => {
       if (!s.mesh.visible) return;
-      const m = s.mesh.material as THREE.MeshBasicMaterial, map = ahead > 0.72 ? s.front : s.side;
+      const m = s.mesh.material as THREE.MeshBasicMaterial, map = ahead > 0.72 ? s.front : ahead < -0.6 && s.back ? s.back : s.side;
       if (m.map !== map) { m.map = map; m.needsUpdate = true; }
       s.mesh.rotation.y = Math.atan2(toCam.x, toCam.z) - yaw;
       s.mesh.scale.x = map === s.side && right < 0 ? -1 : 1;
@@ -235,9 +257,9 @@ export class Car {
 }
 
 /** One flank, front to the right (the other side shows it from behind, mirrored). */
-function paintSide(c: CanvasRenderingContext2D) {
-  c.fillStyle = PAINT; c.fillRect(SIDE.x, 0, SIDE.w, 2);
-  c.fillStyle = PAINT_DARK; c.fillRect(SIDE.x, 0, SIDE.w, 0.42);
+function paintSide(c: CanvasRenderingContext2D, paint: string, dark: string) {
+  c.fillStyle = paint; c.fillRect(SIDE.x, 0, SIDE.w, 2);
+  c.fillStyle = dark; c.fillRect(SIDE.x, 0, SIDE.w, 0.42);
   c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(SIDE.x, 0.86, SIDE.w, 0.05);
   c.strokeStyle = INK; c.lineWidth = 0.022;
   path(c, [[HINGE, 1], [HINGE, 0.5], [0.9, 0.36], [DOOR_END, 0.36], [DOOR_END, 1]], false); c.stroke();          // front door
@@ -245,7 +267,7 @@ function paintSide(c: CanvasRenderingContext2D) {
   path(c, [[1.8, 0.62], [2.3, 0.6]], false); c.stroke();                                                          // bumpers
   path(c, [[-2.3, 0.62], [-1.8, 0.62]], false); c.stroke();
   for (const x of [0.02, -0.98]) { c.fillStyle = CHROME; c.beginPath(); c.roundRect(x, 0.83, 0.24, 0.055, 0.025); c.fill(); c.lineWidth = 0.014; c.stroke(); }
-  c.fillStyle = PAINT_DARK; c.fillRect(-0.95, 0.55, 1.9, 0.06);
+  c.fillStyle = dark; c.fillRect(-0.95, 0.55, 1.9, 0.06);
   c.lineWidth = 0.012; c.strokeRect(-0.95, 0.55, 1.9, 0.06);
   c.fillStyle = CHROME; c.fillRect(-0.95, 0.545, 1.9, 0.014);
   for (const x of [WHEEL.front, WHEEL.rear]) { c.beginPath(); c.arc(x, 0.34, 0.445, 0, Math.PI * 2); c.lineWidth = 0.035; c.stroke(); }
@@ -255,8 +277,8 @@ function paintSide(c: CanvasRenderingContext2D) {
   c.fillStyle = '#e8eef6'; c.fill(); c.lineWidth = 0.022; c.stroke();
 }
 
-function paintWindows(c: CanvasRenderingContext2D) {
-  path(c, CABIN); c.fillStyle = PAINT; c.fill();
+function paintWindows(c: CanvasRenderingContext2D, paint: string) {
+  path(c, CABIN); c.fillStyle = paint; c.fill();
   const panes: XY[][] = [
     [[1.12, 1.03], [0.0, 1.03], [0.0, 1.485], [0.33, 1.485]],
     [[-0.1, 1.03], [-1.06, 1.03], [-0.98, 1.485], [-0.1, 1.485]],
@@ -288,7 +310,7 @@ function windscreenTexture(tint: number) {
 }
 
 /** The bonnet's end, the big swept-back lights, the wide mouth, the plate. */
-function noseTexture() {
+function noseTexture({ badge, plate }: Livery) {
   return canvasTex(1024, 640, (c) => {
     c.lineJoin = 'round'; c.strokeStyle = INK;
     c.lineWidth = 7; path(c, [[0, 250], [200, 330], [512, 350], [824, 330], [1024, 250]], false); c.stroke(); // where the bonnet shuts
@@ -308,15 +330,15 @@ function noseTexture() {
     path(c, [[270, 420], [754, 420], [800, 450], [740, 560], [284, 560], [224, 450]]);
     c.fillStyle = '#12141c'; c.fill(); c.lineWidth = 12; c.stroke();
     c.fillStyle = '#8b94a6'; for (const y of [452, 484, 516]) c.fillRect(270, y, 484, 7);
-    // a badge of its own: a shield with a G
+    // a badge of its own: a shield with a letter
     path(c, [[462, 322], [562, 322], [552, 385], [512, 412], [472, 385]]);
     c.fillStyle = CHROME; c.fill(); c.lineWidth = 9; c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1b2a40'; c.font = `italic 900 60px 'Arial Black', Impact, sans-serif`;
-    c.fillText('G', 510, 362);
+    c.fillText(badge, 510, 362);
     // plate
     c.fillStyle = '#fff'; c.fillRect(372, 545, 280, 70); c.lineWidth = 8; c.strokeRect(372, 545, 280, 70);
     c.fillStyle = '#2456c4'; c.fillRect(376, 549, 30, 62);
-    c.fillStyle = INK; c.font = `900 50px 'Arial Narrow', Arial, sans-serif`; c.fillText('GU·64·GA', 530, 583, 230);
+    c.fillStyle = INK; c.font = `900 50px 'Arial Narrow', Arial, sans-serif`; c.fillText(plate, 530, 583, 230);
   });
 }
 

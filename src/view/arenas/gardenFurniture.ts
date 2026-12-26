@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { FurnitureKind } from '../../data/floorPlan';
+import { TEX } from '../EffectsView';
+import { Car, LIVERY } from '../specials/car';
 import { canvasTex } from '../toon';
 import type { FadingPiece } from './FadingPiece';
 import type { Draw } from './houseFurniture';
@@ -84,27 +86,14 @@ const lounger: Draw = (p, W, D, H) => {
   }
 };
 
-/** A dark estate car, nose towards +z. No make. */
-const estateCar: Draw = (p, W, D, H) => {
-  const paint = 0x23262c, low = 0.28, belt = 0.86;
-  const side = (pts: [number, number][], w: number, m: THREE.Material) => { // an outline seen from the side (along, up), as wide as `w`
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: w, bevelEnabled: false });
-    return p.add(g.translate(0, 0, -w / 2).rotateY(-Math.PI / 2), m);
-  };
-  const L = D / 2;
-  side([[-L, low], [-L, 0.7], [-L + 0.08, belt], [L * 0.42, belt], [L * 0.9, 0.72], [L, 0.55], [L, low]], W, p.mat(paint));
-  side([[-L + 0.1, belt], [-L + 0.32, H], [L * 0.02, H], [L * 0.44, belt]], W - 0.28, p.mat(0x8fb1c4));
-  side([[-L + 0.24, H - 0.05], [-L + 0.32, H + 0.02], [L * 0.02, H + 0.02], [L * 0.08, H - 0.05]], W - 0.22, p.mat(paint));
-  for (const k of [-0.42, -0.02]) p.block(W - 0.25, H - belt, 0.08, paint, 0, belt, k * L);
-  for (const s of [-1, 1]) {
-    for (const z of [-0.6, 0.62]) {
-      p.add(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 20).rotateZ(Math.PI / 2), p.mat(0x101114), s * (W / 2 - 0.08), 0.33, z * L);
-      p.add(new THREE.CylinderGeometry(0.2, 0.2, 0.23, 10).rotateZ(Math.PI / 2), p.mat(0xb9c0c8), s * (W / 2 - 0.075), 0.33, z * L);
-    }
-    p.block(0.36, 0.14, 0.05, 0xf4f7fb, s * (W / 2 - 0.26), 0.56, L);
-    p.block(0.3, 0.16, 0.05, 0xb3191f, s * (W / 2 - 0.2), 0.62, -L);
-  }
-  p.block(0.7, 0.14, 0.04, 0x4d535b, 0, 0.5, L + 0.01);
+/** The family's car, the same one they drive in the story. Nose towards +z. */
+const estateCar: Draw = (p) => {
+  const turn = new THREE.Group(), car = new Car(turn, TEX.glow, LIVERY.family);
+  car.group.visible = true;
+  car.openDoor(0);
+  car.seat(0, null); car.seat(1, null);
+  turn.rotation.y = -Math.PI / 2;
+  p.adopt(turn);
 };
 
 export const GARDEN_DRAW = { gate, pillar, flowerPot, tree, bush, gardenRail, annex, vines, lounger, estateCar } satisfies Partial<Record<FurnitureKind, Draw>>;

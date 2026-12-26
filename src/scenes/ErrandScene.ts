@@ -121,7 +121,7 @@ export class ErrandScene implements Scene {
     const { found, fetch, deliver } = this.step;
     errandSfx.found();
     this.hud.found(deliver?.done ?? found);
-    if (deliver) { this.kid.view.prop = null; this.lay(deliver.item); } else this.room.take?.(fetch);
+    if (deliver) { this.kid.view.prop = null; this.lay(deliver.item); } else if (!this.step.spot) this.room.take?.(fetch);
     this.pause = FOUND_TIME;
   }
 
