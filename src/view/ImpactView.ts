@@ -219,6 +219,21 @@ export class ImpactView {
     });
     events.on('tableGoal', () => { this.freeze(0.12); camera.shake(0.3); hud.flash(0.25); });
     events.on('tantrum', () => { this.freeze(0.05); camera.shake(1); hud.flash(0.35); });
+    events.on('photoSnap', () => { this.freeze(0.1); hud.flash(0.9); });
+    events.on('photoLast', () => camera.shake(0.2));
+    events.on('photoCall', (e) => { hud.showCallout(e.fighter.index, 'SÓ MAIS UMA!!'); });
+    events.on('photoBlast', (e) => { // the light itself is the special's own
+      const { opponent } = e.fighter, at = this.waist(opponent);
+      this.freeze(0.2);
+      fx.shock(at, 0xffffff, 2.6); fx.shock(at, 0xffe27a, 1.8); fx.dust(opponent.pos, 16, 1.8);
+      camera.shake(1); hud.flash(1);
+    });
+    events.on('hipBump', (e) => { // on top of the usual for a heavy hit
+      const at = e.fighter.opponent.pos.clone(); at.y += 0.95;
+      this.freeze(0.18);
+      fx.spark(at, 0xffe27a, 2.4); fx.shock(at, e.fighter.def.aura, 1.8);
+      camera.shake(0.8);
+    });
     events.on('carLand', (e) => { fx.dust(e.pos, 22, 2.2); camera.shake(0.7); });
     events.on('carDoor', (e) => { // here is who's coming along
       const { special } = e.fighter;

@@ -4,7 +4,7 @@ import { canvasTex, repainted } from '../toon';
 import { OUTLINE } from '../rigMath';
 
 type Ctx = CanvasRenderingContext2D;
-const SCREEN_W = 1280, SCREEN_H = 720;
+export const SCREEN_W = 1280, SCREEN_H = 720;
 const LEAVES = ['#d9541e', '#eba12b', '#a8371a', '#c9842a'];
 const TINT: Record<SeasonId, string> = { summer: '255,196,70', autumn: '214,110,40', winter: '120,170,255' };
 /** 0..1, the same for the same number: where each leaf and flake goes. */

@@ -20,6 +20,7 @@ export interface Shot {
   fov: number;
   /** Fighters not drawn in this shot. */
   hide: readonly unknown[];
+  bars?: false; // without the black cinema bars
 }
 
 export class FightCamera {

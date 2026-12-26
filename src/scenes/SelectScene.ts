@@ -16,6 +16,8 @@ import { pickedDef, randomise, SLOTS, turnVersion, turnWheel, type Pick, type Wh
 const START_DELAY = 1.1; // seconds both fighters pose before the fight starts
 
 export interface SelectActions {
+  /** Tournaments won with the character in this place of ROSTER. */
+  wins(slot: number): number;
   fight(fighters: [CharacterDef, CharacterDef], picks: [Pick, Pick]): void;
   back(): void;
 }
@@ -34,7 +36,7 @@ export class SelectScene implements Scene {
   }
 
   enter() {
-    this.view = new SelectView(['1P', this.p2Tag], SLOTS, (player, slot) => pickedDef(this.sides[player], slot), {
+    this.view = new SelectView(['1P', this.p2Tag], SLOTS, (player, slot) => pickedDef(this.sides[player], slot), this.actions.wins, {
       turn: (player, by) => { if (this.canChoose(player)) this.turn(player, by); },
       version: (player, by) => { if (this.canChoose(player)) this.changeVersion(player, by); },
       confirm: (player) => { if (this.canChoose(player)) this.confirm(player); },

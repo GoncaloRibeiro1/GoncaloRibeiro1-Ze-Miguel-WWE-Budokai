@@ -1,5 +1,6 @@
 import type { Look } from '../data/characters';
 import { blob, bone, ink, inside, lines, soleFrame, unit, type Ctx, type Frame } from './bodyShapes';
+import { cane, forearm, hook, skulls, sword, tails, tiedCloth, waistcoat } from './costumePieces';
 import { drawScarf, drawTie, fortyFour, PRINTS, word } from './prints';
 import { add, mul, shade, v, type Joints, type V } from './rigMath';
 
@@ -9,8 +10,8 @@ import { add, mul, shade, v, type Joints, type V } from './rigMath';
 //  shading as muscleBody.ts. Used by looks with an `outfit`.
 // ============================================================
 
-function arm(ctx: Ctx, sh: V, el: V, ha: V, L: Look, light: number) {
-  const o = L.outfit!, m = L.bulk * 0.8, long = o.sleeves === 'long' || !!o.jacket;
+function arm(ctx: Ctx, sh: V, el: V, ha: V, L: Look, light: number, floor: number) {
+  const o = L.outfit!, extra = o.costume, m = L.bulk * 0.8, long = o.sleeves === 'long' || !!o.jacket;
   const cloth = shade(o.jacket ?? L.top, light), fold = shade(o.jacket ?? L.top, light * 0.7);
   const skin = shade(L.skin, light), dark = shade(L.skin, light * 0.74);
   const up = bone(sh, el, m), fore = bone(el, ha, m), reach = bone(ha, add(ha, unit(el, ha)), m);
@@ -20,7 +21,8 @@ function arm(ctx: Ctx, sh: V, el: V, ha: V, L: Look, light: number) {
     const lower = blob(fore, [[-0.14, 0], [0, 9], [0.3, 10], [0.7, 8.5], [0.93, 7.5], [0.93, -7.5], [0.7, -8.5], [0.3, -10.5], [0, -9.5]]);
     const upper = blob(up, [[-0.3, 0], [-0.14, 9], [0.14, 12], [0.6, 11], [1.02, 9], [1.1, 0], [1.02, -9.5], [0.6, -11], [0.14, -12], [-0.14, -9]]);
     const cuff = blob(fore, [[0.82, 8], [0.97, 7.5], [1, 0], [0.97, -7.5], [0.82, -8], [0.8, 0]]);
-    ink(ctx, [[fist, skin]]);
+    if (extra?.hook && light === 1) hook(ctx, reach); // near hand only
+    else ink(ctx, [[fist, skin]]);
     ink(ctx, [[lower, cloth], [upper, cloth]]);
     inside(ctx, lower, [[blob(fore, [[-0.2, -3], [0.4, -3], [1, -2], [1, -14], [-0.2, -14]]), fold]]);
     inside(ctx, upper, [[blob(up, [[-0.3, -4], [0.3, -4], [0.8, -2], [1.2, -3], [1.2, -16], [-0.3, -16]]), fold]]);
@@ -28,7 +30,9 @@ function arm(ctx: Ctx, sh: V, el: V, ha: V, L: Look, light: number) {
       ctx.save(); ctx.clip(upper); PRINTS[o.print].sleeve(ctx, up, L, light); ctx.restore();
       ctx.save(); ctx.clip(lower); PRINTS[o.print].sleeve(ctx, fore, L, light); ctx.restore();
     }
-    ink(ctx, [[cuff, shade(o.jacket ? o.jacketTrim ?? o.jacket : o.trim, light)]]);
+    if (extra?.forearms) forearm(ctx, fore, up, extra.forearms, o.jacketTrim ?? o.trim, light);
+    else ink(ctx, [[cuff, shade(o.jacket ? o.jacketTrim ?? o.jacket : o.trim, light)]]);
+    if (extra?.armband && light === 1) tiedCloth(ctx, up, o.sash ?? o.trim, floor);
     lines(ctx, up, fold, 1.8, [[0.8, 8], [0.92, 2]], [[0.98, 7], [1.02, 1]]); // creases at the elbow
   } else {
     const lower = blob(fore, [[-0.12, 0], [0, 6.5], [0.25, 8], [0.6, 6.5], [1, 5], [1, -5], [0.6, -6], [0.25, -8], [0, -7]]);
@@ -51,6 +55,7 @@ function arm(ctx: Ctx, sh: V, el: V, ha: V, L: Look, light: number) {
       lines(ctx, fore, '#f2cf3a', 2, [[0.79, 6], [0.79, -6]]);
     }
   }
+  if (extra?.hook && light === 1) return; // no fingers
   lines(ctx, reach, dark, 1.6, [[5.5, 4], [10, 3.5]], [[5.5, 0.5], [10.5, 0]], [[5.5, -3], [9.5, -3.5]]);
 }
 
@@ -75,6 +80,7 @@ function leg(ctx: Ctx, hip: V, kn: V, ft: V, L: Look, light: number, floor: numb
   inside(ctx, upper, [
     [blob(thigh, [[-0.2, -4], [0.5, -4], [0.9, -2], [1.2, -3], [1.2, -18], [-0.2, -20]]), fold],
     [blob(thigh, [[0.35, 4], [0.55, 9], [0.82, 7], [0.7, 3]]), lit]]);
+  if (L.outfit!.costume?.skulls) skulls(ctx, [thigh, upper], [shin, lower], light);
   lines(ctx, thigh, fold, 1.8, [[0.92, 8], [0.98, 2]], [[1.04, 7], [1.04, 1]]);
   lines(ctx, shin, fold, 1.8, [[0.84, 8], [0.88, 2]], [[0.9, -8], [0.86, -3]]);
 }
@@ -148,13 +154,15 @@ function flag(ctx: Ctx, j: Joints, L: Look, o: NonNullable<NonNullable<Look['out
 }
 
 export function drawClothedBody(ctx: Ctx, j: Joints, L: Look, floor: number, head: () => void) {
-  const o = L.outfit!, b = L.bulk * 0.86, belly = o.belly ?? 0;
+  const o = L.outfit!, extra = o.costume, b = L.bulk * 0.86, belly = o.belly ?? 0;
   const upv = unit(j.hip, j.shoulder), fwd = v(-upv.y, upv.x);
   // torso frame: along = up from the hip (rig units), out = towards the front
   const T: Frame = (u, f) => add(j.hip, add(mul(upv, u), mul(fwd, f * b)));
   const shift = (p: V, f: number) => add(p, mul(fwd, f * b));
 
-  arm(ctx, shift(j.shoulder, 7), shift(j.elbowB, 7), shift(j.handB, 7), L, 0.74);
+  if (extra?.cane) cane(ctx, shift(j.handB, 7), fwd.x < 0 ? -1 : 1, extra.cane, floor);
+  arm(ctx, shift(j.shoulder, 7), shift(j.elbowB, 7), shift(j.handB, 7), L, 0.74, floor);
+  if (extra?.tails) tails(ctx, T, o.jacket ?? L.top, floor);
   leg(ctx, j.hip, j.kneeB, j.footB, L, 0.74, floor);
   leg(ctx, j.hip, j.kneeF, j.footF, L, 1, floor);
   if (o.skirt) skirt(ctx, j, L, o.skirt);
@@ -168,6 +176,7 @@ export function drawClothedBody(ctx: Ctx, j: Joints, L: Look, floor: number, hea
   if (o.under) { lines(ctx, T, o.trim, 9, [[53, 14], [58, 6], [60, -8]]); lines(ctx, T, o.under, 5.5, [[56.5, 14], [61, 6], [63, -8]]); } // ribbed neck, and the t-shirt's
   if (o.tie) drawTie(ctx, T, o.tie, belly);
   if (o.scarf) drawScarf(ctx, T, o.scarf);
+  if (extra?.waistcoat) waistcoat(ctx, T, extra.waistcoat, belly);
   ctx.restore();
   const shadow = 'rgba(12,10,40,0.3)';
   inside(ctx, torso, [[blob(T, [[-12, -5], [14, -8], [34, -12], [48, -15], [66, -16], [60, -34], [-12, -30]]), shadow]]);
@@ -201,6 +210,8 @@ export function drawClothedBody(ctx: Ctx, j: Joints, L: Look, floor: number, hea
     lines(ctx, T, shade(o.flag.color, 0.7), 1.6, [[-4.5, 12], [-8, 15]]);
   }
 
+  if (extra?.sword) sword(ctx, T, extra.sword);
+
   head();
-  arm(ctx, shift(j.shoulder, -10), shift(j.elbowF, -10), shift(j.handF, -10), L, 1);
+  arm(ctx, shift(j.shoulder, -10), shift(j.elbowF, -10), shift(j.handF, -10), L, 1, floor);
 }

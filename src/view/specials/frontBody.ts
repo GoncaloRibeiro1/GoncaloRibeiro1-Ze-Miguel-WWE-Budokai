@@ -24,6 +24,8 @@ export interface FrontPose {
   hop?: number;   // 0 on the mat .. 1 top of a hop
   bend?: number;  // how far the knees give
   nod?: number;   // looking down
+  hips?: number;  // pushed out to the right of the picture
+  across?: boolean; // arms that cross the body go in front of all of it, elbows down
 }
 
 const lineOf = (d: [P, P, P]) => { const p = new Path2D(); p.moveTo(...d[0]); p.quadraticCurveTo(...d[1], ...d[2]); return p; };
@@ -34,7 +36,7 @@ export const mix = (a: P, b: P, k: number): P => [a[0] + (b[0] - a[0]) * k, a[1]
  * `hat`: drawn over the head but behind raised arms.
  */
 export function drawFrontBody(ctx: Ctx, L: Look, pose: FrontPose, hat?: () => void): Arm[] {
-  const o = L.outfit!, coat = o.jacket ?? L.top, { hop = 0, bend = 0, nod = 0 } = pose;
+  const o = L.outfit!, coat = o.jacket ?? L.top, { hop = 0, bend = 0, nod = 0, hips = 0 } = pose;
   const s = ctx.canvas.width / WIDTH;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -44,18 +46,20 @@ export function drawFrontBody(ctx: Ctx, L: Look, pose: FrontPose, hat?: () => vo
   ctx.beginPath(); ctx.ellipse(0, 2, 135 - hop * 25, 15 - hop * 3, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(0, -hop * 34);
 
-  for (const side of [-1, 1]) leg(ctx, L, side, bend, hop);
+  for (const side of [-1, 1]) leg(ctx, L, side, bend, hop, hips);
   ctx.translate(0, bend);
-  const arms = pose.hands.map(([x, y], i) => { const side = i ? 1 : -1; return bones(side, [x * side, y]); });
+  const arms = pose.hands.map(([x, y], i) => { const side = i ? 1 : -1; return bones(side, [x * side, y], pose.across); });
 
   // body and arms share one outline, so the shoulders run into the sleeves
   const N = NECK, bare = o.sleeves !== 'long';
   const torso = poly([[-112, N - 8], [-108, N + 60], [-95, N + 140], [-94, HEM], [94, HEM], [95, N + 140], [108, N + 60], [112, N - 8]]);
-  ctx.lineWidth = 18; ctx.strokeStyle = OUTLINE; ctx.stroke(torso);
+  /** The body leans over to where the hips are; the neck stays. */
+  const leaning = (draw: () => void) => { ctx.save(); const k = hips / (HEM - N); ctx.transform(1, 0, k, 1, -k * N, 0); draw(); ctx.restore(); };
+  leaning(() => { ctx.lineWidth = 18; ctx.strokeStyle = OUTLINE; ctx.stroke(torso); });
   for (const a of arms) sleeve(ctx, L, coat, a, true);
-  ctx.fillStyle = coat; ctx.fill(torso);
+  leaning(() => { ctx.fillStyle = coat; ctx.fill(torso); });
   for (const a of arms) sleeve(ctx, L, coat, a, false);
-  if (o.jacket) {
+  leaning(() => { if (o.jacket) {
     ctx.fillStyle = L.top; ctx.fill(poly([[-52, N - 6], [52, N - 6], [34, N + 130], [40, HEM], [-40, HEM], [-34, N + 130]]));
     if (o.tie) { ctx.fillStyle = o.tie.color; ctx.fill(poly([[-9, N - 6], [9, N - 6], [14, N + 140], [0, N + 160], [-14, N + 140]])); }
     for (const side of [-1, 1]) {
@@ -64,10 +68,10 @@ export function drawFrontBody(ctx: Ctx, L: Look, pose: FrontPose, hat?: () => vo
     }
   } else {
     ctx.fillStyle = o.trim; ctx.fillRect(-90, HEM - 13, 180, 13); // hem
-  }
+  } });
   const face = faceImage(L.face?.front);
   if (face) ctx.drawImage(face, -HEAD / 2, N - HEAD + nod, HEAD, HEAD - nod);
-  hat?.();
+  if (hat) leaning(hat);
 
   // the picture's shoulders stop square at its edges: carry their slope on, round into the sleeve
   for (const a of arms) {
@@ -88,12 +92,13 @@ export function drawFrontBody(ctx: Ctx, L: Look, pose: FrontPose, hat?: () => vo
     const fore = { ...a, sh: a.el };
     sleeve(ctx, L, coat, fore, true); sleeve(ctx, L, coat, a, false);
   }
-  if (!bare) for (const a of arms) cuff(ctx, o.jacket ? L.top : o.trim, a);
+  if (pose.across) for (const a of arms) if (a.ha[0] * a.side < 60 && a.ha[1] < HEM - 60) { sleeve(ctx, L, coat, { ...a, sh: a.el }, true); sleeve(ctx, L, coat, a, false); }
+  if (!bare) for (const a of arms) cuff(ctx, o.costume?.forearms ?? (o.jacket ? L.top : o.trim), a);
   return arms;
 }
 
-function leg(ctx: Ctx, L: Look, side: number, bend: number, hop: number) {
-  const hip: P = [46 * side, HEM - 6 + bend], knee: P = [(53 + bend * 0.8) * side, -122 + bend * 0.4], foot: P = [56 * side, -34];
+function leg(ctx: Ctx, L: Look, side: number, bend: number, hop: number, hips: number) {
+  const hip: P = [46 * side + hips, HEM - 6 + bend], knee: P = [(53 + bend * 0.8) * side + hips * 0.5, -122 + bend * 0.4], foot: P = [56 * side, -34];
   const line = new Path2D(); line.moveTo(...hip); line.lineTo(...knee); line.lineTo(...foot);
   const shoe = new Path2D(); shoe.ellipse(62 * side, -20 + hop * 6, 34, 17 + hop * 8, 0, 0, Math.PI * 2);
   shape(ctx, shoe, L.boots, 9);
@@ -123,12 +128,12 @@ function bareLeg(ctx: Ctx, L: Look, hip: P, knee: P, foot: P) {
 export interface Arm { side: number; sh: P; el: P; ha: P }
 
 /** From the shoulder to the hand in two bones, the elbow pointing out. */
-function bones(side: number, ha: P): Arm {
+function bones(side: number, ha: P, across = false): Arm {
   const sh: P = [SHOULDER[0] * side, SHOULDER[1]];
   const dx = ha[0] - sh[0], dy = ha[1] - sh[1], len = Math.hypot(dx, dy) || 1;
   const h = Math.sqrt(Math.max(0, ARM * ARM - (len / 2) ** 2));
   let nx = -dy / len, ny = dx / len;
-  if (nx * side < 0) { nx = -nx; ny = -ny; }
+  if (across && ha[0] * side < sh[0] * side ? ny < 0 : nx * side < 0) { nx = -nx; ny = -ny; }
   return { side, sh, el: [sh[0] + dx / 2 + nx * h, sh[1] + dy / 2 + ny * h], ha };
 }
 
@@ -136,6 +141,8 @@ function sleeve(ctx: Ctx, L: Look, coat: string, { sh, el, ha }: Arm, outline: b
   const line = (...pts: P[]) => { const p = new Path2D(); for (const q of pts) p.lineTo(...q); return p; };
   if (outline) { ctx.lineWidth = 62; ctx.strokeStyle = OUTLINE; ctx.stroke(line(sh, el, ha)); return; }
   ctx.lineWidth = 46; ctx.strokeStyle = coat;
+  const forearms = L.outfit!.costume?.forearms;
+  if (forearms) { ctx.strokeStyle = forearms; ctx.stroke(line(el, ha)); ctx.strokeStyle = coat; ctx.stroke(line(sh, el)); return; }
   if (L.outfit!.sleeves === 'long') { ctx.stroke(line(sh, el, ha)); return; }
   ctx.strokeStyle = L.skin; ctx.stroke(line(el, ha));
   ctx.strokeStyle = coat; ctx.stroke(line(sh, el));

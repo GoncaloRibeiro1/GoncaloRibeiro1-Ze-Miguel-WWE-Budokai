@@ -226,7 +226,7 @@ export class FightScene implements Scene {
     // a special's cutscene (or a transformation) takes over the camera
     const shot = [...this.transforms, ...this.specialViews].map((v) => v.shot?.(this.camera.cam) ?? null).find((s) => s !== null);
     if (shot) this.camera.film(shot);
-    this.hud.letterbox(!!shot || !!match.specialClash);
+    this.hud.letterbox((!!shot && shot.bars !== false) || !!match.specialClash);
     for (const v of this.views) v.hidden = shot?.hide.includes(v.model) ?? false;
     for (const f of match.fighters) if (f.transforming) this.impact.surge(f, simDt);
     if (match.clash) this.impact.struggle(match.clash, simDt);

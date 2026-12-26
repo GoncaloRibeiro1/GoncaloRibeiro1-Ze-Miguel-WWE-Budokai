@@ -83,6 +83,17 @@ export type MatchEvent =
   | { type: 'carRev'; fighter: FighterModel }
   | { type: 'carGo'; fighter: FighterModel }
   | { type: 'carHit'; fighter: FighterModel }                    // `fighter` has been run over
+  | { type: 'photoFocus'; fighter: FighterModel }                // the phone hunting for focus
+  | { type: 'photoSnap'; fighter: FighterModel }                 // click, and the flash
+  | { type: 'photoCall'; fighter: FighterModel }                 // `fighter` wants the opponent to pose again
+  | { type: 'photoView'; fighter: FighterModel }                 // looking at how it came out
+  | { type: 'photoLast'; fighter: FighterModel }                 // the second one: its flash starts to grow
+  | { type: 'photoBlast'; fighter: FighterModel }                // …and blows up in the opponent's face
+  | { type: 'photoDaze'; fighter: FighterModel }                 // the opponent sees stars
+  | { type: 'phoneDown'; fighter: FighterModel }                 // leaned on the floor, recording
+  | { type: 'danceCount'; fighter: FighterModel }                // 3, 2, 1
+  | { type: 'danceBeat'; fighter: FighterModel; index: number }  // the music: one beat (0 = the first)
+  | { type: 'hipBump'; fighter: FighterModel }                   // `fighter` knocks the opponent over with her behind
   | { type: 'drunk'; fighter: FighterModel }                     // had one too many
   | { type: 'fieldWarn'; field: KiFieldModel }                   // the middle of the ring is about to burn
   | { type: 'fieldLit'; field: KiFieldModel }

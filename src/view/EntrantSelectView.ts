@@ -23,7 +23,7 @@ export class EntrantSelectView {
   private root = document.getElementById('select')!;
   private wheel: SelectWheel;
 
-  constructor(slots: number, defAt: (slot: number) => CharacterDef | null,
+  constructor(slots: number, defAt: (slot: number) => CharacterDef | null, winsAt: (slot: number) => number,
     mouse: { turn(by: number): void; version(by: number): void; confirm(): void; device(kind: DeviceKind): void }) {
     document.body.classList.add('on-select');
     this.root.innerHTML = `<div class="stage">
@@ -37,7 +37,7 @@ export class EntrantSelectView {
       <div class="help"><b>↑ ↓</b> Character &nbsp; <b>← →</b> Version / Device<br/><b>✕</b> / <b>Enter</b> Select &nbsp; <b>○</b> / <b>Esc</b> Back</div>
     </div>`;
     this.root.querySelectorAll('.card').forEach((el, i) => el.addEventListener('click', () => mouse.device(KINDS[i])));
-    this.wheel = new SelectWheel(0, '1P', slots, defAt, mouse);
+    this.wheel = new SelectWheel(0, '1P', slots, defAt, winsAt, mouse);
     this.root.prepend(this.wheel.el);
   }
 

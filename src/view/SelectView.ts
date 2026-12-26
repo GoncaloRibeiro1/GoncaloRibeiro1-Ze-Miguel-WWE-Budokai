@@ -22,7 +22,8 @@ export class SelectView {
   private wheels: SelectWheel[];
   private ready = [false, false];
 
-  constructor(tags: [string, string], slots: number, defAt: (player: number, slot: number) => CharacterDef | null, mouse: SelectMouse) {
+  constructor(tags: [string, string], slots: number, defAt: (player: number, slot: number) => CharacterDef | null,
+    winsAt: (slot: number) => number, mouse: SelectMouse) {
     document.body.classList.add('on-select'); // shows this screen, hides the HUD
     this.root.innerHTML = `<div class="stage">
       <div class="vs">${BURST}<span>VS</span></div>
@@ -30,7 +31,7 @@ export class SelectView {
       <div class="help"><b>↑ ↓</b> Character &nbsp; <b>← →</b> Version<br/><b>✕</b> / <b>Enter</b> Select &nbsp; <b>○</b> / <b>Esc</b> Back</div>
     </div>`;
     this.wheels = tags.map((tag, p) => {
-      const w = new SelectWheel(p, tag, slots, (slot) => defAt(p, slot), {
+      const w = new SelectWheel(p, tag, slots, (slot) => defAt(p, slot), winsAt, {
         turn: (by) => mouse.turn(p, by), version: (by) => mouse.version(p, by), confirm: () => mouse.confirm(p),
       });
       this.root.prepend(w.el);

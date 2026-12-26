@@ -17,6 +17,8 @@ import type { Entrant } from './EntrantSelectScene';
 
 export interface BracketActions {
   fight(match: BracketMatch<Entrant>): void;
+  /** The final is decided. Returns how many tournaments that character has won now; null = this one doesn't count. */
+  won(champion: Entrant): number | null;
   /** Asked to leave half way. */
   leave(): void;
   /** Done looking at the champion. */
@@ -37,6 +39,8 @@ export class BracketScene implements Scene {
   private t = 0;
   private match: BracketMatch<Entrant> | null = null;
   private result: 0 | 1 | null = null; // of the fight we're coming back from
+
+  private wins: number | null = null;  // tournaments won with the champion's character
 
   // the draw
   private places: number[];   // the ones with somebody (not the byes)
@@ -103,7 +107,7 @@ export class BracketScene implements Scene {
     if (!this.match) {
       const who = this.cup.champion!;
       this.view.status('', '', '');
-      this.view.champion(who);
+      this.view.champion(who, this.wins);
       menuSfx.fanfare();
       this.wait('champion');
       return;
@@ -125,6 +129,8 @@ export class BracketScene implements Scene {
     const match = this.match!;
     this.result = null;
     this.cup.win(match, winner);
+    // counted now and not with the confetti: leaving while they climb doesn't lose it
+    if (this.cup.champion) this.wins = this.actions.won(this.cup.champion);
     this.view.rise(match, winner);
     menuSfx.open();
     this.wait('rise');
