@@ -1,0 +1,7 @@
+// Hosting on Cloudflare: the site is just the files that `npm run build` leaves in dist/.
+// `name` must be the project's name on Cloudflare.
+{
+  "name": "ze-miguel-wwe-budokai-3",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
