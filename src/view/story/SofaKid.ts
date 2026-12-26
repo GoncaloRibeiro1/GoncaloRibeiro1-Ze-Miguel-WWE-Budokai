@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { repainted } from '../toon';
+import { bodyContext, repainted } from '../toon';
 import type { CharacterDef } from '../../data/characters';
 import { faceImage } from '../faces';
 import { OUTLINE } from '../rigMath';
@@ -28,7 +28,7 @@ export class SofaKid {
   constructor(private def: CharacterDef, at: THREE.Vector3, scene: THREE.Scene) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
-    this.ctx = canvas.getContext('2d')!;
+    this.ctx = bodyContext(canvas);
     this.tex = new THREE.CanvasTexture(canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;

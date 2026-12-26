@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { repainted } from './toon';
+import { bodyContext, repainted } from './toon';
 
 // ============================================================
 //  Dash afterimages: ghost copies of the fighter left along its
@@ -43,7 +43,7 @@ export class AfterimageTrail {
       })));
       mesh.visible = false;
       scene.add(mesh);
-      this.ghosts.push({ ctx: canvas.getContext('2d')!, tex, mesh, life: 0 });
+      this.ghosts.push({ ctx: bodyContext(canvas), tex, mesh, life: 0 });
     }
   }
 

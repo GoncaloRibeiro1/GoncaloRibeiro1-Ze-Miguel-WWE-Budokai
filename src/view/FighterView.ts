@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { repainted } from './toon';
+import { bodyContext, repainted } from './toon';
 import type { FighterModel, State } from '../model/FighterModel';
 import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
@@ -60,7 +60,7 @@ export class FighterView {
 
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = CANVAS;
-    this.ctx = canvas.getContext('2d')!;
+    this.ctx = bodyContext(canvas);
     this.tex = new THREE.CanvasTexture(canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;

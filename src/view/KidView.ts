@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { repainted } from './toon';
+import { bodyContext, repainted } from './toon';
 import type { CharacterDef } from '../data/characters';
 import { drawFromBehind } from './backBody';
 import { TEX } from './EffectsView';
@@ -30,7 +30,7 @@ export class KidView {
   constructor(readonly def: CharacterDef, scene: THREE.Scene, private tilt = 0) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = CANVAS;
-    this.ctx = canvas.getContext('2d')!;
+    this.ctx = bodyContext(canvas);
     this.tex = new THREE.CanvasTexture(canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;

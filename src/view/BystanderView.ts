@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { repainted } from './toon';
+import { bodyContext, repainted } from './toon';
 import type { CharacterDef } from '../data/characters';
 import type { ArenaRules } from '../model/arenas/ArenaRules';
 import { TEX } from './EffectsView';
@@ -29,7 +29,7 @@ export class BystanderView {
   constructor(private who: Bystander, scene: THREE.Scene, arena: ArenaRules) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = CANVAS;
-    this.ctx = canvas.getContext('2d')!;
+    this.ctx = bodyContext(canvas);
     this.tex = new THREE.CanvasTexture(canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.PlaneGeometry(SPRITE_H, SPRITE_H).translate(0, SPRITE_H / 2 - ((RIG_SIZE - RIG_GROUND) / RIG_SIZE) * SPRITE_H, 0);
