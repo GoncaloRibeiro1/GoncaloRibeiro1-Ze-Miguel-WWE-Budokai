@@ -28,6 +28,7 @@ import { MenuInput } from './controller/MenuInput';
 import { CpuController } from './controller/CpuController';
 import { describe, StoryMode } from './scenes/StoryMode';
 import { LocalStorageSaveRepository, SAVE_SLOTS } from './persistence/SaveRepository';
+import { TrophyCabinet } from './persistence/TrophyCabinet';
 import { MISSIONS } from './data/story';
 import { placeOf } from './model/StoryProgress';
 
@@ -59,6 +60,9 @@ const playerDevices = (): PlayerDevice[] => [
 
 const scenes = new SceneManager();
 const saves = new LocalStorageSaveRepository();
+const trophies = new TrophyCabinet();
+/** Tournaments won with whoever is in this place of ROSTER; 0 for "?". */
+const winsAt = (slot: number) => (ROSTER[slot] ? trophies.of(ROSTER[slot]) : 0);
 const story = new StoryMode({ scenes, saves, menuInput, player: () => anyDevice, showFight, leave: () => showTitle(true) });
 let title: TitleScene | null = null;
 // remembered between screens
@@ -120,6 +124,7 @@ function chooseSides() {
 function showSelect(mode: Mode) {
   title = null;
   scenes.switchTo(new SelectScene(mode.inputs(), mode.p2Tag, lastPicks, {
+    wins: winsAt,
     fight: (fighters, picks) => {
       lastPicks = picks;
       lastFighters = fighters;
@@ -164,12 +169,13 @@ function showFight(fight: FightScene) {
 
 // ---------------- tournament ----------------
 
-/** Everyone picks a character, then the draw. `cpuLevel` null = no CPUs. */
-function startTournament(players: number, cpuLevel: CpuLevelId | null) {
+/** Everyone picks a character, then the draw. `cpuLevel` null = no CPUs. `full`: its winner gets a trophy. */
+function startTournament(players: number, cpuLevel: CpuLevelId | null, full: boolean) {
   title = null;
   if (cpuLevel) lastLevel = cpuLevel;
   scenes.switchTo(new EntrantSelectScene(menuInput(), players, () => pads.some((p) => p.isConnected), {
-    done: (entrants, slots) => showBracket(cpuLevel ? [...entrants, ...cpuEntrants(MAX_ENTRANTS - players, slots)] : entrants, cpuLevel ?? 'normal'),
+    wins: winsAt,
+    done: (entrants, slots) => showBracket(cpuLevel ? [...entrants, ...cpuEntrants(MAX_ENTRANTS - players, slots)] : entrants, cpuLevel ?? 'normal', full),
     back: () => showTitle(true),
   }));
 }
@@ -184,13 +190,18 @@ function cpuEntrants(n: number, taken: number[]): Entrant[] {
 }
 
 /** The bracket, and from it to every fight and back. */
-function showBracket(entrants: Entrant[], level: CpuLevelId) {
+function showBracket(entrants: Entrant[], level: CpuLevelId, full: boolean) {
   const toBracket = () => scenes.switchTo(bracket);
   const bracket = new BracketScene(menuInput(), new Tournament(entrants, Math.random), {
     fight: ({ pair }) => scenes.switchTo(new VersusScene(pair, playerDevices(), {
       start: (devices) => startTournamentFight(pair, devices, level, (winner) => { bracket.finished(winner); toBracket(); }, toBracket),
       back: toBracket,
     })),
+    won: ({ def, device }) => {
+      if (!full || !device) return null; // only Full counts, and only if a player wins it
+      trophies.add(def.id);
+      return winsAt(ROSTER.findIndex((r) => def.id === r.id || def.id.startsWith(`${r.id}-`)));
+    },
     leave: () => scenes.openOverlay(new ChoiceOverlay('LEAVE TOURNAMENT?', [
       { label: 'Keep Playing', run: () => scenes.closeOverlay() },
       { label: 'Return to Main Menu', run: () => showTitle(true) },

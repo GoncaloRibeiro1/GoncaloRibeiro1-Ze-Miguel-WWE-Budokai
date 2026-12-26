@@ -20,6 +20,8 @@ export interface Entrant {
 }
 
 export interface EntrantSelectActions {
+  /** Tournaments won with the character in this place of ROSTER. */
+  wins(slot: number): number;
   /** `slots`: their places in ROSTER, so the CPUs can be somebody else. */
   done(players: Entrant[], slots: number[]): void;
   back(): void;
@@ -38,7 +40,7 @@ export class EntrantSelectScene implements Scene {
   constructor(private input: MenuInput, private count: number, private padConnected: () => boolean, private actions: EntrantSelectActions) {}
 
   enter() {
-    this.view = new EntrantSelectView(SLOTS, (slot) => pickedDef(this.now.pick, slot), {
+    this.view = new EntrantSelectView(SLOTS, (slot) => pickedDef(this.now.pick, slot), this.actions.wins, {
       turn: (by) => this.turn(by), version: (by) => this.version(by),
       confirm: () => { if (this.now.step === 'character') this.confirm(); },
       device: (kind) => { if (this.now.step === 'device') { this.now.device = kind; this.confirm(); } },

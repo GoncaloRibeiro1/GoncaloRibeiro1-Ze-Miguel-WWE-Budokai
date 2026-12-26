@@ -1,6 +1,7 @@
 import { ROSTER, type CharacterDef } from '../data/characters';
 import { PosingFighter } from './PosingFighter';
 import { drawPortrait } from './rig';
+import { TROPHY } from './trophyIcon';
 
 // ============================================================
 //  One player's half of the character select screen: the wheel of
@@ -31,8 +32,8 @@ export class SelectWheel {
   private pos = 0;                      // `turn`, smoothed
   private dir: number;                  // P2's wheel is mirrored
 
-  /** `defAt`: who is in a slot; null = "?". */
-  constructor(player: number, tag: string, private slots: number, private defAt: (slot: number) => CharacterDef | null,
+  /** `defAt`: who is in a slot; null = "?". `winsAt`: tournaments won with them. */
+  constructor(player: number, tag: string, private slots: number, private defAt: (slot: number) => CharacterDef | null, private winsAt: (slot: number) => number,
     mouse: { turn(by: number): void; version(by: number): void; confirm(): void }) {
     this.dir = player === 0 ? 1 : -1;
     this.el.className = `wheel p${player + 1}`;
@@ -40,6 +41,7 @@ export class SelectWheel {
       <div class="unknown">?</div>
       <div class="tag"></div><div class="plate"></div>
       <div class="version"><b>◀</b><span></span><b>▶</b></div>
+      <div class="wins">${TROPHY}<span></span></div>
       <div class="cursor"></div><div class="arrow up"></div><div class="arrow down"></div>
       <div class="ready">Ready!</div>`;
     this.$('.tag').textContent = tag;
@@ -51,6 +53,7 @@ export class SelectWheel {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 128;
       el.append(canvas);
+      el.insertAdjacentHTML('beforeend', `<div class="won" hidden>${TROPHY}<span></span></div>`);
       el.addEventListener('click', () => {
         const by = this.turnAt(i, this.state!.turn) - this.state!.turn;
         if (by) mouse.turn(by); else mouse.confirm();
@@ -80,6 +83,8 @@ export class SelectWheel {
     const label = s.versions[s.version] ?? '';
     this.$('.version span').textContent = label;
     this.$('.version span').style.setProperty('--fit', String(Math.min(1, 8.6 / label.length)));
+    this.$('.wins').hidden = !def;
+    this.$('.wins span').textContent = String(this.winsAt(s.slot));
     this.placeFaces();
   }
 
@@ -107,12 +112,16 @@ export class SelectWheel {
       f.el.style.transform = `translate(-50%, -50%) translate(calc(${x.toFixed(2)} * var(--u)), calc(${y.toFixed(2)} * var(--u))) scale(${(1 + near * 0.28).toFixed(3)})`;
       f.el.classList.toggle('on', turn === this.state!.turn);
 
-      const def = this.defAt(((turn % this.slots) + this.slots) % this.slots);
+      const slot = ((turn % this.slots) + this.slots) % this.slots;
+      const def = this.defAt(slot);
       const key = def?.id ?? '?';
       if (key === f.shown) return; // only redraw a face when somebody else moves in
       f.shown = key;
       f.el.classList.toggle('q', !def);
       if (def) drawPortrait(f.canvas, def.look, this.dir);
+      const wins = this.winsAt(slot);
+      f.el.querySelector<HTMLElement>('.won')!.hidden = !wins;
+      f.el.querySelector('.won span')!.textContent = String(wins);
     });
   }
 

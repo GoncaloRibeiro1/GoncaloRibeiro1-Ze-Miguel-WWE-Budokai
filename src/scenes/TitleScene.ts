@@ -27,8 +27,9 @@ export interface TitleActions {
   startVsCpu(level: CpuLevelId): void;
   /** 2 players: choose sides first. */
   chooseSides(): void;
-  /** `cpuLevel`: the empty places up to 16 are CPUs this strong. null = players only. */
-  startTournament(players: number, cpuLevel: CpuLevelId | null): void;
+  /** `cpuLevel`: the empty places up to 16 are CPUs this strong. null = no CPUs.
+   *  `full`: the Full mode (with 16 players it has no CPUs either). */
+  startTournament(players: number, cpuLevel: CpuLevelId | null, full: boolean): void;
 }
 
 /** `adjust`: the option is a value, changed with left / right. */
@@ -169,8 +170,8 @@ export class TitleScene implements Scene {
         label: `${count} ${count === 1 ? 'Player' : 'Players'}`,
         hint: full && count < MAX_ENTRANTS ? `${count === 1 ? '1 player' : `${count} players`} and ${MAX_ENTRANTS - count} CPU.\n← → to change` : 'Everyone picks a character.\n← → to change',
         run: () => {
-          if (full && count < MAX_ENTRANTS) this.openLevels((id) => this.actions.startTournament(count, id), back);
-          else this.actions.startTournament(count, null);
+          if (full && count < MAX_ENTRANTS) this.openLevels((id) => this.actions.startTournament(count, id, full), back);
+          else this.actions.startTournament(count, null, full);
         },
         adjust: (by) => {
           menuSfx.move();

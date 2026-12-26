@@ -2,6 +2,7 @@ import type { CharacterDef } from '../data/characters';
 import type { BracketMatch } from '../model/Tournament';
 import { PosingFighter } from './PosingFighter';
 import { drawPortrait } from './rig';
+import { TROPHY } from './trophyIcon';
 
 // ============================================================
 //  Draws the tournament bracket (DOM, #bracket in index.html):
@@ -108,13 +109,15 @@ export class BracketView {
     this.boxes[m.round + 1][m.index].el.classList.add('arrived');
   }
 
-  champion(who: BracketFace) {
+  /** `wins`: tournaments won with this character, this one included; null = not counted. */
+  champion(who: BracketFace, wins: number | null) {
     const card = document.createElement('div');
     card.className = 'champion';
     card.style.setProperty('--aura', `#${who.def.aura.toString(16).padStart(6, '0')}`);
     card.innerHTML = `${Array.from({ length: 70 }, (_, i) =>
       `<i style="left:${(i * 37) % 100}%;background:hsl(${(i * 67) % 360} 90% 60%);animation-delay:-${((i * 0.73) % 4).toFixed(2)}s;animation-duration:${3 + (i % 5) * 0.4}s"></i>`).join('')}
-      <h2>Champion!</h2><p></p><small><b>✕</b> / <b>Enter</b> Main Menu</small>`;
+      <h2>Champion!</h2><p></p>
+      ${wins === null ? '' : `<div class="wins">${TROPHY}<span>${wins} ${wins === 1 ? 'tournament' : 'tournaments'} won</span></div>`}<small><b>✕</b> / <b>Enter</b> Main Menu</small>`;
     card.querySelector('p')!.textContent = `${who.tag} ${who.def.name}`;
     this.champ = { body: new PosingFighter(), def: who.def };
     card.querySelector('h2')!.after(this.champ.body.canvas);
