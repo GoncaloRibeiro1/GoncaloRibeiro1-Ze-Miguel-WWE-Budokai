@@ -32,7 +32,7 @@ export interface Outfit {
   sleeves: 'long' | 'short' | 'none'; // none = a sports vest
   puff?: boolean;           // short sleeves only: balloon sleeves down to the elbow
   trim: string;             // cuffs, hem and the second colour of the print
-  print?: 'stripes' | 'hoops' | 'diamonds' | 'dashes' | 'lace' | 'nordic' | 'snow' | 'ruffle' | 'aefeup' | 'boca' | 'porto' | 'firs' | 'f1' | 'basket' | 'amarante' | 'amarante-home' | 'race' | 'merry-script' | 'barca' | 'hivis' | 'drape' | 'halfzip' | 'leixoes' | 'shirt' | 'dobok' | 'heart' | 'robe' | 'trees' | 'merry'; // drawn by view/prints.ts
+  print?: 'stripes' | 'hoops' | 'diamonds' | 'dashes' | 'lace' | 'nordic' | 'snow' | 'ruffle' | 'aefeup' | 'boca' | 'porto' | 'firs' | 'f1' | 'basket' | 'amarante' | 'amarante-home' | 'race' | 'merry-script' | 'barca' | 'hivis' | 'drape' | 'halfzip' | 'leixoes' | 'shirt' | 'dobok' | 'heart' | 'robe' | 'trees' | 'merry' | 'ninja' | 'pirate'; // drawn by view/prints.ts
   jacket?: string;          // worn open over the top
   jacketTrim?: string;
   shorts?: boolean;         // the trousers end above the knee, with white socks
@@ -47,6 +47,19 @@ export interface Outfit {
   belly?: number;           // 0 = flat, 8 = a proud one, 20 = very round
   scarf?: { color: string; marks: string }; // football scarf, both ends hanging down the chest
   tie?: { color: string; marks: string; pattern: 'stripes' | 'dots' };
+  costume?: Costume;
+}
+
+/** Fancy dress: extra pieces over the everyday clothes (view/costumePieces.ts). */
+export interface Costume {
+  armband?: boolean;        // cloth in the sash's colour, tied round the near arm
+  sword?: string;           // katana tucked into the belt, with this grip
+  forearms?: string;        // with a jacket: its sleeves stop at the elbow, these ones carry on
+  hook?: boolean;           // pirate's hook instead of the near hand
+  skulls?: boolean;         // skulls and crossbones all over the trousers
+  waistcoat?: string;       // buttoned under the jacket
+  tails?: boolean;          // the jacket is a tailcoat
+  cane?: string;            // walking stick in the far hand
 }
 
 /** An animal standing on two legs: fur, paws and a tail (view/furBody.ts). The coat colour is the look's `skin`. */
@@ -158,7 +171,8 @@ export function alternateColours(def: CharacterDef): CharacterDef {
       pants: swapChannels(l.pants), belt: swapChannels(l.belt), boots: l.outfit?.barefoot ? l.boots : swapChannels(l.boots), wrist: swapChannels(l.wrist),
       gear: l.gear && { ...l.gear, kneePads: swapChannels(l.gear.kneePads), trim: swapChannels(l.gear.trim) },
       outfit: l.outfit && { ...l.outfit, trim: isDark(l.top) ? recolour(l.outfit.trim) : swapChannels(l.outfit.trim), skirt: l.outfit.skirt && PINK, sash: l.outfit.sash && '#2458c8', flag: l.outfit.flag && { ...l.outfit.flag, color: swapChannels(l.outfit.flag.color) }, wristband: l.outfit.wristband && swapChannels(l.outfit.wristband), jacket: l.outfit.jacket && recolour(l.outfit.jacket),
-        tie: l.outfit.tie && { ...l.outfit.tie, color: swapChannels(l.outfit.tie.color) } },
+        tie: l.outfit.tie && { ...l.outfit.tie, color: swapChannels(l.outfit.tie.color) },
+        costume: l.outfit.costume && { ...l.outfit.costume, waistcoat: l.outfit.costume.waistcoat && '#8a2340' } },
       fur: l.fur && { ...l.fur, bandana: '#3d7be0' },
       mask: l.mask && swapChannels(l.mask), maskTrim: l.maskTrim && swapChannels(l.maskTrim),
     },
@@ -195,6 +209,12 @@ export const ROSTER: RosterEntry[] = [
         face: { side: 'zemiguel-kid-side.svg', front: 'zemiguel-kid-front.svg', back: 'zemiguel-kid-back.svg', size: 1.42 },
       } },
       { id: 'teen', label: 'Teen', juice: true },
+      { id: 'pessoa', label: 'Fernando Pessoa', juice: true, look: {
+        pants: '#3b3a42', wrist: '#25242b',
+        outfit: { sleeves: 'long', trim: '#e6e9f2', jacket: '#25242b', jacketTrim: '#4a4954', belly: 4,
+          tie: { color: '#8f8794', marks: '#aaa2b0', pattern: 'stripes' }, costume: { waistcoat: '#4a4a53', tails: true, cane: '#7d3322' } },
+        face: { side: 'zemiguel-pessoa-side.svg', front: 'zemiguel-pessoa-front.svg', size: 1.3 }, // the hat makes the picture taller
+      } },
       { id: 'casual', label: 'Casual', main: true, becomes: 'adult', stats: { power: 1.08, toughness: 1.02 }, look: {
         skin: '#e6b591', top: '#630404', pants: '#04101f', boots: '#f0f0f0', wrist: '#630404', hair: 'long', hairColor: '#17161b', bulk: 1.04, height: 1,
         outfit: { sleeves: 'long', trim: '#630404', under: '#f6f6fa' },
@@ -251,6 +271,11 @@ export const ROSTER: RosterEntry[] = [
         outfit: { sleeves: 'long', trim: '#dfe3ee', jacket: '#1d1c24', jacketTrim: '#4a4858' },
         face: { side: 'joao-kid-side.svg', front: 'joao-kid-front.svg', back: 'joao-kid-back.svg', size: 1.3 },
       } },
+      { id: 'ninja', label: 'Ninja', special: 'joaoNovo', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
+        skin: '#e8ab88', top: '#26252e', pants: '#211f28', belt: '#dcc23c', boots: '#17161c', wrist: '#26252e', bulk: 0.95, height: 0.76,
+        outfit: { sleeves: 'long', trim: '#34323e', print: 'ninja', sash: '#dcc23c', costume: { armband: true, sword: '#2f62c4' } },
+        face: { side: 'joao-ninja-side.svg', front: 'joao-ninja-front.svg', size: 1.3 },
+      } },
       { id: 'teen', label: 'Teen', special: 'joaoNovo', juice: true, stats: { speed: 1.1, power: 0.95 }, look: {
         skin: '#dd9c78', top: '#f4f5fa', pants: '#3f5f8c', bulk: 0.92, height: 0.92,
         outfit: { sleeves: 'short', trim: '#cfd8ea' },
@@ -283,6 +308,11 @@ export const ROSTER: RosterEntry[] = [
         skin: '#e9b090', top: '#e4ecf5', pants: '#3a4258', boots: '#2a2428', bulk: 0.93, height: 0.76,
         outfit: { sleeves: 'long', trim: '#c9d6e6' },
         face: { side: 'pedro-kid-side.svg', front: 'pedro-kid-front.svg', back: 'pedro-kid-back.svg', size: 1.38 },
+      } },
+      { id: 'pirate', label: 'Pirata', juice: true, stats: { speed: 1.15, power: 0.85, jump: 1.1 }, look: {
+        skin: '#e9b090', top: '#6d83a6', pants: '#d5262f', belt: '#d5262f', boots: '#2a2428', wrist: '#8fb6e6', bulk: 0.93, height: 0.76,
+        outfit: { sleeves: 'long', trim: '#27304f', print: 'pirate', jacket: '#1d1b22', jacketTrim: '#d5262f', costume: { forearms: '#8fb6e6', hook: true, skulls: true } },
+        face: { side: 'pedro-pirate-side.svg', front: 'pedro-pirate-front.svg', size: 1.38 },
       } },
       { id: 'teen', label: 'Teen', juice: true, stats: { speed: 1.1, power: 0.95 }, look: {
         skin: '#dda687', top: '#4a4fa6', pants: '#55749c', bulk: 0.9, height: 0.93,

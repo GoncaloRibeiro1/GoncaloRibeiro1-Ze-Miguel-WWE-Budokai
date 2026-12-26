@@ -119,7 +119,35 @@ export function drawScarf(ctx: Ctx, T: Frame, scarf: NonNullable<Outfit['scarf']
   }
 }
 
+/** A dragon curled up on itself, about 12 wide and 24 high around 0, 0: body, then horns, claws and spikes. */
+const DRAGON = new Path2D('M3 -9C-3 -12 -7 -7 -3 -4C1 -1 6 -1 5 4C4 9 -5 7 -4 2');
+const DRAGON_BITS = new Path2D('M3 -9L6 -12M3 -9L7 -8M-6 -8L-8 -10M-6 -5L-9 -4M-2 -3L-4 0M3 -2L6 -4M6 2L9 1M5 6L8 9M0 8L0 11M-4 6L-7 8M-4 2L-1 1');
+
+/** The stripes of the pirate's jumper, from the hem up: height, thickness, colour. */
+export const PIRATE_STRIPES = [[0, 1.4, '#e8e6ea'], [3.4, 2.2, '#27304f'], [6.8, 1.6, '#b8323c']] as const;
+
 export const PRINTS: Record<NonNullable<Outfit['print']>, Print> = {
+  /** Ninja suit: a bib in the sash's colour, with a black dragon. */
+  ninja: {
+    torso(ctx, T, L) {
+      const bib = blob(T, [[70, -14], [54, -13], [36, -7], [25, 2], [24, 10], [32, 17], [46, 24], [70, 24]]), color = L.outfit!.sash ?? L.outfit!.trim;
+      ctx.lineWidth = 3; ctx.strokeStyle = shade(color, 0.6); ctx.stroke(bib); ctx.fillStyle = color; ctx.fill(bib);
+      lines(ctx, T, shade(color, 0.78), 1.6, [[56, -7], [42, -3]], [[36, 15], [30, 10]]);
+      readable(ctx, T, 41, MID + 3, () => {
+        ctx.strokeStyle = '#1b1a20'; ctx.lineCap = 'round';
+        ctx.lineWidth = 3.4; ctx.stroke(DRAGON); ctx.lineWidth = 1.3; ctx.stroke(DRAGON_BITS);
+      });
+    },
+    sleeve() {},
+  },
+  /** Pirate: thin stripes in four colours. */
+  pirate: {
+    torso(ctx, T, L) {
+      for (let u = -10; u < 60; u += 10) for (const [du, h, c] of PIRATE_STRIPES) band(ctx, T, c, u + du, u + du + h);
+      lines(ctx, T, L.outfit!.trim, 5, [[57, 16], [62, 6], [64, -8]]);
+    },
+    sleeve() {},
+  },
   /** Football shirt: wide middle stripe and a round crest. */
   stripes: {
     torso(ctx, T, L) {

@@ -1,6 +1,7 @@
 import type { Look } from '../../data/characters';
 import { OUTLINE } from '../rigMath';
 import { blob, drawFrontBody, fingers, flatHand, mix, palm, type Ctx, type P } from './frontBody';
+import { frontPrint } from './frontPrints';
 import { shape } from './phoneCloseup';
 
 // ============================================================
@@ -32,7 +33,7 @@ export function drawWarmup(ctx: Ctx, L: Look, p: WarmupPose) {
   const arms = drawFrontBody(ctx, L, {
     hands: [hand(-1), hand(1)], hop: p.hop, bend: (1 - p.hop) ** 2 * 18, // knees bend on the mat, feet hang in the air
     nod: p.rub * (1 - p.open) * 10,                                       // looking down at his hands while he rubs them
-  });
+  }, () => frontPrint(ctx, L));
   if (p.ball > 1) { shine(ctx, p); ball(ctx, p); }
   for (const { side, ha: at } of arms) {
     if (p.rub > 0.6 && p.open < 0.2) flatHand(ctx, L.skin, at, side);

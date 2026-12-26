@@ -372,6 +372,7 @@ body:has(#pause.after) #banner { top: 12%; }
 #select .version { top: calc(-174 * var(--u)); left: calc((var(--mid) - 95) * var(--u)); width: calc(190 * var(--u)); height: calc(36 * var(--u)); display: flex; justify-content: space-between; align-items: center; padding: 0 calc(10 * var(--u));
   font-size: calc(22 * var(--u)); background: #120d3ccc; border: calc(2 * var(--u)) solid #fff; border-radius: calc(18 * var(--u)); }
 #select .version[hidden] { display: none; }
+#select .version span { font-size: calc(22 * var(--fit, 1) * var(--u)); white-space: nowrap; }
 #select .version b { color: #ffe14a; cursor: pointer; padding: 0 calc(6 * var(--u)); }
 
 /* faces on the wheel */

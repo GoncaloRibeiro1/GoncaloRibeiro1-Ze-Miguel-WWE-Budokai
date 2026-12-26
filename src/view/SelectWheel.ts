@@ -77,7 +77,9 @@ export class SelectWheel {
     this.$('.plate').textContent = name;
     this.$('.plate').style.setProperty('--fit', String(Math.min(1, 9 / name.length))); // long names get smaller letters
     this.$('.version').hidden = s.versions.length < 2;
-    this.$('.version span').textContent = s.versions[s.version] ?? '';
+    const label = s.versions[s.version] ?? '';
+    this.$('.version span').textContent = label;
+    this.$('.version span').style.setProperty('--fit', String(Math.min(1, 8.6 / label.length)));
     this.placeFaces();
   }
 

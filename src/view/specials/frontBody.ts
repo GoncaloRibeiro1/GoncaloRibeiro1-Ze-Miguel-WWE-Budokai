@@ -88,7 +88,7 @@ export function drawFrontBody(ctx: Ctx, L: Look, pose: FrontPose, hat?: () => vo
     const fore = { ...a, sh: a.el };
     sleeve(ctx, L, coat, fore, true); sleeve(ctx, L, coat, a, false);
   }
-  if (!bare) for (const a of arms) cuff(ctx, o.jacket ? L.top : o.trim, a);
+  if (!bare) for (const a of arms) cuff(ctx, o.costume?.forearms ?? (o.jacket ? L.top : o.trim), a);
   return arms;
 }
 
@@ -136,6 +136,8 @@ function sleeve(ctx: Ctx, L: Look, coat: string, { sh, el, ha }: Arm, outline: b
   const line = (...pts: P[]) => { const p = new Path2D(); for (const q of pts) p.lineTo(...q); return p; };
   if (outline) { ctx.lineWidth = 62; ctx.strokeStyle = OUTLINE; ctx.stroke(line(sh, el, ha)); return; }
   ctx.lineWidth = 46; ctx.strokeStyle = coat;
+  const forearms = L.outfit!.costume?.forearms;
+  if (forearms) { ctx.strokeStyle = forearms; ctx.stroke(line(el, ha)); ctx.strokeStyle = coat; ctx.stroke(line(sh, el)); return; }
   if (L.outfit!.sleeves === 'long') { ctx.stroke(line(sh, el, ha)); return; }
   ctx.strokeStyle = L.skin; ctx.stroke(line(el, ha));
   ctx.strokeStyle = coat; ctx.stroke(line(sh, el));

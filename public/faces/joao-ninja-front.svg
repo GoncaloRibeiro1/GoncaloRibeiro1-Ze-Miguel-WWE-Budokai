@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="-12 -10 230 230" stroke-linejoin="round" stroke-linecap="round">
+  <!-- shoulders and yellow bib -->
+  <path d="M-20 240L-8 214C18 200 46 196 66 188L142 188C164 196 190 202 212 216L222 240Z" fill="#26252e" stroke="#0b0b12" stroke-width="6" />
+  <path d="M22 240C20 222 24 208 34 198L174 198C184 208 188 222 186 240Z" fill="#dcc23c" stroke="#0b0b12" stroke-width="4.5" />
+  <path d="M40 212C44 222 44 232 42 240M168 212C164 222 164 232 166 240" fill="none" stroke="#a88f22" stroke-width="3" />
+  <!-- face -->
+  <defs><path id="h" d="M42 84C42 52 66 34 100 34C136 34 158 54 160 86C161 108 158 128 152 146C146 164 136 178 124 187C116 193 108 195 101 195C92 195 84 191 76 184C62 172 52 156 47 138C42 120 41 102 42 84Z"/><clipPath id="c"><use href="#h"/></clipPath></defs>
+  <use href="#h" fill="#e8ab88" stroke="#0b0b12" stroke-width="5"/>
+  <g clip-path="url(#c)">
+  <path d="M150 60C152 100 148 132 134 156C124 172 114 180 98 184L102 200L166 196L166 60Z" fill="#d28f6e" />
+  <path d="M36 50L166 50L164 80C130 70 80 72 40 90Z" fill="#b8785a" />
+  <path d="M54 126C64 119 78 122 83 132C78 144 60 144 54 134ZM116 130C122 120 138 116 146 122C146 136 128 144 118 140ZM94 102C97 98 104 98 106 102L108 126C104 132 96 132 93 126ZM86 176C94 172 110 172 118 176C112 185 92 185 86 176Z" fill="#f8cfb0" />
+  <path d="M54 132C62 126 76 128 82 136C76 146 60 145 54 138ZM116 136C124 128 138 126 146 130C142 142 124 146 116 140Z" fill="#ea8068" opacity=".45"/></g><use href="#h" fill="none" stroke="#0b0b12" stroke-width="5"/>
+  <clipPath id="e69"><path d="M54 105C59 95 74 94 82 104C76 111 61 112 54 105Z"/></clipPath>
+  <path d="M54 105C59 95 74 94 82 104C76 111 61 112 54 105Z" fill="#fbf6f2" />
+  <g clip-path="url(#e69)"><circle cx="69" cy="102.5" r="7" fill="#432a20"/><circle cx="69" cy="102.5" r="3.5" fill="#120a08"/></g><circle cx="71.5" cy="100.0" r="2.0" fill="#fff"/>
+  <path d="M54 104C60 94 75 93 82 103" fill="none" stroke="#1c100e" stroke-width="2.4" />
+  <clipPath id="e126"><path d="M112 103C119 93 133 92 140 102C134 110 119 110 112 103Z"/></clipPath>
+  <path d="M112 103C119 93 133 92 140 102C134 110 119 110 112 103Z" fill="#fbf6f2" />
+  <g clip-path="url(#e126)"><circle cx="126" cy="100.5" r="7" fill="#432a20"/><circle cx="126" cy="100.5" r="3.5" fill="#120a08"/></g><circle cx="128.4" cy="98.0" r="2.0" fill="#fff"/>
+  <path d="M112 102C119 92 133 91 140 101" fill="none" stroke="#1c100e" stroke-width="2.4" />
+  <path d="M59 114C66 117 75 116 81 112M114 111C120 115 130 114 137 110" fill="none" stroke="#bd7a5d" stroke-width="2" />
+  <path d="M50 91C58 86 70 86 83 89M110 87C122 82 134 82 144 87" fill="none" stroke="#46302a" stroke-width="4.2" />
+  <path d="M96 104C93 114 92 122 90 130M106 104C108 112 110 120 112 128" fill="none" stroke="#bd7a5d" stroke-width="2.4" />
+  <!-- shadow of the hood on the skin -->
+  <path d="M38 98C58 80 84 82 103 92C122 80 146 78 166 92L166 98C146 88 122 90 103 100C84 91 60 90 42 106Z" fill="#7d4a36" opacity=".55" />
+  <!-- hood, with the slit for the eyes -->
+  <path fill-rule="evenodd" d="M100 -3C140 -3 170 24 174 66C177 98 174 126 176 150C178 172 184 188 192 204C168 214 136 220 104 220C72 220 40 214 16 204C24 188 30 172 31 150C33 126 28 98 30 66C34 24 62 -3 100 -3ZM41 100C48 116 60 122 76 125C90 134 116 134 130 124C146 121 158 113 163 96C146 80 122 82 103 91C84 82 58 82 41 100Z" fill="#26252e" stroke="#0b0b12" stroke-width="5" />
+  <!-- seam and folds -->
+  <path d="M102 2C100 30 101 60 103 86" fill="none" stroke="#0b0b12" stroke-width="3.4" />
+  <path d="M94 8C66 14 46 36 41 70M88 24C70 32 58 48 54 68M40 134C44 156 40 178 32 196M58 138C64 162 60 186 52 206M78 144C94 150 116 150 132 142M82 160C98 166 114 166 128 160M90 178C100 181 110 181 120 177M148 142C146 164 150 186 158 204M166 128C166 148 168 170 176 192" fill="none" stroke="#474653" stroke-width="2.8" />
+</svg>
