@@ -20,7 +20,7 @@ import { emptyIntent, type IController, type Intent } from './IController';
 //  pick a plan every `think` seconds and carry it out.
 // ============================================================
 
-type Plan = 'attack' | 'circle' | 'retreat' | 'charge' | 'special';
+type Plan = 'attack' | 'circle' | 'retreat' | 'charge' | 'special' | 'transform';
 type Button = 'P' | 'K';
 /** Something the opponent did that is worth reacting to. */
 type Tell = 'rush' | 'blast' | 'special' | 'window' | 'swing' | 'opening';
@@ -492,9 +492,10 @@ export class CpuController implements IController {
     if (this.plan === 'charge' && this.planT < 0.7 && me.ki < KI.max && dist > 2) return;
 
     const resting = this.breatherT > 0 || opp.invulnerable || opp.state === 'launched';
+    if (dist > 2.2 && me.canTransform && chance(0.6)) { this.startPlan('transform'); return; }
     if (!resting && !me.field && dist > 2.2 && me.canCallSpecial && chance(level.special)) { this.startPlan('special'); return; }
     if (!resting && chance(level.aggression)) { this.startPlan('attack', chance(level.dashIn)); return; }
-    if (dist > 2.5 && me.ki < me.special.kiCost && chance(0.6)) { this.startPlan('charge'); return; }
+    if (dist > 2.5 && me.ki < (me.hasForm ? KI.max : me.special.kiCost) && chance(0.6)) { this.startPlan('charge'); return; }
     if (!resting && dist < 2 && chance(level.guess)) { this.startPlan('circle'); this.guard(0.3); return; }
     if (chance(0.25)) this.circleDir *= -1;
     this.startPlan(dist < 1.8 && chance(0.4) ? 'retreat' : 'circle');
@@ -513,6 +514,7 @@ export class CpuController implements IController {
       case 'attack': this.attackPlan(it); break;
       case 'charge': it.charge = true; break;
       case 'special': it.charge = it.ki = true; this.endAttackPlan(); break;
+      case 'transform': it.transform = it.charge = true; this.endAttackPlan(); break;
       case 'retreat': this.steer(it, dir.clone().negate()); break;
       case 'circle': {
         // sidestep around them, drifting to just outside punch reach

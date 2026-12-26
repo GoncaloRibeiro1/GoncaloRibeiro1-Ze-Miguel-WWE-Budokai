@@ -5,6 +5,7 @@ import type { Scene } from '../core/Scene';
 import { Match, type MatchRules } from '../model/Match';
 import type { FighterModel } from '../model/FighterModel';
 import type { KiBlastModel } from '../model/KiBlastModel';
+import type { SpecialMove } from '../model/specials/SpecialMove';
 import type { FighterInput } from '../model/FighterInput';
 import type { MatchEvent } from '../model/events';
 import type { ArenaDef } from '../data/arenas';
@@ -13,6 +14,7 @@ import type { ArenaView } from '../view/arenas/ArenaView';
 import { disposeScene } from '../view/toon';
 import { FightCamera } from '../view/FightCamera';
 import { BystanderView, type Bystander } from '../view/BystanderView';
+import { TransformView } from '../view/TransformView';
 import { FighterView } from '../view/FighterView';
 import { createSpecialView } from '../view/specials';
 import type { SpecialView } from '../view/specials/SpecialView';
@@ -73,7 +75,9 @@ export class FightScene implements Scene {
   showdown: ShowdownView;
   match: Match;
   views: FighterView[];
-  specialViews: SpecialView[];
+  /** Every form of a fighter has its special, and each special its view: the ones in use are `specialViews`. */
+  private readonly viewOf = new Map<SpecialMove, SpecialView>();
+  private transforms: TransformView[];
   blastViews = new Map<KiBlastModel, KiBlastView>();
   p1: IController;
   p2: IController;
@@ -92,8 +96,10 @@ export class FightScene implements Scene {
     this.camera = new FightCamera(innerWidth / innerHeight, setup.arena);
 
     this.match = new Match(setup.fighters[0], setup.fighters[1], setup.arena, this.events, Math.floor(Math.random() * 2 ** 32), setup.rules);
-    this.specialViews = this.match.fighters.map((f) => createSpecialView(f, this.scene));
+    for (const f of this.match.fighters) for (const s of f.specials) if (!this.viewOf.has(s.special)) this.viewOf.set(s.special, createSpecialView(f, this.scene, s));
     this.views = this.match.fighters.map((f, i) => new FighterView(f, this.specialViews[i], this.specialViews[1 - i], this.scene, this.events));
+    this.transforms = this.views.filter((v) => v.model.hasForm).map((v) => new TransformView(v, this.scene, this.events));
+    this.events.on('transform', () => this.useSpecials());
     this.bystanders = (setup.bystanders ?? []).map((b) => new BystanderView(b, this.scene, this.match.arena));
     this.hud = new HudView(this.match.fighters);
     this.showdown = new ShowdownView(this.match.fighters);
@@ -116,7 +122,9 @@ export class FightScene implements Scene {
     for (const v of this.blastViews.values()) v.dispose();
     this.blastViews.clear();
     for (const v of this.views) v.reset();
-    for (const v of this.specialViews) v.reset?.();
+    for (const v of this.viewOf.values()) { v.reset?.(); v.update(0, 0, this.camera.cam, this.fx); } // nothing left on screen of a form that's gone
+    for (const v of this.transforms) v.reset();
+    this.useSpecials();
     this.overT = 0;
     this.finished = false;
     this.carry = [null, null];
@@ -126,6 +134,10 @@ export class FightScene implements Scene {
     if (this.setup.intro) this.hud.showIntro(this.setup.intro);
     this.camera.snap(this.match.p1.pos, this.match.p2.pos);
   }
+
+  private get specialViews() { return this.match.fighters.map((f) => this.viewOf.get(f.special)!); }
+
+  private useSpecials() { const s = this.specialViews; this.views.forEach((v, i) => v.use(s[i], s[1 - i])); }
 
   resize(width: number, height: number) {
     this.camera.cam.aspect = width / height;
@@ -158,7 +170,7 @@ export class FightScene implements Scene {
     return {
       moveX, moveZ,
       punch: it.punch, kick: it.kick, ki: it.ki, jump: it.jump, dash: it.dash,
-      block: it.block, charge: it.charge, ascend: it.ascend, descend: it.descend,
+      block: it.block, charge: it.charge, ascend: it.ascend, descend: it.descend, transform: it.transform,
       tapped: it.tapped, onPad: from.device === 'pad',
     };
   }
@@ -188,7 +200,7 @@ export class FightScene implements Scene {
 
     // freeze-frames (hit-stop) and KO slow-mo come from ImpactView
     const sim = this.impact.simTime(dt);
-    if (match.over && !match.winner?.cinematic) { // a knock-out in the middle of a cutscene: it plays to the end first
+    if (match.over && !match.winner?.cutscene) { // a knock-out in the middle of a cutscene: it plays to the end first
       this.overT += dt;
       if (!scuffle && this.overT > BANNER_AT && !this.hud.bannerShown && match.winner) {
         this.hud.showWinner(match.winner.def.name, match.wonByRingOut ? 'RING OUT!' : 'K.O.!');
@@ -211,11 +223,12 @@ export class FightScene implements Scene {
 
     const dashing = match.fighters.some((f) => f.state === 'dash' && f.dashKind === 'homing');
     this.camera.update(dt, match.p1.pos, match.p2.pos, dashing);
-    // a special's cutscene takes over the camera
-    const shot = this.specialViews.map((v) => v.shot?.(this.camera.cam) ?? null).find((s) => s !== null);
+    // a special's cutscene (or a transformation) takes over the camera
+    const shot = [...this.transforms, ...this.specialViews].map((v) => v.shot?.(this.camera.cam) ?? null).find((s) => s !== null);
     if (shot) this.camera.film(shot);
     this.hud.letterbox(!!shot || !!match.specialClash);
     for (const v of this.views) v.hidden = shot?.hide.includes(v.model) ?? false;
+    for (const f of match.fighters) if (f.transforming) this.impact.surge(f, simDt);
     if (match.clash) this.impact.struggle(match.clash, simDt);
     this.showdown.update(dt, match.specialClash);
     this.clashPrompt.update(match.race, match.specialClash?.wins ?? null, [this.p1.device, this.p2.device]);
@@ -224,6 +237,7 @@ export class FightScene implements Scene {
     for (const v of this.views) v.update(dt, simDt, this.camera.cam, this.camera.viewRight);
     for (const b of this.bystanders) b.update(simDt, this.camera.cam, this.camera.viewRight, this.camera.mid);
     for (const v of this.specialViews) v.update(dt, simDt, this.camera.cam, this.fx);
+    for (const v of this.transforms) v.update(simDt, this.camera.cam, this.fx);
     for (const v of this.blastViews.values()) v.update(simDt, this.fx);
     this.audio?.update(simDt);
     this.hud.update(dt);

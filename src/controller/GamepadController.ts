@@ -7,8 +7,8 @@ const DEAD_ZONE = 0.2;
 const FLICK = 0.6; // pushing the stick this far from rest counts as pressing that direction
 /** Button number → what it is in a fight. */
 const TAPS: Record<number, FightButton> = {
-  0: 'jump', 1: 'ki', 2: 'punch', 3: 'kick', 4: 'block', 5: 'dash', 6: 'descend', 7: 'charge',
-  10: 'l3', 11: 'r3', 12: 'up', 13: 'down', 14: 'left', 15: 'right',
+  0: 'jump', 1: 'ki', 2: 'punch', 3: 'kick', 4: 'block', 5: 'dash', 6: 'transform', 7: 'charge',
+  10: 'l3', 11: 'descend', 12: 'up', 13: 'down', 14: 'left', 15: 'right',
 };
 
 export class GamepadController implements IController {
@@ -43,10 +43,11 @@ export class GamepadController implements IController {
     if (edge(1)) it.ki = true;      // ○ / B
     if (edge(0)) it.jump = true;    // ✕ / A (tap)
     if (b[0]) it.ascend = true;     // ✕ / A (hold: flyers rise)
-    if (b[6]) it.descend = true;    // L2 (flyers sink)
+    if (b[11]) it.descend = true;   // R3: press the right stick (hold: flyers sink)
     if (edge(5)) it.dash = true;    // R1
     if (b[4]) it.block = true;      // L1
     if (b[7]) it.charge = true;     // R2
+    if (b[6] && b[7] && b[1]) it.transform = true; // L2 + R2 + ○
     if (edge(9)) it.start = true;   // Start
     for (const [i, button] of Object.entries(TAPS)) if (edge(Number(i))) it.tapped.push(button);
     const push = Math.hypot(ax, ay);

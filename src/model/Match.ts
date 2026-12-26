@@ -256,10 +256,10 @@ export class Match implements FighterHost {
     if (this.specialClash) { this.stepSpecialClash(this.specialClash, dt, [i1, i2]); return; }
     if (this.stepCall(dt, [i1, i2])) return;
 
-    // during a special's cutscene the other one can't do anything
-    const watching1 = this.p2.cinematic, watching2 = this.p1.cinematic;
-    if (watching2) this.p1.special.input?.(i1, i2);
-    if (watching1) this.p2.special.input?.(i2, i1);
+    // during a special's cutscene, or a transformation, the other one can't do anything
+    const watching1 = this.p2.cutscene, watching2 = this.p1.cutscene;
+    if (this.p1.cinematic) this.p1.special.input?.(i1, i2);
+    if (this.p2.cinematic) this.p2.special.input?.(i2, i1);
     this.p1.update(dt, watching1 ? NOTHING : i1);
     this.p2.update(dt, watching2 ? NOTHING : i2);
 
@@ -293,7 +293,7 @@ export class Match implements FighterHost {
     this.blasts = this.blasts.filter((b) => !b.dead);
 
     // the burning middle of the ring; it waits while a cutscene keeps someone from getting out
-    if (this.field && !this.p1.cinematic && !this.p2.cinematic) {
+    if (this.field && !this.p1.cutscene && !this.p2.cutscene) {
       const now = this.field.update(dt, [this.field.owner.opponent, this.field.owner]);
       if (now === 'lit') this.emit({ type: 'fieldLit', field: this.field });
       else if (now === 'out') this.putOutField();
@@ -305,5 +305,5 @@ export class Match implements FighterHost {
 
 const NOTHING: FighterInput = {
   moveX: 0, moveZ: 0, punch: false, kick: false, ki: false, jump: false, dash: false,
-  block: false, charge: false, ascend: false, descend: false, tapped: [], onPad: false,
+  block: false, charge: false, ascend: false, descend: false, transform: false, tapped: [], onPad: false,
 };

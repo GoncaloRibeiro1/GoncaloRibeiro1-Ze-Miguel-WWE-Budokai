@@ -24,7 +24,6 @@ const from = new THREE.Vector3(), tip = new THREE.Vector3();
 
 /** The ki beam: a ball of ki growing at the hip, then a glowing strip turned to the camera, bright at both ends. */
 export class BeamSpecialView implements SpecialView {
-  private readonly color: number;
   private readonly handScale: number;
   private readonly outer: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly core: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -36,7 +35,6 @@ export class BeamSpecialView implements SpecialView {
 
   /** `ready`: the ball is already full size when the wind-up starts (it grew in a cutscene). */
   constructor(private model: FighterModel, private beam: BeamSpecial, scene: THREE.Scene, private ready = false) {
-    this.color = beam.def.color ?? model.def.aura;
     this.handScale = model.def.look.height ?? 1; // kids are drawn smaller: so are their hands' height
     const strip = (color: number, order: number, blending: THREE.Blending) => {
       const g = new THREE.PlaneGeometry(1, 1);
@@ -60,6 +58,9 @@ export class BeamSpecialView implements SpecialView {
     this.hide();
   }
 
+  /** Read every time: a transformation can change the aura. */
+  private get color() { return this.beam.def.color ?? this.model.def.aura; }
+
   pose(clock: number) {
     return this.beam.windingUp ? lerpPose(POSES.blastW, POSES.charge, (Math.sin(clock * 45) + 1) * 0.06) : POSES.blastS;
   }
@@ -73,6 +74,7 @@ export class BeamSpecialView implements SpecialView {
     const charging = active && beam.windingUp, firing = active && beam.firing;
     this.open += ((firing ? 1 : 0) - this.open) * (1 - Math.exp(-(firing ? 30 : 16) * dt));
     this.hide();
+    for (const o of [this.outer, this.ball, this.head]) o.material.color.setHex(this.color);
     if (charging) this.drawCharge(simDt, cam, fx);
     else if (this.open > 0.03) this.drawBeam(simDt, firing, cam, fx);
   }

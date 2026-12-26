@@ -34,6 +34,8 @@ export type MatchEvent =
   | { type: 'takeoff'; fighter: FighterModel }                  // a flyer left the ground
   | { type: 'swing'; fighter: FighterModel }                     // an attack's active frames start
   | { type: 'specialStart'; fighter: FighterModel }              // called the special; it starts after a beat (SPECIAL_CLASH.window)
+  | { type: 'transformStart'; fighter: FighterModel }            // powering up to change
+  | { type: 'transform'; fighter: FighterModel }                 // the old clothes fly off: from here on `fighter.def` is the new one
   | { type: 'beamCharge'; fighter: FighterModel }
   | { type: 'beamFire'; fighter: FighterModel }
   | { type: 'piupiu'; fighter: FighterModel }                    // sent a picture from the phone

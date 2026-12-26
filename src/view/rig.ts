@@ -79,6 +79,15 @@ export const POSES = {
   victory:  pose(-2, -10, [176, 2], [22, 104], [12, -10], [-12, -8]),
 } satisfies Record<string, Pose>;
 
+/** Turning into someone else (view/TransformView.ts). */
+export const TRANSFORM_POSES = {
+  gather:  pose(12, 10, [-34, 74], [-20, 80], [36, -52], [-26, -34]),   // fists clenched at the waist, holding it all in
+  gather2: pose(15, 13, [-38, 78], [-24, 84], [39, -58], [-28, -40]),
+  burst:   pose(-12, -20, [24, 34], [-36, 22], [32, -26], [-32, -24]),  // chest out, fists down at both sides
+  burst2:  pose(-10, -18, [20, 38], [-32, 26], [33, -29], [-33, -27]),
+  cut:     pose(-16, -24, [112, -6], [-76, -8], [34, -26], [-34, -22]), // never seen: arms away from the body, to cut the clothes out
+} satisfies Record<string, Pose>;
+
 /** Nandão and his phone (view/specials/PiuPiuSpecialView.ts). */
 export const PHONE_POSES = {
   look:   pose(-8, 2, [64, 78], [40, 74], [16, -24], [-14, -16]),   // at arm's length, leaning back to read it

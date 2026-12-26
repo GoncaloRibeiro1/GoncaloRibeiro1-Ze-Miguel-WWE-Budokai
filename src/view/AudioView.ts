@@ -117,6 +117,9 @@ const sfx = {
   fieldHum: () => { noise(0.07, 2500 + Math.random() * 3000, 3, 0.1, 'bandpass'); tone(95 + Math.random() * 12, 80, 0.2, 0.05, 'sawtooth'); },
   fieldHit: () => { noise(0.1, 4200, 2, 0.5, 'bandpass', 1500); tone(1100, 180, 0.1, 0.16, 'square'); },
   beamFire: () => { noise(0.9, 1600, 0.7, 0.9, 'lowpass', 300); tone(420, 70, 0.9, 0.35, 'sawtooth'); tone(75, 30, 0.8, 0.8); },
+  powerUp: () => { tone(60, 420, 1.9, 0.3, 'sawtooth'); tone(90, 640, 1.9, 0.12, 'square'); noise(1.9, 250, 1.2, 0.5, 'bandpass', 3800); },
+  crackle: () => { noise(0.05, 4500 + Math.random() * 3000, 3, 0.4, 'bandpass'); tone(1400 + Math.random() * 900, 300, 0.04, 0.09, 'square'); },
+  transform: () => { for (let i = 0; i < 5; i++) tone(1000 - i * 90, 350, 0.05, 0.12, 'sawtooth', i * 0.03); noise(0.3, 3600, 1.2, 0.8, 'bandpass', 1000); noise(1.4, 1500, 0.7, 1, 'lowpass', 100); tone(110, 24, 1.3, 1, 'triangle'); for (const [i, f] of [392, 523, 659, 784].entries()) tone(f, f, 1.1, 0.09, 'sawtooth', 0.12 + i * 0.03); }, // rrrip, boom, and a chord
   clashPrompt: () => { tone(1320, 1320, 0.14, 0.2, 'square'); tone(1980, 1980, 0.14, 0.1, 'square'); },
   clashMiss: () => tone(170, 110, 0.18, 0.22, 'square'),
   clashHum: () => { noise(0.09, 1500 + Math.random() * 2500, 2, 0.3, 'bandpass'); tone(110 + Math.random() * 40, 90, 0.12, 0.14, 'sawtooth'); },
@@ -200,6 +203,8 @@ export class AudioView {
     events.on('specialClash', () => sfx.clash());
     events.on('specialRound', (e) => (e.clash.winner ? sfx.beamFire() : sfx.hitHeavy()));
     events.on('specialClashDraw', () => sfx.explode());
+    events.on('transformStart', () => sfx.powerUp());
+    events.on('transform', () => sfx.transform());
     events.on('beamCharge', () => sfx.beamCharge());
     events.on('beamFire', () => sfx.beamFire());
     events.on('piupiu', () => sfx.piupiu());
@@ -268,13 +273,13 @@ export class AudioView {
     }
     if (this.fighters[0].field?.burning && this.humTick <= 0) { sfx.fieldHum(); this.humTick = 0.13; }
     this.fighters.forEach((f, i) => {
-      if (f.drunk && !f.cinematic && !f.opponent.cinematic) {
+      if (f.drunk && !f.cutscene && !f.opponent.cutscene) {
         this.hicTick[i] -= simDt;
         if (this.hicTick[i] <= 0) { sfx.hiccup(); this.hicTick[i] = 2 + Math.random() * 2.5; }
       }
-      if (f.state !== 'charge') return;
+      if (f.state !== 'charge' && !f.transforming) return;
       this.chargeTick[i] -= simDt;
-      if (this.chargeTick[i] <= 0) { sfx.chargeTick(); this.chargeTick[i] = 0.11; }
+      if (this.chargeTick[i] <= 0) { if (f.transforming) sfx.crackle(); else sfx.chargeTick(); this.chargeTick[i] = 0.11; }
     });
   }
 }

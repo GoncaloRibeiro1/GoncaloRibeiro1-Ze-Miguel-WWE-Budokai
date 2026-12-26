@@ -48,5 +48,6 @@ Tip: in dev (`npm run dev`), type `game.match.p2.hp = 5` in the browser console 
 
 ## Controls
 Move WASD/arrows · Punch J (×3 combo) · Kick K · Ki blast L · Jump Space ·
-Dash Shift · Block I (hold) · Charge O (hold) · H hides help.
+Dash Shift · Block I (hold) · Charge O (hold).
 Controller: □ punch, △ kick, ○ ki, ✕ jump, R1 dash, L1 block, R2 charge.
+In the game: main menu → Controls, or the pause menu's move list.

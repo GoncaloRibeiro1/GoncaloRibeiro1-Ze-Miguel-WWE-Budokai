@@ -1,3 +1,4 @@
+import { TRANSFORM } from './config';
 import type { SpecialId } from './specials';
 
 // ============================================================
@@ -98,6 +99,7 @@ export interface CharacterDef {
   canFly: boolean;     // ascend / descend buttons work (Budokai-style flight)
   stats?: StatMods;    // leave out for a standard fighter
   juice?: boolean;     // a child (or the dog): Leo's special serves juice instead of vodka and beer
+  form?: CharacterDef; // who they turn into in the middle of a fight, with a full ki bar
   look: Look;
 }
 
@@ -113,6 +115,7 @@ export interface CharacterVersion {
   stats?: StatMods;    // added over the main entry's stats
   juice?: boolean;
   look?: Partial<Look>;
+  becomes?: string;    // id of the version they can transform into during a fight
 }
 
 /** A slot on the character select wheel. */
@@ -132,8 +135,13 @@ export function resolveVersion(entry: RosterEntry, i: number): CharacterDef {
     stats: { ...base.stats, ...v.stats },
     juice: v.juice ?? base.juice,
     look: { ...base.look, ...v.look },
+    form: v.becomes ? stronger(resolveVersion(entry, versions!.findIndex((o) => o.id === v.becomes))) : undefined,
   };
 }
+
+/** What a transformation adds to whoever they turn into. */
+const stronger = (def: CharacterDef): CharacterDef =>
+  ({ ...def, stats: { ...def.stats, power: (def.stats?.power ?? 1) * TRANSFORM.power, speed: (def.stats?.speed ?? 1) * TRANSFORM.speed } });
 
 export const mainVersion = (entry: RosterEntry) => Math.max(0, entry.versions?.findIndex((v) => v.main) ?? 0);
 
@@ -143,6 +151,7 @@ export function alternateColours(def: CharacterDef): CharacterDef {
   return {
     ...def,
     id: `${def.id}-alt`,
+    form: def.form && alternateColours(def.form),
     look: {
       ...l,
       top: l.shirtless ? l.top : l.outfit?.skirt || l.outfit?.shorts || l.outfit?.print === 'shirt' ? recolour(l.top) : swapChannels(l.top),
@@ -186,7 +195,7 @@ export const ROSTER: RosterEntry[] = [
         face: { side: 'zemiguel-kid-side.svg', front: 'zemiguel-kid-front.svg', back: 'zemiguel-kid-back.svg', size: 1.42 },
       } },
       { id: 'teen', label: 'Teen', juice: true },
-      { id: 'casual', label: 'Casual', main: true, stats: { power: 1.08, toughness: 1.02 }, look: {
+      { id: 'casual', label: 'Casual', main: true, becomes: 'adult', stats: { power: 1.08, toughness: 1.02 }, look: {
         skin: '#e6b591', top: '#630404', pants: '#04101f', boots: '#f0f0f0', wrist: '#630404', hair: 'long', hairColor: '#17161b', bulk: 1.04, height: 1,
         outfit: { sleeves: 'long', trim: '#630404', under: '#f6f6fa' },
         face: { side: 'zemiguel-casual-side.svg', front: 'zemiguel-casual-front.svg', size: 1.1 },
@@ -214,7 +223,7 @@ export const ROSTER: RosterEntry[] = [
       face: { side: 'sara-side.svg', front: 'sara-front.svg', size: 1.14, drop: 0.148 },
     },
     versions: [
-      { id: 'casual', label: 'Casual', main: true },
+      { id: 'casual', label: 'Casual', main: true, becomes: 'wedding' },
       { id: 'wedding', label: 'Casamento', aura: 0xfff0c8, look: {
         top: '#fbfaf6', pants: '#e9ad87', belt: '#e3dccd', boots: '#f4efe6', wrist: '#e9ad87',
         outfit: { sleeves: 'short', trim: '#d8cfbd', print: 'lace', skirt: '#fbfaf6' },
@@ -248,7 +257,7 @@ export const ROSTER: RosterEntry[] = [
         face: { side: 'joao-teen-side.svg', front: 'joao-teen-front.svg', size: 1.06 },
       } },
       { id: 'adult', label: 'Natal', main: true },
-      { id: 'casual', label: 'Casual', look: {
+      { id: 'casual', label: 'Casual', becomes: 'adult', look: {
         top: '#b8708f',
         outfit: { sleeves: 'short', trim: '#a45f7e' },
         face: { side: 'joao-casual-side.svg', front: 'joao-casual-front.svg', size: 0.94 },
@@ -280,7 +289,7 @@ export const ROSTER: RosterEntry[] = [
         outfit: { sleeves: 'short', trim: '#3b4090' },
         face: { side: 'pedro-teen-side.svg', front: 'pedro-teen-front.svg', size: 1.16 },
       } },
-      { id: 'adult', label: 'Algarvio', main: true },
+      { id: 'adult', label: 'Algarvio', main: true, becomes: 'suit' },
       { id: 'suit', label: 'Casamento', look: {
         top: '#eef1f6', pants: '#cbbb9f', belt: '#3a2b22', boots: '#4a3326', wrist: '#cbbb9f',
         outfit: { sleeves: 'long', trim: '#dfe3ea', jacket: '#cbbb9f', jacketTrim: '#a8977b',

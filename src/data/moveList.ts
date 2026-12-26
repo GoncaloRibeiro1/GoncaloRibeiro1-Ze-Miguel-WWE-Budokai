@@ -1,5 +1,5 @@
 import { ATTACKS, STRING_START, type AttackId, type HitKind } from './attacks';
-import { COMBO, KI, TELEPORT } from './config';
+import { COMBO, KI, TELEPORT, TRANSFORM } from './config';
 
 // ============================================================
 //  What the pause menu's move list shows. The combos are read
@@ -26,6 +26,8 @@ export function listCombos(): ComboEntry[] {
 }
 
 export interface Technique { name: string; keys: string; pad: string; note: string; ki?: number; flyersOnly?: boolean;
+  /** Only for who can transform. */
+  formOnly?: boolean;
   /** The drawing of the controller / keyboard already says it all. */
   drawn?: boolean }
 
@@ -44,5 +46,6 @@ export const TECHNIQUES: Technique[] = [
   { name: 'Cancel', keys: 'Shift / L', pad: 'R1 / ○', note: 'cut a combo short after a hit lands' },
   { name: 'Turn round', keys: 'toward / J', pad: 'toward / □', note: 'when they teleport behind you' },
   { name: 'Quick rise', keys: 'any', pad: 'any', note: 'press while down' },
-  { name: 'Fly', keys: 'Space · C', pad: '✕ · L2', note: 'hold in a jump to rise · sink', flyersOnly: true },
+  { name: 'Fly', keys: 'Space · C', pad: '✕ · R3', note: 'hold in a jump to rise · sink', flyersOnly: true },
+  { name: 'Transform', keys: 'O + U', pad: 'L2 + R2 + ○', note: 'stronger, once a fight (purple ki bar)', ki: TRANSFORM.kiCost, formOnly: true },
 ];

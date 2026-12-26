@@ -102,7 +102,7 @@ function showTitle(skipPress: boolean) {
     },
     chooseSides,
     startTournament,
-  }, lastLevel, skipPress, ROSTER[0]);
+  }, lastLevel, skipPress, pickedDef(firstPick(0))!);
   scenes.switchTo(title);
 }
 
@@ -227,7 +227,6 @@ const anyInput = () => { initAudio(); title?.wake(); };
 keyboard.onAnyKey = anyInput;
 for (const p of pads) p.onAnyButton = anyInput;
 addEventListener('pointerdown', anyInput);
-addEventListener('keydown', (e) => { if (e.code === 'KeyH') document.getElementById('controls')!.classList.toggle('hidden'); });
 
 if (import.meta.env.DEV) (window as unknown as { scenes: SceneManager }).scenes = scenes; // the story's scenes, from the console
 
