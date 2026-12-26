@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMBO, FLY, KI, MOVE, RECOVER, RING, SPECIAL_CLASH, TELEPORT } from '../data/config';
+import { COMBO, FLY, KI, MOVE, RECOVER, RING, SPECIAL_CLASH, TELEPORT, TRANSFORM } from '../data/config';
 import { ATTACKS, STRING_START, type AttackDef, type AttackId, type HitKind } from '../data/attacks';
 import type { CharacterDef } from '../data/characters';
 import type { FighterInput } from './FighterInput';
@@ -22,19 +22,19 @@ import type { SpecialMove } from './specials/SpecialMove';
 
 export type State =
   | 'idle' | 'walk' | 'dash' | 'jump' | 'fly' | 'attack' | 'hitstun' | 'blockstun' | 'launched'
-  | 'pinned' | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'calling' | 'special' | 'vanish' | 'turn' | 'ko' | 'victory';
+  | 'pinned' | 'down' | 'getup' | 'block' | 'charge' | 'blast' | 'calling' | 'special' | 'transform' | 'vanish' | 'turn' | 'ko' | 'victory';
 
 /** 'homing': flies at the opponent and stops in reach. 'evade': short burst sideways / away. */
 export type DashKind = 'homing' | 'evade';
 
 /** States in which a flyer stays up (no gravity) while `flying`. */
-const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'calling', 'special', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
+const HOVER_STATES = new Set<State>(['fly', 'dash', 'attack', 'blast', 'calling', 'special', 'transform', 'block', 'blockstun', 'charge', 'vanish', 'turn']);
 
 /** States in which a fresh block press arms a teleport (mid-attack: only once the swing is over, see `committed`). */
 const TELEPORT_STATES = new Set<State>(['idle', 'walk', 'fly', 'block', 'blockstun', 'hitstun', 'attack', 'turn']);
 
 /** Entering one of these ends having your back turned. */
-const FACE_AGAIN = new Set<State>(['launched', 'pinned', 'down', 'vanish', 'ko', 'victory']);
+const FACE_AGAIN = new Set<State>(['launched', 'pinned', 'down', 'vanish', 'transform', 'ko', 'victory']);
 
 /** What a fighter can ask of the match it is in. */
 export interface FighterHost {
@@ -50,6 +50,13 @@ export interface FighterHost {
   ringOut(f: FighterModel): void;
 }
 
+/** All that changes when a fighter transforms. */
+interface Form {
+  readonly def: CharacterDef;
+  readonly stats: FighterStats;
+  readonly special: SpecialMove;
+}
+
 type Button = 'P' | 'K';
 /** What to do once turned round. */
 type AfterTurn = AttackId | 'dash' | 'ki' | 'special' | null;
@@ -63,10 +70,10 @@ export const chest = (f: FighterModel) => new THREE.Vector3(f.pos.x, f.pos.y + 1
 export class FighterModel {
   pos = new THREE.Vector3();
   vel = new THREE.Vector3();
-  /** Base numbers × this character's multipliers (see FighterStats.ts). */
-  readonly stats: FighterStats;
-  /** The special attack; it runs while state is 'special'. */
-  readonly special: SpecialMove;
+  /** As they start the fight, and what they can turn into (the same special: the same object). */
+  private readonly base: Form;
+  private readonly next: Form | null;
+  private form: Form;
   hp: number;
   ki = KI.start;
   state: State = 'idle';
@@ -112,10 +119,29 @@ export class FighterModel {
   opponent!: FighterModel;
 
   /** `index`: 0 = player 1, 1 = player 2. */
-  constructor(readonly def: CharacterDef, readonly index: number, private host: FighterHost) {
-    this.stats = resolveStats(def);
+  constructor(def: CharacterDef, readonly index: number, private host: FighterHost) {
+    this.form = this.base = { def, stats: resolveStats(def), special: createSpecial(def.special) };
+    const to = def.form;
+    this.next = to ? { def: to, stats: resolveStats(to), special: to.special === def.special ? this.base.special : createSpecial(to.special) } : null;
     this.hp = this.stats.maxHp;
-    this.special = createSpecial(def.special);
+  }
+
+  get def() { return this.form.def; }
+  /** Base numbers × this character's multipliers (see FighterStats.ts). */
+  get stats() { return this.form.stats; }
+  /** The special attack; it runs while state is 'special'. */
+  get special() { return this.form.special; }
+  /** The special of every form (two forms may share one). */
+  get specials() { return [this.base, this.next].flatMap((f) => (f ? { id: f.def.special, special: f.special } : [])); }
+
+  /** There is a form left to turn into. */
+  get hasForm() { return !!this.next && this.form === this.base; }
+  get transformed() { return this.form === this.next; }
+  get transforming() { return this.state === 'transform'; }
+  /** Not while a special of the opponent's is on its way: it would be a free escape from it. */
+  get canTransform() {
+    const { state, special, cutscene } = this.opponent;
+    return this.hasForm && this.ki >= KI.max && !cutscene && state !== 'calling' && !(state === 'special' && special.pending);
   }
 
   /** The burning middle of the ring, if there is one (whoever lit it). */
@@ -134,15 +160,18 @@ export class FighterModel {
   get floor() { return this.arena.floorAt(this.pos); }
   get grounded() { return this.pos.y <= this.floor + 0.0001; }
   get canAct() { return this.state === 'idle' || this.state === 'walk' || this.state === 'fly'; }
-  get invulnerable() { return this.cinematic || (this.state === 'special' && !!this.special.untouchable) || ['calling', 'pinned', 'down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
+  get invulnerable() { return this.cutscene || (this.state === 'special' && !!this.special.untouchable) || ['calling', 'pinned', 'down', 'getup', 'vanish', 'ko', 'victory'].includes(this.state); }
   /** In the cutscene of a special. */
   get cinematic() { return this.state === 'special' && this.special.cinematic; }
+  /** The whole fight is watching us: we can't be touched and the opponent can't do anything. */
+  get cutscene() { return this.cinematic || this.transforming; }
   /** Gravity is off: flying, in a state that keeps a flyer up. */
   get hovering() { return this.flying && HOVER_STATES.has(this.state); }
 
   reset(x: number, z: number) {
     this.pos.set(x, RING.matY, z);
     this.vel.set(0, 0, 0);
+    this.form = this.base;
     this.hp = this.stats.maxHp; this.ki = KI.start;
     this.flying = false;
     this.comboHits = 0; this.comboDamage = 0;
@@ -207,7 +236,7 @@ export class FighterModel {
     this.steps++;
     this.t += dt * this.pace;
     if (this.drunk) {
-      if (!this.cinematic && !this.opponent.cinematic) this.drunkT -= dt;
+      if (!this.cutscene && !this.opponent.cutscene) this.drunkT -= dt;
       inp = { ...inp, moveX: -inp.moveX, moveZ: -inp.moveZ };
     }
     this.ropeCooldown -= dt;
@@ -275,7 +304,8 @@ export class FighterModel {
       case 'charge':
         this.friction(14, dt);
         this.ki = Math.min(KI.max, this.ki + st.kiChargeRate * dt);
-        if (inp.ki && this.canCallSpecial) this.startSpecial();
+        if (this.wantsForm(inp)) { if (this.canTransform) this.startTransform(); }
+        else if (inp.ki && this.canCallSpecial) this.startSpecial();
         else if (!inp.charge) this.settle();
         break;
       case 'blast':
@@ -288,6 +318,11 @@ export class FighterModel {
       case 'special':
         this.friction(12, dt);
         if (this.special.update(dt, this, this.host) === 'done') this.settle();
+        break;
+      case 'transform':
+        this.friction(14, dt);
+        if (this.hasForm && this.t >= TRANSFORM.burstAt) this.changeForm();
+        if (this.t >= TRANSFORM.time) this.settle();
         break;
       case 'attack':
         this.updateAttack(dt, inp, dist, dirOpp);
@@ -360,7 +395,7 @@ export class FighterModel {
     if (!onFeet) this.keepInArena(false);
 
     // ki trickles in slowly (not in cutscenes: a long one would pay for itself)
-    if (!this.cinematic && !this.opponent.cinematic) this.ki = Math.min(KI.max, this.ki + dt * 1.2);
+    if (!this.cutscene && !this.opponent.cutscene) this.ki = Math.min(KI.max, this.ki + dt * 1.2);
   }
 
   private land() {
@@ -389,7 +424,9 @@ export class FighterModel {
   private tryAct(inp: FighterInput, wish: THREE.Vector3, dirOpp: THREE.Vector3): boolean {
     if (inp.punch) { this.startAttack(STRING_START.P); return true; }
     if (inp.kick) { this.startAttack(STRING_START.K); return true; }
-    if (inp.charge && inp.ki && this.canCallSpecial) { this.startSpecial(); return true; }
+    const form = this.wantsForm(inp); // asked for too soon, it only charges: the special would waste the ki
+    if (form && this.canTransform) { this.startTransform(); return true; }
+    if (inp.charge && inp.ki && !form && this.canCallSpecial) { this.startSpecial(); return true; }
     if (inp.ki && !inp.charge && this.ki >= KI.blastCost) { this.startBlast(); return true; }
     if (inp.dash) { this.startDash(wish, dirOpp); return true; }
     if (inp.block) { this.setState('block'); return true; }
@@ -541,7 +578,7 @@ export class FighterModel {
 
   /** Enough ki, and it wouldn't wipe out a special of the opponent's that is already on its way. */
   get canCallSpecial() {
-    if (this.ki < this.special.kiCost) return false;
+    if (this.ki < this.special.kiCost || this.opponent.transforming) return false;
     const { state, special } = this.opponent;
     return !this.special.takesOver || state !== 'special' || !special.pending || this.opponent.justCalled;
   }
@@ -555,7 +592,7 @@ export class FighterModel {
   /** The opponent has just called theirs and everything stands still: only our own call counts. */
   answerCall(inp: FighterInput) {
     const free = (this.canAct || this.state === 'charge') && !this.awayDir;
-    if (free && inp.charge && inp.ki && this.ki >= this.special.kiCost) this.startSpecial();
+    if (free && inp.charge && inp.ki && !this.wantsForm(inp) && this.ki >= this.special.kiCost) this.startSpecial();
   }
 
   /** The special that was called comes out. */
@@ -566,6 +603,25 @@ export class FighterModel {
 
   /** …or it doesn't: a clash was lost. */
   callOff() { this.settle(); }
+
+  // ---------------- transformation ----------------
+
+  private wantsForm(inp: FighterInput) { return inp.transform && this.hasForm; }
+
+  private startTransform() {
+    this.ki -= TRANSFORM.kiCost;
+    this.buffer.length = 0;
+    this.setState('transform');
+    this.host.emit({ type: 'transformStart', fighter: this });
+  }
+
+  /** From here to the end of the round they are someone else: clothes, numbers and special. */
+  private changeForm() {
+    const before = this.stats.maxHp;
+    this.form = this.next!;
+    this.hp *= this.stats.maxHp / before;
+    this.host.emit({ type: 'transform', fighter: this });
+  }
 
   // ---------------- counters, reversals, teleports, clashes ----------------
 

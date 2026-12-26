@@ -27,11 +27,11 @@ export class AfterimageTrail {
   private ghosts: Ghost[] = [];
   private next = 0;
   private timer = 0;
-  private tint: string;
+  private tint = '';
 
   /** `geometry`: the fighter's billboard (shared, not copied). `size`: its canvas size in pixels. */
   constructor(scene: THREE.Scene, geometry: THREE.BufferGeometry, size: number, color: number) {
-    this.tint = `#${color.toString(16).padStart(6, '0')}`;
+    this.color = color;
     for (let i = 0; i < COUNT; i++) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
@@ -46,6 +46,8 @@ export class AfterimageTrail {
       this.ghosts.push({ ctx: bodyContext(canvas), tex, mesh, life: 0 });
     }
   }
+
+  set color(c: number) { this.tint = `#${c.toString(16).padStart(6, '0')}`; }
 
   /** `active`: leave ghosts this frame. `source`/`body`: the fighter's canvas and billboard, already drawn and placed. */
   update(simDt: number, active: boolean, source: HTMLCanvasElement, body: THREE.Object3D) {

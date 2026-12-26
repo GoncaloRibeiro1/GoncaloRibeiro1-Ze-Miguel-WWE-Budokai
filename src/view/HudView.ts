@@ -1,3 +1,4 @@
+import type { CharacterDef } from '../data/characters';
 import { KI } from '../data/config';
 import type { FighterModel } from '../model/FighterModel';
 import { drawPortrait } from './rig';
@@ -19,10 +20,19 @@ export class HudView {
   private callouts = [document.getElementById('callout-p1')!, document.getElementById('callout-p2')!];
   private calloutT = [0, 0];
   private hpLag = [100, 100];
+  private shown: (CharacterDef | null)[] = [null, null]; // whose face is up there
   private flashA = 0;
 
   constructor(private fighters: FighterModel[]) {
-    fighters.forEach((f, i) => {
+    for (const el of [...this.combos, ...this.callouts]) el.classList.remove('show'); // left up by the fight before
+    this.faces();
+  }
+
+  /** Faces and names, again whenever someone transforms (or is back to normal in a new round). */
+  private faces() {
+    this.fighters.forEach((f, i) => {
+      if (this.shown[i] === f.def) return;
+      this.shown[i] = f.def;
       drawPortrait(this.roots[i].querySelector('canvas')!, f.def.look, i === 0 ? 1 : -1);
       this.roots[i].querySelector('.name')!.textContent = f.def.name;
     });
@@ -77,6 +87,7 @@ export class HudView {
   }
 
   update(dt: number) {
+    this.faces();
     this.flashA = Math.max(0, this.flashA - dt * 3);
     this.flashEl.style.opacity = String(this.flashA);
     this.countDown(this.comboT, this.combos, dt);
@@ -91,6 +102,7 @@ export class HudView {
       const ki = root.querySelector('.ki-fill') as HTMLElement;
       ki.style.width = `${(f.ki / KI.max) * 100}%`;
       ki.classList.toggle('ready', f.ki >= f.special.kiCost); // enough for the special
+      ki.classList.toggle('form', f.hasForm && f.ki >= KI.max); // …and to transform
     });
   }
 }

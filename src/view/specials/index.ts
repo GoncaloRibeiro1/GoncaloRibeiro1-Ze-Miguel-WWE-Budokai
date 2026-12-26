@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
-import { SPECIALS, type SpecialDef } from '../../data/specials';
+import { SPECIALS, type SpecialDef, type SpecialId } from '../../data/specials';
 import type { FighterModel } from '../../model/FighterModel';
+import type { SpecialMove } from '../../model/specials/SpecialMove';
 import type { AirRaidSpecial } from '../../model/specials/AirRaidSpecial';
 import type { ArmchairSpecial } from '../../model/specials/ArmchairSpecial';
 import type { BeamSpecial } from '../../model/specials/BeamSpecial';
@@ -30,21 +31,22 @@ import { ToastSpecialView } from './ToastSpecialView';
 import { WarmupSpecialView } from './WarmupSpecialView';
 
 /** Looks for each kind of special: the twin of model/specials/index.ts, which guarantees the casts here. */
-const KINDS: Record<SpecialDef['kind'], (f: FighterModel, scene: THREE.Scene) => SpecialView> = {
-  beam: (f, scene) => new BeamSpecialView(f, f.special as BeamSpecial, scene),
-  piupiu: (f, scene) => new PiuPiuSpecialView(f, f.special as PiuPiuSpecial, scene),
-  armchair: (f, scene) => new ArmchairSpecialView(f, f.special as ArmchairSpecial, scene),
-  field: (f, scene) => new FieldSpecialView(f, f.special as FieldSpecial, scene),
-  toast: (f, scene) => new ToastSpecialView(f, f.special as ToastSpecial, scene),
-  warmup: (f, scene) => new WarmupSpecialView(f, f.special as WarmupSpecial, scene),
-  airRaid: (f, scene) => new AirRaidSpecialView(f, f.special as AirRaidSpecial, scene),
-  hair: (f, scene) => new HairSpecialView(f, f.special as HairSpecial, scene),
-  late: (f, scene) => new LateSpecialView(f, f.special as LateSpecial, scene),
-  roadTrip: (f, scene) => new RoadTripSpecialView(f, f.special as RoadTripSpecial, scene),
-  dunk: (f, scene) => new DunkSpecialView(f, f.special as DunkSpecial, scene),
-  soreLoser: (f, scene) => new SoreLoserSpecialView(f, f.special as SoreLoserSpecial, scene),
-  penalty: (f, scene) => new PenaltySpecialView(f, f.special as PenaltySpecial, scene),
+const KINDS: Record<SpecialDef['kind'], (f: FighterModel, special: SpecialMove, scene: THREE.Scene) => SpecialView> = {
+  beam: (f, s, scene) => new BeamSpecialView(f, s as BeamSpecial, scene),
+  piupiu: (f, s, scene) => new PiuPiuSpecialView(f, s as PiuPiuSpecial, scene),
+  armchair: (f, s, scene) => new ArmchairSpecialView(f, s as ArmchairSpecial, scene),
+  field: (f, s, scene) => new FieldSpecialView(f, s as FieldSpecial, scene),
+  toast: (f, s, scene) => new ToastSpecialView(f, s as ToastSpecial, scene),
+  warmup: (f, s, scene) => new WarmupSpecialView(f, s as WarmupSpecial, scene),
+  airRaid: (f, s, scene) => new AirRaidSpecialView(f, s as AirRaidSpecial, scene),
+  hair: (f, s, scene) => new HairSpecialView(f, s as HairSpecial, scene),
+  late: (f, s, scene) => new LateSpecialView(f, s as LateSpecial, scene),
+  roadTrip: (f, s, scene) => new RoadTripSpecialView(f, s as RoadTripSpecial, scene),
+  dunk: (f, s, scene) => new DunkSpecialView(f, s as DunkSpecial, scene),
+  soreLoser: (f, s, scene) => new SoreLoserSpecialView(f, s as SoreLoserSpecial, scene),
+  penalty: (f, s, scene) => new PenaltySpecialView(f, s as PenaltySpecial, scene),
 };
 
-export const createSpecialView = (f: FighterModel, scene: THREE.Scene): SpecialView =>
-  KINDS[SPECIALS[f.def.special].kind](f, scene);
+/** `of`: one of the fighter's specials, for the form that has it. */
+export const createSpecialView = (f: FighterModel, scene: THREE.Scene, of: { id: SpecialId; special: SpecialMove } = { id: f.def.special, special: f.special }): SpecialView =>
+  KINDS[SPECIALS[of.id].kind](f, of.special, scene);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROSTER } from '../data/characters';
-import { FEEL } from '../data/config';
+import { FEEL, TRANSFORM } from '../data/config';
 import type { EventBus } from '../core/EventBus';
 import type { BlastClashModel } from '../model/BlastClashModel';
 import type { HitEvent, MatchEvent } from '../model/events';
@@ -127,6 +127,16 @@ export class ImpactView {
       fx.shock(this.waist(f), f.def.aura, 1.8);
       camera.shake(0.2); camera.punch(0.6);
       if (!f.special.unannounced) hud.showCallout(f.index, `${f.special.name}!!`);
+    });
+    events.on('transformStart', (e) => { fx.shock(this.waist(e.fighter), e.fighter.def.aura, 1.6); camera.shake(0.3); });
+    events.on('transform', (e) => { // the clothes themselves are TransformView's
+      const f = e.fighter, at = this.waist(f), color = f.def.aura;
+      this.freeze(0.16);
+      fx.spark(at, 0xffffff, 3.4); fx.spark(at, color, 4.2);
+      fx.shock(at, 0xffffff, 2.6); fx.shock(at, color, 1.7);
+      fx.dust(f.pos, 9, 1.7);
+      camera.shake(1);
+      hud.flash(1);
     });
     // a special clash is a cutscene of its own (ShowdownView): here only the flashes, and the name of what comes out of it
     events.on('specialClash', () => hud.flash(0.5));
@@ -264,6 +274,15 @@ export class ImpactView {
       camera.shake(0.5);
     });
     events.on('blastFizzle', (e) => fx.spark(e.blast.pos, e.blast.owner.def.aura, 1));
+  }
+
+  /** Every frame of a transformation: the ground trembles, more and more, and rings of ki run off along it. */
+  surge(f: FighterModel, simDt: number) {
+    if (simDt <= 0 || f.t > TRANSFORM.burstAt) return;
+    const k = f.t / TRANSFORM.burstAt;
+    this.camera.trauma = Math.max(this.camera.trauma, 0.2 + k * 0.45);
+    if (Math.random() < simDt * (3 + k * 7)) this.fx.shock(this.waist(f), f.def.aura, 0.8 + k * 0.8);
+    if (Math.random() < simDt * 5) this.fx.dust(f.pos, 1, 1);
   }
 
   /** Every frame while two blasts push against each other: rumble, and sparks thrown off where they meet. */

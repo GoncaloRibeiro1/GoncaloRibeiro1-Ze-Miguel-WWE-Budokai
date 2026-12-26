@@ -47,13 +47,14 @@ export class ControlsPanel {
   private draw() {
     const kind = PAGES[this.page], to = (by: number) => (this.page + by + PAGES.length) % PAGES.length;
     this.body.innerHTML = `<div class="tabs"><u data-page="${to(-1)}">◀</u>${PAGES.map((p, i) => `<span data-page="${i}" class="${i === this.page ? 'on' : ''}">${DEVICE_NAMES[p]}</span>`).join('')}<u data-page="${to(1)}">▶</u></div>
-      ${drawDevice(kind, fightLabels(this.def))}<div class="who">${this.def.name}</div>${tables(this.def, kind)}<div class="option on">Back</div>`;
+      ${drawDevice(kind, fightLabels(this.def, kind))}<div class="who">${this.def.name}</div>${tables(this.def, kind)}<div class="option on">Back</div>`;
   }
 }
 
-const fightLabels = (def: CharacterDef): Labels => ({
+const fightLabels = (def: CharacterDef, kind: DeviceKind): Labels => ({
   move: ['Move', 'up / down circles the ring'], punch: ['Punch'], kick: ['Kick'], ki: ['Ki blast'],
   jump: def.canFly ? ['Jump', 'hold to rise'] : ['Jump'], dash: ['Dash'], block: ['Block', 'hold'], charge: ['Charge', 'hold'],
+  ...(def.form && { transform: kind === 'pad' ? ['Transform', '+ R2 + ○, full ki'] as const : ['Form'] as const }),
   ...(def.canFly && { descend: ['Sink', 'while flying'] }), pause: ['Pause'],
 });
 
@@ -63,7 +64,7 @@ function tables(def: CharacterDef, kind: DeviceKind) {
     <td>${ENDS[c.ends]}</td><td class="num">${Math.round(c.damage * power)}</td></tr>`).join('');
   const special = SPECIALS[def.special], damage = Math.round(special.damage * power);
   const does = 'presses' in special ? `hammer ${strike.P} to drink first; ${damage} dmg to the loser` : 'warnTime' in special ? `${special.damage} dmg a second` : `${damage} dmg`;
-  const techs = TECHNIQUES.filter((t) => !t.drawn && (!t.flyersOnly || def.canFly)).map((t) => `<tr>
+  const techs = TECHNIQUES.filter((t) => !t.drawn && (!t.flyersOnly || def.canFly) && (!t.formOnly || def.form)).map((t) => `<tr>
     <td class="tech">${t.name}</td><td class="keys">${kind === 'pad' ? t.pad : t.keys}</td><td>${t.note}</td><td class="num">${t.ki ?? ''}</td></tr>`).join('');
   return `<div class="cols">
     <table><tr><th>Combo</th><th>Finish</th><th>Dmg</th></tr>${combos}</table>

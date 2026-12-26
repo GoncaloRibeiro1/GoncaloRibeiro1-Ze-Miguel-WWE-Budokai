@@ -14,7 +14,7 @@ const HOLD: Record<string, HoldKey> = {
 };
 
 const TAPS: Record<string, FightButton> = {
-  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyI: 'block', KeyO: 'charge', KeyC: 'descend',
+  KeyJ: 'punch', KeyK: 'kick', KeyL: 'ki', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyI: 'block', KeyO: 'charge', KeyC: 'descend', KeyU: 'transform',
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
 };
 
@@ -48,6 +48,8 @@ export class KeyboardController implements IController {
     it.y = (d.has('KeyW') || d.has('ArrowUp') ? 1 : 0) - (d.has('KeyS') || d.has('ArrowDown') ? 1 : 0);
     for (const [code, key] of Object.entries(PRESS)) if (this.pressed.has(code)) it[key] = true;
     for (const [code, key] of Object.entries(HOLD)) if (d.has(code)) it[key] = true;
+    // only two keys: many keyboards can't report U + O + L together (the third one never arrives)
+    it.transform = d.has('KeyO') && d.has('KeyU');
     for (const [code, button] of Object.entries(TAPS)) if (this.pressed.has(code)) it.tapped.push(button);
     this.pressed.clear();
     return clampStick(it);

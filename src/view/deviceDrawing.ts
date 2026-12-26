@@ -11,7 +11,7 @@ import type { DeviceKind } from './deviceIcons';
 /** One colour per action, the same on both devices. */
 export const COLOURS: Record<Control, string> = {
   move: '#ffe14a', punch: '#ff8ad0', kick: '#5ff0b0', ki: '#ff7b7b', jump: '#8fb8ff',
-  dash: '#ffb45e', block: '#7fe3ff', charge: '#cfa8ff', descend: '#c3cee0', pause: '#ffffff',
+  dash: '#ffb45e', block: '#7fe3ff', charge: '#cfa8ff', descend: '#c3cee0', transform: '#b6ff5c', pause: '#ffffff',
 };
 
 /** What a button does, and a detail about it. */
@@ -28,7 +28,8 @@ const group = (control: Control, lit: readonly Control[] | null, inside: string)
 
 /** From the button (first point) to its label. */
 const LEADS: Record<Control, { line: string; x: number; y: number; side: 'start' | 'end' | 'middle' }> = {
-  descend: { line: 'M346 62 L320 40 H290', x: 282, y: 40, side: 'end' },
+  transform: { line: 'M346 62 L320 40 H290', x: 282, y: 40, side: 'end' },
+  descend: { line: 'M545 236 V270 L532 283 H528', x: 500, y: 290, side: 'middle' },
   block: { line: 'M340 92 H290', x: 282, y: 92, side: 'end' },
   move: { line: 'M352 166 H290 M427 220 L380 220 L326 166', x: 282, y: 166, side: 'end' },
   charge: { line: 'M654 62 L680 40 H710', x: 718, y: 40, side: 'start' },
@@ -41,8 +42,8 @@ const LEADS: Record<Control, { line: string; x: number; y: number; side: 'start'
 };
 
 function pad(labels: Labels, lit: readonly Control[] | null) {
-  const shoulder = (control: Control, x: number, y: number, h: number) =>
-    group(control, lit, `<rect class="cap" x="${x}" y="${y}" width="82" height="${h}" rx="9"/><text class="small" x="${x + 41}" y="${y + 13}">${BUTTONS.pad[control]}</text>`);
+  const shoulder = (control: Control, x: number, y: number, h: number, on = lit) =>
+    group(control, on, `<rect class="cap" x="${x}" y="${y}" width="82" height="${h}" rx="9"/><text class="small" x="${x + 41}" y="${y + 13}">${BUTTONS.pad[control]}</text>`);
   const face = (control: Control, x: number, y: number, shape: string) =>
     group(control, lit, `<circle class="cap" cx="${x}" cy="${y}" r="15"/><path class="shape" transform="translate(${x} ${y})" d="${shape}"/>`);
   const stick = (x: number) => `<circle class="cap" cx="${x}" cy="214" r="28"/><circle class="top" cx="${x}" cy="214" r="18"/>`;
@@ -52,13 +53,13 @@ function pad(labels: Labels, lit: readonly Control[] | null) {
       <text class="label" x="${x}" y="${note ? y - 7 : y}" text-anchor="${side}">${name}</text>${note ? `<text class="note" x="${x}" y="${y + 14}" text-anchor="${side}">${note}</text>` : ''}</g>`;
   }).join('');
   return `<svg class="device-art pad" viewBox="${lit ? '280 36 440 296' : '0 14 1000 318'}" aria-hidden="true">
-    ${shoulder('descend', 344, 50, 40)}${shoulder('charge', 574, 50, 40)}${shoulder('block', 338, 80, 40)}${shoulder('dash', 580, 80, 40)}
+    ${shoulder('transform', 344, 50, 40, lit || labels.transform ? lit : [])}${shoulder('charge', 574, 50, 40)}${shoulder('block', 338, 80, 40)}${shoulder('dash', 580, 80, 40)}
     <path class="body" d="M386 103 C417 93 443 98 458 111 H542 C557 98 583 93 614 103 C666 119 698 202 705 270 C711 317 661 327 638 291 L604 246 H396 L362 291 C339 327 289 317 295 270 C302 202 334 119 386 103 Z"/>
     <rect class="touch" x="462" y="116" width="76" height="52" rx="7"/>
     <rect class="touch" x="440" y="116" width="9" height="20" rx="4"/>
     ${group('pause', lit, '<rect class="cap" x="551" y="116" width="10" height="20" rx="5"/>')}
     ${group('move', lit, `<path class="cap" d="M381 126 h22 v29 h29 v22 h-29 v29 h-22 v-29 h-29 v-22 h29 Z"/>${stick(455)}`)}
-    <g class="${lit ? 'dim' : 'plain'}">${stick(545)}</g>
+    ${group('descend', lit, `${stick(545)}<text class="small" x="545" y="214">${BUTTONS.pad.descend}</text>`)}
     ${face('kick', 608, 136, 'M0 -8 L8 6 H-8 Z')}${face('ki', 638, 166, 'M7 0 A7 7 0 1 1 -7 0 A7 7 0 1 1 7 0')}
     ${face('jump', 608, 196, 'M-6 -6 L6 6 M6 -6 L-6 6')}${face('punch', 578, 166, 'M-6 -6 H6 V6 H-6 Z')}
     ${leads}</svg>`;
@@ -73,7 +74,7 @@ const row = (text: string, x: number, y: number, controls: Record<string, Contro
   [...text].map((ch, i) => ({ text: ch, x: x + i * PITCH, y, control: controls[ch] }));
 const KEYS: readonly Key[] = [
   { text: 'Esc', x: 14, y: 14, w: 84, control: 'pause' },
-  ...row('QWERTYUIOP', 102, 14, { W: 'move', I: 'block', O: 'charge' }),
+  ...row('QWERTYUIOP', 102, 14, { W: 'move', U: 'transform', I: 'block', O: 'charge' }),
   ...row('ASDFGHJKL', 118, 14 + PITCH, { A: 'move', S: 'move', D: 'move', J: 'punch', K: 'kick', L: 'ki' }),
   { text: 'Shift', x: 14, y: 14 + PITCH * 2, w: 130, control: 'dash' },
   ...row('ZXCVBNM', 148, 14 + PITCH * 2, { C: 'descend' }),

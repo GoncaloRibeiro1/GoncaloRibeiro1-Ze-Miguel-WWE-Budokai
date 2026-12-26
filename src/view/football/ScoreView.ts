@@ -12,7 +12,7 @@ export class ScoreView {
   private hinted = ''; // what the reminder is for
 
   constructor(defs: readonly CharacterDef[], goals: number) {
-    const who = (i: number) => `<div class="who"><canvas width="96" height="96"></canvas><b>${defs[i].name}</b></div>`;
+    const who = (i: number) => `<div class="who"><canvas width="192" height="192"></canvas><b>${defs[i].name}</b></div>`;
     this.score.innerHTML = `${who(0)}<div class="goals"><span>0</span><i>${goals} GOLOS</i><span>0</span></div>${who(1)}`;
     this.score.querySelectorAll('canvas').forEach((c, i) => drawPortrait(c, defs[i].look, i ? -1 : 1));
     this.numbers = [...this.score.querySelectorAll('span')];

@@ -124,6 +124,16 @@ export const KI = {
   blastDamage: 7,
 };
 
+/** TRANSFORMATION: a full ki bar, then L2 + R2 + ○ (O + U on the keyboard). Who can, and into what: `becomes` in characters.ts. */
+export const TRANSFORM = {
+  burstAt: 1.9,        // seconds of powering up until the clothes fly off
+  time: 3.1,           // …and until the fight goes on. Nobody can touch or be touched in all this time
+  kiCost: 100,         // the whole bar
+  // how much stronger the new form is, × its own stats (picked on the character select it has only those)
+  power: 1.2,          // damage
+  speed: 1.1,          // walking, flying and dashing
+};
+
 /** A button appears and the first to press it wins (model/ButtonRace.ts): what decides both kinds of clash below. */
 export const BUTTON_RACE = {
   promptDelay: [0.6, 1.3], // seconds until the button appears: random, so nobody can press by rhythm

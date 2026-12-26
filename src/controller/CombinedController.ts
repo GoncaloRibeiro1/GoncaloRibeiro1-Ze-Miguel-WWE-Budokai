@@ -22,6 +22,7 @@ export class CombinedController implements IController {
       if (len > best) { best = len; it.x = r.x; it.y = r.y; } // strongest stick wins
       it.punch ||= r.punch; it.kick ||= r.kick; it.ki ||= r.ki; it.jump ||= r.jump; it.dash ||= r.dash;
       it.block ||= r.block; it.charge ||= r.charge; it.ascend ||= r.ascend; it.descend ||= r.descend;
+      it.transform ||= r.transform;
       it.kickHeld ||= r.kickHeld;
       it.start ||= r.start;
       it.tapped.push(...r.tapped);

@@ -12,8 +12,8 @@ import type { FightButton } from '../model/FighterInput';
 
 /** Same buttons as KeyboardController and GamepadController. */
 const LABELS: Record<DeviceKind, Partial<Record<FightButton, string>>> = {
-  keyboard: { punch: 'J', kick: 'K', ki: 'L', jump: 'SPACE', dash: 'SHIFT', block: 'I', charge: 'O', descend: 'C', up: 'W ↑', down: 'S ↓', left: 'A ←', right: 'D →' },
-  pad: { punch: '□', kick: '△', ki: '○', jump: '✕', dash: 'R1', block: 'L1', charge: 'R2', descend: 'L2', up: '↑', down: '↓', left: '←', right: '→', l3: 'L3', r3: 'R3' },
+  keyboard: { punch: 'J', kick: 'K', ki: 'L', jump: 'SPACE', dash: 'SHIFT', block: 'I', charge: 'O', descend: 'C', transform: 'U', up: 'W ↑', down: 'S ↓', left: 'A ←', right: 'D →' },
+  pad: { punch: '□', kick: '△', ki: '○', jump: '✕', dash: 'R1', block: 'L1', charge: 'R2', descend: 'R3', up: '↑', down: '↓', left: '←', right: '→', transform: 'L2', l3: 'L3' },
 };
 
 export class ClashPromptView {

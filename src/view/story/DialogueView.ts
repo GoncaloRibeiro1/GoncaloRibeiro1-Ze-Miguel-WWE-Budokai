@@ -21,7 +21,7 @@ export class DialogueView {
 
   /** `onClick`: the same as pressing confirm. */
   constructor(onClick: () => void) {
-    this.root.innerHTML = '<div class="face"><canvas width="240" height="240"></canvas></div><div class="box"><b></b><p></p><i>▼</i></div>';
+    this.root.innerHTML = '<div class="face"><canvas width="320" height="320"></canvas></div><div class="box"><b></b><p></p><i>▼</i></div>';
     this.textEl = this.root.querySelector('p')!;
     this.root.onclick = onClick;
     document.body.classList.add('talking', 'cutscene');

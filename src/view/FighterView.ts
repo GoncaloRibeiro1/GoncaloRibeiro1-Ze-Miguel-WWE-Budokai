@@ -3,8 +3,10 @@ import { bodyContext, repainted } from './toon';
 import type { FighterModel, State } from '../model/FighterModel';
 import type { EventBus } from '../core/EventBus';
 import type { HitEvent, MatchEvent } from '../model/events';
-import { POSES, RIG_GROUND, RIG_SIZE, type Pose, clonePose, drawFighter, lerpPose, stance } from './rig';
+import { POSES, RIG_GROUND, RIG_SIZE, TRANSFORM_POSES, type Pose, clonePose, drawFighter, lerpPose, stance } from './rig';
 import { drawDrunk, sway } from './drunk';
+import { TRANSFORM } from '../data/config';
+import { drawTears } from './TransformView';
 import { ATTACK_POSES } from './attackPoses';
 import type { AttackId } from '../data/attacks';
 import { TEX } from './EffectsView';
@@ -32,6 +34,9 @@ const HOVER_BOB = 0.06;   // flying: gentle up/down drift
 /** States in which a drunk sways. */
 const UPRIGHT = new Set<State>(['idle', 'walk', 'fly', 'turn', 'attack', 'block', 'charge', 'calling', 'blast', 'victory']);
 
+/** States in which someone transformed keeps their aura. */
+const GLOWS = new Set<State>(['idle', 'walk', 'fly', 'jump', 'dash', 'turn', 'attack', 'block', 'blockstun', 'hitstun', 'blast', 'getup', 'victory']);
+
 const tmpV = new THREE.Vector3();
 
 export class FighterView {
@@ -46,7 +51,8 @@ export class FighterView {
   private lift = 0;
 
   private pose: Pose = clonePose(POSES.idle);
-  private facing = 1;
+  /** 1 = facing right on screen, -1 = left. */
+  facing = 1;
   private clock = Math.random() * 10;
   private flash = 0;
   private walkPhase = 0;
@@ -55,6 +61,7 @@ export class FighterView {
   constructor(readonly model: FighterModel, private special: SpecialView, private theirs: SpecialView, scene: THREE.Scene, events: EventBus<MatchEvent>) {
     events.on('hit', (e) => { if (e.victim === model) this.onHit(e.kind); });
     events.on('fieldHit', (e) => { if (e.fighter === model) this.flash = 0.8; });
+    events.on('transform', (e) => { if (e.fighter === model) this.flash = 1.8; }); // out of the light in the new clothes
     // the billboard hasn't moved yet: leave a ghost where the fighter vanished
     events.on('teleport', (e) => { if (e.fighter === model) this.trail.leave(this.ctx.canvas, this.mesh); });
 
@@ -84,6 +91,9 @@ export class FighterView {
     this.aura.scale.set(2.4, 3.1, 1);
     scene.add(this.aura);
   }
+
+  /** What draws our special and the opponent's now (a transformation can change them). */
+  use(special: SpecialView, theirs: SpecialView) { this.special = special; this.theirs = theirs; }
 
   reset() { this.pose = clonePose(POSES.idle); this.lift = 0; }
 
@@ -130,10 +140,17 @@ export class FighterView {
       case 'blast': return m.t < 0.16 ? P.blastW : P.blastS;
       case 'calling': return lerpPose(P.charge, P.charge2, (Math.sin(this.clock * 40) + 1) / 2);
       case 'special': return this.special.pose(this.clock);
+      case 'transform': {
+        const T = TRANSFORM_POSES;
+        return m.t < TRANSFORM.burstAt ? lerpPose(T.gather, T.gather2, (Math.sin(this.clock * (24 + this.surge * 26)) + 1) / 2) : lerpPose(T.burst, T.burst2, (Math.sin(this.clock * 26) + 1) / 2);
+      }
       case 'ko': return m.grounded && m.bounced > 0 || (m.grounded && m.t > 0.3) ? P.down : P.launched;
       case 'victory': return P.victory;
     }
   }
+
+  /** 0..1: how far the power has built up before a transformation. */
+  private get surge() { return this.model.transforming ? Math.min(1, this.model.t / TRANSFORM.burstAt) : 0; }
 
   /** Call once per rendered frame. */
   update(dt: number, simDt: number, cam: THREE.Camera, camRight: THREE.Vector3) {
@@ -145,7 +162,7 @@ export class FighterView {
     this.flash = Math.max(0, this.flash - simDt * 7);
     if (m.state === 'idle' || m.state === 'walk') this.walkPhase += simDt * Math.hypot(m.vel.x, m.vel.z) * 2.4;
 
-    const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast' || m.state === 'calling' || m.state === 'special';
+    const fast = m.state === 'attack' || m.state === 'hitstun' || m.state === 'launched' || m.state === 'blast' || m.state === 'calling' || m.state === 'special' || m.transforming;
     const dashing = m.state === 'dash';
     const homing = dashing && m.dashKind === 'homing';
     const rate = fast || dashing ? 34 : 13;
@@ -161,7 +178,8 @@ export class FighterView {
       if (Math.abs(side) > 0.05) this.facing = side > 0 ? 1 : -1;
     }
     const look = (m.state === 'special' && this.special.look?.()) || this.special.wearing?.() || m.def.look;
-    drawFighter(this.ctx, this.pose, look, this.facing, this.flash * 0.55, (ctx, joints) => {
+    drawFighter(this.ctx, this.pose, look, this.facing, Math.min(1, this.flash * 0.55) + (m.hasForm ? this.surge ** 5 * 0.7 : 0), (ctx, joints) => {
+      if (m.transforming && m.hasForm) drawTears(ctx, joints, (this.surge - 0.3) / 0.7, `#${m.def.aura.toString(16).padStart(6, '0')}`);
       if (m.drunk) drawDrunk(ctx, joints, look, this.clock, Math.min(1, m.drunkLeft));
       if (guest) guest.prop?.(ctx, joints);
       else if (m.state === 'special') this.special.prop?.(ctx, joints);
@@ -183,13 +201,14 @@ export class FighterView {
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = ss;
 
     // aura: placed slightly behind the fighter so the body hides its centre
-    const target = m.state === 'charge' || m.state === 'calling' || m.state === 'special' ? (0.85 + Math.sin(this.clock * 25) * 0.15) * ((m.state === 'special' ? this.special.aura?.() : undefined) ?? 1) : homing ? 0.35 : 0;
+    const target = m.transforming ? 1 : m.state === 'charge' || m.state === 'calling' || m.state === 'special' ? (0.85 + Math.sin(this.clock * 25) * 0.15) * ((m.state === 'special' ? this.special.aura?.() : undefined) ?? 1) : m.transformed && GLOWS.has(m.state) ? 0.5 + Math.sin(this.clock * 9) * 0.08 : homing ? 0.35 : 0; // transformed: it never quite goes out
     const mat = this.aura.material;
+    mat.color.setHex(m.def.aura); this.trail.color = m.def.aura; // a transformation may change it
     mat.opacity += (target - mat.opacity) * (1 - Math.exp(-12 * dt));
     const away = tmpV.subVectors(m.pos, cam.position).setY(0).normalize();
     this.aura.position.copy(m.pos).addScaledVector(away, 0.25);
-    this.aura.position.y += 1.05;
-    const flick = 1 + Math.sin(this.clock * 47) * 0.06;
+    const flick = (1 + Math.sin(this.clock * 47) * 0.06) * (m.transforming ? 1.1 + this.surge * 0.4 : 1);
+    this.aura.position.y += 1.05 + (flick - 1) * 1.4; // bigger, it grows upwards: the floor would cut it
     this.aura.scale.set(2.4 * flick, 3.2 * flick, 1);
     this.aura.visible = mat.opacity > 0.01 && !this.hidden;
   }
