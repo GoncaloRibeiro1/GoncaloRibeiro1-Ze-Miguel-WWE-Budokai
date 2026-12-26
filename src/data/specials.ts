@@ -297,9 +297,6 @@ const AIR_RAID: Omit<AirRaidDef, 'motto'> = {
 };
 
 export const SPECIALS = {
-  kai:           { ...STANDARD, name: 'ONDA KAI' },
-  titan:         { ...HEAVY,    name: 'RAYO TITÁN' },
-  leao:          { ...HEAVY,    name: 'RUGIDO DO LEÃO' },
   marcus:        { ...HEAVY,    name: 'POUNCE BEAM' },
   nandao:        { kind: 'piupiu', name: 'PIU-PIUS', kiCost: 100, openTime: 1.3, sendCount: 2, sendInterval: 0.4, sendHold: 0.65,
     count: 5, landDelay: 0.45, landInterval: 0.42, landHold: 0.4, window: 0.25, recovery: 0.6, pictureDamage: 2.5, damage: 37 },

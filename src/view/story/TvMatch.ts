@@ -29,10 +29,21 @@ const W = 768, H = 432, STEP = 1 / 60;
 const LOWEST = 0.22;      // part of their hp they keep until the end is called
 const LOSE_RATE = 0.012;  // the first player's bar goes down a bit by itself, so it's clear who's losing
 
-const wrestler = (id: string): CharacterDef => {
-  const { versions: _, ...def } = ROSTER.find((c) => c.id === id)!;
-  return { ...def, canFly: false };
+/** A made-up wrestler who only exists on the TV: he can't be picked. */
+const EL_TITAN: CharacterDef = {
+  id: 'titan',
+  name: 'EL TITÁN',
+  aura: 0xffb020,
+  special: 'marcus', // never used: there is no ki on the TV
+  canFly: false,
+  stats: { speed: 0.92, power: 1.15 },
+  look: {
+    skin: '#c98a5e', top: '#c98a5e', shirtless: true, legs: 'trunks', pants: '#6d22b8',
+    belt: '#f2c230', boots: '#22222c', wrist: '#f2f2f2',
+    hair: 'bald', hairColor: '#000', mask: '#6d22b8', maskTrim: '#f2c230', bulk: 1.22,
+  },
 };
+const MARCUS: CharacterDef = ROSTER.find((c) => c.id === 'marcus')!;
 
 export class TvMatch {
   private target = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
@@ -57,7 +68,7 @@ export class TvMatch {
     this.arena = createArenaView(this.scene, this.events, ring);
     this.fx = new EffectsView(this.scene);
     this.camera = new FightCamera(W / H, ring);
-    this.match = new Match(wrestler('titan'), wrestler('marcus'), ring, this.events, 7);
+    this.match = new Match(EL_TITAN, MARCUS, ring, this.events, 7);
     const [a, b] = this.match.fighters;
     this.specials = [a, b].map((f) => createSpecialView(f, this.scene));
     this.views = [a, b].map((f, i) => new FighterView(f, this.specials[i], this.specials[1 - i], this.scene, this.events));
