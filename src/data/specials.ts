@@ -279,8 +279,46 @@ export interface PenaltyDef {
   damage: number;
 }
 
+/** Márcia's: a picture of the opponent with her phone, but it comes out cut in half, and when she tries again the flash blows up. All of it is a cutscene. */
+export interface PhotoDef {
+  kind: 'photo';
+  name: string;
+  kiCost: number;
+  apart: readonly number[]; // metres between the two of them: the first one there's room for
+  // all times in seconds
+  kneelTime: number;    // down on one knee (both times)
+  aimTime: number;      // taking her time over the first picture
+  snapHold: number;     // the flash, and a moment after it
+  riseTime: number;     // back on her feet
+  viewTime: number;     // how it came out, on the phone in her hands: half of them is missing
+  callTime: number;     // calling the opponent back to pose
+  aimAgainTime: number; // taking her time over the second one
+  flashTime: number;    // …whose flash grows until it blows up: the damage
+  dazeTime: number;     // the opponent on their feet, covered in soot and seeing stars
+  fallTime: number;     // …and over they go
+  lieTime: number;      // after it the fight goes on, with them still on the floor
+  damage: number;
+}
+
+/** Rita's: she films a dance with the opponent, and its last step is knocking them over with her behind. All of it is a cutscene. */
+export interface DanceDef {
+  kind: 'dance';
+  name: string;
+  kiCost: number;
+  apart: readonly number[]; // metres between the two of them, dancing: the first one there's room for
+  knock: readonly number[]; // metres the opponent is thrown: the first one there's room for
+  // all times in seconds
+  placeTime: number;    // leaning the phone on the floor
+  countTime: number;    // 3, 2, 1
+  danceTime: number;    // the dance, which ends with one lap round each other (4.2 = as fast as in the video)
+  bumpTime: number;     // its last step, until her hip hits: the damage
+  fallTime: number;
+  lieTime: number;      // after it the fight goes on, with them still on the floor
+  damage: number;
+}
+
 /** Every kind of special there is: new ones join here. */
-export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef | DunkDef | SoreLoserDef | RoadTripDef | PenaltyDef;
+export type SpecialDef = BeamDef | PiuPiuDef | ArmchairDef | WarmupDef | FieldDef | ToastDef | AirRaidDef | HairDef | LateDef | DunkDef | SoreLoserDef | RoadTripDef | PenaltyDef | PhotoDef | DanceDef;
 
 // three sizes of beam: quick ones are hard to avoid, heavy ones hurt but give you time to react
 const STANDARD: Omit<BeamDef, 'name'> = {
@@ -302,7 +340,8 @@ export const SPECIALS = {
     count: 5, landDelay: 0.45, landInterval: 0.42, landHold: 0.4, window: 0.25, recovery: 0.6, pictureDamage: 2.5, damage: 37 },
   joao:          { ...AIR_RAID, motto: 'São 6 mesinhos e compensa' },
   joaoNovo:      { ...AIR_RAID, motto: 'Quem diria que daqui a uns aninhos estava pra estes lados' }, // Kid and Teen
-  rita:          { ...QUICK,    name: 'MERRY RITA' },
+  rita:          { kind: 'dance', name: 'BORA UM TIKTOK?', kiCost: 60, apart: [0.92], knock: [0.45, 0.3, 0.15],
+    placeTime: 1.7, countTime: 0.9, danceTime: 4.2, bumpTime: 0.55, fallTime: 0.5, lieTime: 1, damage: 35 },
   dinis:         { kind: 'penalty', name: 'REMATE DE LEIXÕES', kiCost: 60, scales: [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42],
     runUp: 1.7, shotDist: 3.3, slideDist: 2.3, fallDist: 1.6, goalWidth: 3.6, goalDepth: 0.9, endDist: 0.9,
     placeTime: 1.5, goalFallTime: 0.45, lookTime: 1.15, readyTime: 0.7, runTime: 0.75, flyTime: 0.32, slideTime: 1.3, netTime: 0.6, fallTime: 0.45, poseTime: 1.4, damage: 35 },
@@ -319,7 +358,8 @@ export const SPECIALS = {
   sara:          { ...STANDARD, name: 'LUZ DA SARA' },
   ricardo:       { ...STANDARD, name: 'FRIO NÓRDICO' },
   daniel:        { ...STANDARD, name: 'TEMPESTADE DE NEVE' },
-  marcia:        { ...STANDARD, name: 'ONDA LARANJA' },
+  marcia:        { kind: 'photo', name: 'SÓ MAIS UMA!', kiCost: 60, apart: [3.6, 3.2, 2.8, 2.4, 2], kneelTime: 0.55, aimTime: 2.6, snapHold: 0.4, riseTime: 0.5,
+    viewTime: 2, callTime: 2.3, aimAgainTime: 1.9, flashTime: 1.6, dazeTime: 1.5, fallTime: 0.4, lieTime: 0.8, damage: 35 },
   nala:          { ...QUICK,    name: 'SUPER LATIDO' },
   guga:          { kind: 'roadTrip', name: 'BOLEIA DO GUGA', kiCost: 60, mates: ['leo', 'joao'], runUp: [8, 7.2, 6.4, 5.7, 5, 4.4], carLength: 5.1, landDist: 1.7,
     flyInTime: 0.75, brakeTime: 0.5, boardTime: 3.1, doorOpenAt: 1.15, sitAt: 2.15, doorShutAt: 2.7, revTime: 1.3, runTime: 0.75, hopTime: 0.95, poseTime: 0.9, toss: 10.5, damage: 35 },

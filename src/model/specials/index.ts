@@ -2,11 +2,13 @@ import { SPECIALS, type SpecialDef, type SpecialId } from '../../data/specials';
 import { AirRaidSpecial } from './AirRaidSpecial';
 import { ArmchairSpecial } from './ArmchairSpecial';
 import { BeamSpecial } from './BeamSpecial';
+import { DanceSpecial } from './DanceSpecial';
 import { DunkSpecial } from './DunkSpecial';
 import { FieldSpecial } from './FieldSpecial';
 import { HairSpecial } from './HairSpecial';
 import { LateSpecial } from './LateSpecial';
 import { PenaltySpecial } from './PenaltySpecial';
+import { PhotoSpecial } from './PhotoSpecial';
 import { PiuPiuSpecial } from './PiuPiuSpecial';
 import { SoreLoserSpecial } from './SoreLoserSpecial';
 import { RoadTripSpecial } from './RoadTripSpecial';
@@ -29,6 +31,8 @@ const KINDS: { [K in SpecialDef['kind']]: (def: Extract<SpecialDef, { kind: K }>
   dunk: (def) => new DunkSpecial(def),
   soreLoser: (def) => new SoreLoserSpecial(def),
   penalty: (def) => new PenaltySpecial(def),
+  photo: (def) => new PhotoSpecial(def),
+  dance: (def) => new DanceSpecial(def),
 };
 
 export function createSpecial(id: SpecialId): SpecialMove {

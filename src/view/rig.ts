@@ -182,6 +182,37 @@ export const TABLE_POSES = {
   sulk2:  pose(9, 24, [28, 112], [22, 116], [8, -10], [-8, -8]),
 } satisfies Record<string, Pose>;
 
+/** Márcia with her phone (in the far hand), and whoever she wants in the picture (view/specials/PhotoSpecialView.ts). */
+export const PHOTO_POSES = {
+  hold:    pose(-2, 4, [-6, 24], [34, 72], [12, -14], [-10, -10]),      // the phone in front of her
+  kneel:   pose(10, -6, [70, 56], [70, 52], [84, -86], [-4, -84]),      // one knee on the floor, the phone up in both hands
+  kneel2:  pose(17, -8, [72, 50], [72, 46], [88, -92], [0, -86]),       // …leaning in for a better angle
+  look:    pose(2, 16, [26, 88], [34, 76], [10, -12], [-10, -8]),       // at the screen
+  call:    pose(6, -6, [70, 20], [26, 80], [18, -18], [-14, -10]),      // come here, come here
+  call2:   pose(3, -4, [66, 92], [26, 80], [18, -18], [-14, -10]),
+  dazed:   pose(-9, -12, [16, 14], [-16, 16], [16, -26], [-16, -20]),   // burnt, swaying, arms hanging
+  dazed2:  pose(9, 10, [8, 10], [-6, 14], [20, -34], [-12, -26]),
+  huh:     pose(-6, -4, [22, 104], [-8, 24], [12, -12], [-10, -8]),     // me?
+  huh2:    pose(-3, 2, [26, 108], [-10, 26], [13, -14], [-10, -10]),
+  smile:   pose(-6, -8, [-36, 88], [120, 96], [18, -10], [-14, -6]),    // hand on the hip, the other behind the head
+  smile2:  pose(-3, -5, [-34, 84], [124, 92], [20, -14], [-14, -8]),
+  muscle:  pose(-4, -8, [98, 104], [112, 98], [22, -26], [-20, -16]),
+} satisfies Record<string, Pose>;
+
+/** Dancing with Rita, for whoever can't be drawn from the front (view/specials/danceMoves.ts). */
+export const DANCE_POSES = {
+  hang:     pose(0, -2, [6, 14], [-8, 16], [10, -14], [-10, -10]),
+  shoulder: pose(-2, -4, [56, 128], [-8, 16], [12, -18], [-12, -12]),
+  crossed:  pose(2, 0, [56, 126], [50, 122], [12, -18], [-12, -14]),
+  roll:     pose(8, 4, [44, 84], [44, 84], [18, -30], [-12, -24]),
+  swing:    pose(12, 6, [20, 34], [14, 36], [20, -34], [-10, -28]),
+  left:     pose(-10, -8, [70, 118], [-34, 26], [24, -30], [-16, -10]),
+  right:    pose(12, 6, [-34, 26], [74, 112], [14, -34], [-22, -14]),
+} satisfies Record<string, Pose>;
+
+/** How that dance ends for the opponent (view/specials/DanceSpecialView.ts): folded round her hip. */
+export const BUMPED: Pose = pose(-34, 14, [70, 20], [86, 16], [50, -20], [30, -30], -12);
+
 /** Guga's friend getting a lift (view/specials/RoadTripSpecialView.ts). */
 export const LIFT_POSES = {
   thumb:  pose(-3, -4, [74, 14], [-14, 24], [12, -10], [-12, -8]),      // at the roadside, thumb out

@@ -104,6 +104,19 @@ const sfx = {
   tableGoal: () => { noise(0.06, 900, 2, 0.9, 'bandpass'); tone(210, 70, 0.16, 0.7, 'triangle'); for (const at of [0.12, 0.2, 0.26]) tone(170, 120, 0.05, 0.3, 'triangle', at); for (const [i, f] of [523, 659, 784].entries()) tone(f, f, 0.2, 0.1, 'square', 0.3 + i * 0.09); }, // "toc", rolling inside, and someone is pleased
   sob: () => { for (const at of [0.25, 0.7, 1.05, 1.32]) { tone(520, 640, 0.09, 0.12, 'triangle', at); tone(600, 400, 0.16, 0.12, 'triangle', at + 0.1); } }, // "snif… snif"
   tantrum: () => { for (const [at, d] of [[0, 0.95], [1.05, 0.5], [1.62, 0.65]]) { tone(480, 1080, 0.12, 0.2, 'sawtooth', at); for (let k = 0; k < Math.floor((d - 0.12) / 0.07); k++) tone(k % 2 ? 1090 : 980, k % 2 ? 980 : 1090, 0.075, 0.2, 'sawtooth', at + 0.12 + k * 0.07); tone(1000, 560, 0.14, 0.18, 'sawtooth', at + d); } noise(2, 2300, 1.5, 0.22, 'bandpass', 1500); }, // "UAAAAH! uaah! UAAAH!"
+  photoFocus: () => { for (const at of [0, 0.09]) tone(2100, 2100, 0.05, 0.12, 'square', at); noise(0.25, 1500, 4, 0.12, 'bandpass', 2300); }, // "bip-bip", the lens turning
+  photoSnap: () => { noise(0.03, 3200, 2, 0.9, 'bandpass'); tone(1500, 500, 0.03, 0.3, 'square'); tone(900, 300, 0.05, 0.25, 'square', 0.08); noise(0.5, 5000, 2, 0.2, 'bandpass', 9000); }, // "cla-clic", and the flash
+  photoCall: () => { for (const at of [0, 0.32, 1.05, 1.37]) tone(1100, 2300, 0.18, 0.14, 'sine', at); }, // "fiu, fiu… fiu, fiu"
+  photoView: () => { tone(1175, 1175, 0.2, 0.1, 'triangle', 0.1); for (const [f, at] of [[330, 0.8], [247, 1.02]]) tone(f, f * 0.95, 0.24, 0.16, 'triangle', at); }, // there it is… oh no
+  photoLast: () => { tone(420, 5600, 1.55, 0.13, 'sine'); tone(210, 2800, 1.55, 0.07, 'sawtooth'); noise(1.55, 700, 2, 0.3, 'bandpass', 6500); for (const at of [0, 0.4, 0.7, 0.92, 1.08, 1.2, 1.3, 1.38, 1.45]) tone(2600, 2600, 0.04, 0.12, 'square', at); }, // the flash charging, and beeping faster and faster
+  photoBlast: () => { sfx.photoSnap(); sfx.arenaBlast(); noise(1.2, 7000, 1, 0.5, 'highpass'); },
+  photoDaze: () => { for (let i = 0; i < 6; i++) { const at = i * 0.2; tone(2100 + (i % 3) * 420, 2700 + (i % 3) * 420, 0.09, 0.09, 'sine', at); tone(2900 - (i % 2) * 300, 2300, 0.07, 0.06, 'sine', at + 0.1); } }, // little birds
+  danceBeat: (i: number) => { // our own little tune: a drum, a clap on every other beat, a bass and a hook
+    tone(150, 42, 0.13, 0.55); if (i % 2) noise(0.09, 1900, 1.2, 0.4, 'bandpass'); noise(0.03, 8000, 1, 0.14, 'highpass');
+    const bass = [110, 110, 131, 131, 98, 98, 82, 98][Math.floor(i / 2) % 8]; tone(bass, bass, 0.16, 0.22, 'sawtooth'); tone(bass * 2, bass * 2, 0.1, 0.1, 'square', 0.182);
+    const [a, b] = [[659, 0], [784, 880], [659, 0], [587, 523], [587, 0], [659, 784], [523, 0], [494, 440]][i % 8]; tone(a, a, 0.14, 0.09, 'square'); if (b) tone(b, b, 0.12, 0.08, 'square', 0.182);
+  },
+  hipBump: () => { noise(0.14, 700, 1, 1); tone(190, 48, 0.24, 0.9, 'triangle'); tone(320, 900, 0.16, 0.16, 'sine', 0.04); tone(900, 260, 0.4, 0.12, 'sine', 0.2); }, // "boing", and off they go
   carIn: () => { tone(90, 210, 0.75, 0.3, 'sawtooth'); noise(0.75, 500, 0.8, 0.35, 'bandpass', 1500); for (const at of [0.12, 0.34]) for (const f of [415, 523]) tone(f, f, 0.16, 0.13, 'square', at); }, // beep beep
   carLand: () => { noise(0.3, 350, 1, 1); tone(75, 30, 0.3, 0.8, 'triangle'); noise(0.5, 2600, 6, 0.6, 'bandpass', 1700); tone(1250, 820, 0.48, 0.09, 'sawtooth'); }, // thud, screech
   carDoor: (open: boolean) => { if (open) { noise(0.05, 1800, 3, 0.4, 'bandpass'); tone(320, 220, 0.08, 0.15, 'triangle'); } else { noise(0.14, 380, 1, 1); tone(120, 55, 0.14, 0.7, 'triangle'); } },
@@ -245,6 +258,17 @@ export class AudioView {
     events.on('sob', () => sfx.sob());
     events.on('tantrum', () => sfx.tantrum());
     events.on('friendsGone', () => sfx.dinnerGone()); // the same puff
+    events.on('photoFocus', () => sfx.photoFocus());
+    events.on('photoSnap', () => sfx.photoSnap());
+    events.on('photoCall', () => sfx.photoCall());
+    events.on('photoView', () => sfx.photoView());
+    events.on('photoLast', () => sfx.photoLast());
+    events.on('photoBlast', () => sfx.photoBlast());
+    events.on('photoDaze', () => sfx.photoDaze());
+    events.on('phoneDown', () => sfx.glassDown());
+    events.on('danceCount', () => sfx.clashPrompt());
+    events.on('danceBeat', (e) => sfx.danceBeat(e.index));
+    events.on('hipBump', () => sfx.hipBump());
     events.on('carIn', () => sfx.carIn());
     events.on('carLand', () => sfx.carLand());
     events.on('carDoor', (e) => sfx.carDoor(e.open));
